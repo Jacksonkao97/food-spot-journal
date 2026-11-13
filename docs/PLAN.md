@@ -33,24 +33,24 @@ Constraints: one developer, no deadline. The primary test device is a Google Pix
 
 ## 3. Tech stack
 
-| Concern | Choice |
-| --- | --- |
-| Framework | Expo (dev builds) + React Native + TypeScript (strict) |
-| Navigation | Expo Router |
-| Local database | expo-sqlite + Drizzle ORM (typed schema, generated migrations) |
-| Server/async state | TanStack Query over a repository layer |
-| UI/client state | Zustand (e.g. the capture-flow draft) |
-| Forms and validation | react-hook-form + Zod |
-| Camera | expo-camera (custom capture screen) |
-| Gallery | expo-image-picker with EXIF |
-| Location | expo-location (current position, reverse geocoding) |
-| Maps | react-native-maps (Google Maps on Android, Apple Maps on iOS) + supercluster |
-| Images | expo-image-manipulator (resize/compress), expo-file-system, expo-image |
-| Styling | `StyleSheet` + typed theme tokens + own UI primitives |
-| Testing | Jest (jest-expo), React Native Testing Library, better-sqlite3 for repository tests, Maestro (E2E, later) |
-| Tooling | npm, ESLint (eslint-config-expo), Prettier |
-| Build and release | EAS Build, GitHub Actions |
-| Phase 2 backend | Firebase: Auth, Firestore, Storage, Crashlytics via `@react-native-firebase` |
+| Concern              | Choice                                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------- |
+| Framework            | Expo (dev builds) + React Native + TypeScript (strict)                                                    |
+| Navigation           | Expo Router                                                                                               |
+| Local database       | expo-sqlite + Drizzle ORM (typed schema, generated migrations)                                            |
+| Server/async state   | TanStack Query over a repository layer                                                                    |
+| UI/client state      | Zustand (e.g. the capture-flow draft)                                                                     |
+| Forms and validation | react-hook-form + Zod                                                                                     |
+| Camera               | expo-camera (custom capture screen)                                                                       |
+| Gallery              | expo-image-picker with EXIF                                                                               |
+| Location             | expo-location (current position, reverse geocoding)                                                       |
+| Maps                 | react-native-maps (Google Maps on Android, Apple Maps on iOS) + supercluster                              |
+| Images               | expo-image-manipulator (resize/compress), expo-file-system, expo-image                                    |
+| Styling              | `StyleSheet` + typed theme tokens + own UI primitives                                                     |
+| Testing              | Jest (jest-expo), React Native Testing Library, better-sqlite3 for repository tests, Maestro (E2E, later) |
+| Tooling              | npm, ESLint (eslint-config-expo), Prettier                                                                |
+| Build and release    | EAS Build, GitHub Actions                                                                                 |
+| Phase 2 backend      | Firebase: Auth, Firestore, Storage, Crashlytics via `@react-native-firebase`                              |
 
 ## 4. Architecture
 
@@ -217,12 +217,12 @@ export { SpotDetailScreen as default } from '@/features/spots/SpotDetailScreen';
 
 ## 10. Roadmap
 
-| Phase | Theme | Contents |
-| --- | --- | --- |
-| **v1** | Local-first MVP | Everything in [section 2](#2-v1-scope) |
-| **2** | Firebase | Google Sign-In via Firebase Auth; local data attached to the account on first sign-in; sync to Firestore (one user, many devices, last write wins on `updatedAt`); photos to Firebase Storage; Crashlytics |
-| **3** | Features | Tags (cuisine), price, search and filter, stats (top-rated, most visited) |
-| **4** | Extras | Places API autocomplete, shareable spot card image, home-screen widget |
+| Phase  | Theme           | Contents                                                                                                                                                                                                   |
+| ------ | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **v1** | Local-first MVP | Everything in [section 2](#2-v1-scope)                                                                                                                                                                     |
+| **2**  | Firebase        | Google Sign-In via Firebase Auth; local data attached to the account on first sign-in; sync to Firestore (one user, many devices, last write wins on `updatedAt`); photos to Firebase Storage; Crashlytics |
+| **3**  | Features        | Tags (cuisine), price, search and filter, stats (top-rated, most visited)                                                                                                                                  |
+| **4**  | Extras          | Places API autocomplete, shareable spot card image, home-screen widget                                                                                                                                     |
 
 Out of scope: social features (friends, public feeds).
 
