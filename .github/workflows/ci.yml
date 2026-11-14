@@ -36,7 +36,7 @@ jobs:
         run: npm run lint -- --max-warnings 0
 
       - name: Test
-        run: npm test -- --ci
+        run: npm test -- --ci --coverage
 
       # Fails if src/db/schema.ts changed without a matching committed migration.
       - name: Migrations match the schema

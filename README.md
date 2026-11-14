@@ -47,6 +47,7 @@ Expo Go only ships a fixed set of native modules. Once the app needs one it does
 | `npm run format`          | Format everything with Prettier                     |
 | `npm test`                | Jest (jest-expo) with React Native Testing Library  |
 | `npm run test:watch`      | Jest in watch mode                                  |
+| `npm run test:coverage`   | Jest with coverage (100% required for `src/lib`)    |
 | `npm run db:generate`     | Generate a SQL migration after editing the schema   |
 
 CI runs typecheck, lint and tests on every pull request and on `main` ([workflow](.github/workflows/ci.yml)). Tests sit next to the code they cover as `*.test.ts(x)`.
