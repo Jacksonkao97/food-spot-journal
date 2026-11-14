@@ -1,5 +1,7 @@
 # Food Spot Journal
 
+[![CI](https://github.com/Jacksonkao97/food-spot-journal/actions/workflows/ci.yml/badge.svg)](https://github.com/Jacksonkao97/food-spot-journal/actions/workflows/ci.yml)
+
 Snap a photo of a meal, the app tags where you are, and every spot you've tried shows up on a map.
 
 A local-first React Native (Expo) app built as a mobile development portfolio project.
@@ -36,6 +38,10 @@ After the first build, `npm start` is enough until a native dependency changes. 
 | `npm run typecheck`       | `tsc --noEmit` (strict, `noUncheckedIndexedAccess`) |
 | `npm run lint`            | ESLint (eslint-config-expo) including Prettier      |
 | `npm run format`          | Format everything with Prettier                     |
+| `npm test`                | Jest (jest-expo) with React Native Testing Library  |
+| `npm run test:watch`      | Jest in watch mode                                  |
+
+CI runs typecheck, lint and tests on every pull request and on `main` ([workflow](.github/workflows/ci.yml)). Tests sit next to the code they cover as `*.test.ts(x)`.
 
 ## Docs
 
