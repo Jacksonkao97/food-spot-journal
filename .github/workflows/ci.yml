@@ -37,3 +37,13 @@ jobs:
 
       - name: Test
         run: npm test -- --ci
+
+      # Fails if src/db/schema.ts changed without a matching committed migration.
+      - name: Migrations match the schema
+        run: |
+          npm run db:generate
+          if [ -n "$(git status --porcelain src/db/migrations)" ]; then
+            git status --short src/db/migrations
+            echo "::error::Schema changed without a migration. Run 'npm run db:generate' and commit the result."
+            exit 1
+          fi

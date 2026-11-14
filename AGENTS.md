@@ -40,6 +40,14 @@ Docs: https://docs.expo.dev/eas/index.md
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
 
+## Database
+
+- expo-sqlite + Drizzle ORM (ADR 0002). The schema lives in `src/db/schema.ts`; migrations in `src/db/migrations/` are generated, never hand-edited.
+- After changing the schema run `npm run db:generate` and commit the new files. CI fails if the schema and migrations disagree. Restart Metro with `npx expo start -c` so the new SQL is bundled.
+- The app applies migrations on start (`DatabaseProvider` in the root layout). Columns are snake_case in SQL and camelCase in TypeScript; timestamps are `Date` (stored as ms).
+- Every table has `id` (UUID text), `createdAt`, `updatedAt`, `deletedAt` (soft delete) and `syncStatus`. Reads must exclude rows with `deletedAt` set.
+- Code that talks to the database takes the `Database` type from `src/db/types.ts`, so tests can pass an in-memory better-sqlite3 database from `createTestDb()` in `src/db/testing` (never import `src/db/client.ts` in tests).
+
 ## Styling
 
 - Plain `StyleSheet` with typed tokens from `@/theme` (ADR 0007). Never hard-code colours, spacing or font sizes in screens: use `theme.colors.*`, `spacing`, `radius` and `typography`.
