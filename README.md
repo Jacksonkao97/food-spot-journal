@@ -18,6 +18,25 @@ A local-first React Native (Expo) app built as a mobile development portfolio pr
 
 Expo · Expo Router · TypeScript · expo-sqlite + Drizzle · TanStack Query · Zustand · react-hook-form + Zod · react-native-maps · Jest + React Native Testing Library · EAS Build · GitHub Actions. Firebase arrives in Phase 2.
 
+## Getting started
+
+Requirements: Node 22+, Android Studio (SDK + platform tools) for local Android builds, and a Pixel with USB debugging on (or an emulator).
+
+```bash
+npm install
+npm run android   # builds the dev client, installs it on the connected device and starts Metro
+```
+
+After the first build, `npm start` is enough until a native dependency changes. This app uses a [development build](https://docs.expo.dev/develop/development-builds/introduction/), not Expo Go.
+
+| Script                    | What it does                                        |
+| ------------------------- | --------------------------------------------------- |
+| `npm start`               | Start Metro for the installed dev client            |
+| `npm run android` / `ios` | Build and install the dev client locally            |
+| `npm run typecheck`       | `tsc --noEmit` (strict, `noUncheckedIndexedAccess`) |
+| `npm run lint`            | ESLint (eslint-config-expo) including Prettier      |
+| `npm run format`          | Format everything with Prettier                     |
+
 ## Docs
 
 - [Plan](docs/PLAN.md): goals, scope, architecture, data model, folder structure, roadmap
