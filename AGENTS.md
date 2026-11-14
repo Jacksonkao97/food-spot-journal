@@ -40,6 +40,13 @@ Docs: https://docs.expo.dev/eas/index.md
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
 
+## Styling
+
+- Plain `StyleSheet` with typed tokens from `@/theme` (ADR 0007). Never hard-code colours, spacing or font sizes in screens: use `theme.colors.*`, `spacing`, `radius` and `typography`.
+- Build screens from the `@/ui` primitives (`Screen`, `Text`, `Button`, `Card`, `IconButton`, `RatingStars`, `Icon`). Colour-dependent styles go through `useThemedStyles(makeStyles)` with `makeStyles` declared at module level.
+- Icons come from `@expo/vector-icons` MaterialIcons via `Icon`. Icon-only controls need an `aria-label`.
+- New colour pairs that draw text or meaningful graphics get a row in the contrast test (`src/theme/theme.test.ts`).
+
 ## Testing
 
 - Jest with the `jest-expo` preset, run with `npm test`. Tests sit next to the code they cover as `*.test.ts(x)`.
