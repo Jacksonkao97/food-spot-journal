@@ -1,2 +1,15 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Normalise text files to LF in the repo AND in every checkout, including Windows.
+# Without eol=lf, Git for Windows (core.autocrlf=true) checks files out with CRLF,
+# and Prettier (endOfLine: "lf") then reports "Delete ␍" on every line.
+* text=auto eol=lf
+
+# Binary assets: never touch line endings or diff them as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.jar binary
