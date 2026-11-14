@@ -22,18 +22,25 @@ Expo · Expo Router · TypeScript · expo-sqlite + Drizzle · TanStack Query · 
 
 ## Getting started
 
-Requirements: Node 22+, Android Studio (SDK + platform tools) for local Android builds, and a Pixel with USB debugging on (or an emulator).
+Requirements: Node 22+ and the [Expo Go](https://expo.dev/go) app on an Android or iOS phone on the same Wi-Fi network as your computer.
 
 ```bash
 npm install
-npm run android   # builds the dev client, installs it on the connected device and starts Metro
+npm run start:go   # starts Metro in Expo Go mode; scan the QR code with Expo Go
 ```
 
-After the first build, `npm start` is enough until a native dependency changes. This app uses a [development build](https://docs.expo.dev/develop/development-builds/introduction/), not Expo Go.
+Everything built so far runs in Expo Go, so no Android Studio is needed. If your phone can't reach your computer (for example on a guest or office network), use `npx expo start --go --tunnel`.
+
+### Development build (later)
+
+Expo Go only ships a fixed set of native modules. Once the app needs one it doesn't include, it moves to a [development build](https://docs.expo.dev/develop/development-builds/introduction/): build it in the cloud with `npx eas-cli@latest build --profile development --platform android` (set up in issue #18), install it on the phone, then use `npm start`. Local builds with `npm run android` need Android Studio.
+
+### Scripts
 
 | Script                    | What it does                                        |
 | ------------------------- | --------------------------------------------------- |
-| `npm start`               | Start Metro for the installed dev client            |
+| `npm run start:go`        | Start Metro for Expo Go                             |
+| `npm start`               | Start Metro for an installed development build      |
 | `npm run android` / `ios` | Build and install the dev client locally            |
 | `npm run typecheck`       | `tsc --noEmit` (strict, `noUncheckedIndexedAccess`) |
 | `npm run lint`            | ESLint (eslint-config-expo) including Prettier      |
