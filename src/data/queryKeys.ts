@@ -1,0 +1,21 @@
+import type { Coordinates } from '@/lib/geo';
+
+/**
+ * Every query key in one place. Keys are hierarchical, so invalidating
+ * `queryKeys.spots.all` refreshes every spot query.
+ */
+export const queryKeys = {
+  spots: {
+    all: ['spots'] as const,
+    list: () => [...queryKeys.spots.all, 'list'] as const,
+    detail: (id: string) => [...queryKeys.spots.all, 'detail', id] as const,
+    nearby: (location: Coordinates, radiusM: number) =>
+      [...queryKeys.spots.all, 'nearby', location.lat, location.lng, radiusM] as const,
+  },
+  entries: {
+    all: ['entries'] as const,
+    timeline: () => [...queryKeys.entries.all, 'timeline'] as const,
+    bySpot: (spotId: string) => [...queryKeys.entries.all, 'bySpot', spotId] as const,
+    detail: (id: string) => [...queryKeys.entries.all, 'detail', id] as const,
+  },
+};

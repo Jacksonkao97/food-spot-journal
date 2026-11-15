@@ -48,6 +48,14 @@ Docs: https://docs.expo.dev/eas/index.md
 - Every table has `id` (UUID text), `createdAt`, `updatedAt`, `deletedAt` (soft delete) and `syncStatus`. Reads must exclude rows with `deletedAt` set.
 - Code that talks to the database takes the `Database` type from `src/db/types.ts`, so tests can pass an in-memory better-sqlite3 database from `createTestDb()` in `src/db/testing` (never import `src/db/client.ts` in tests).
 
+## Data layer
+
+- Screens never touch the database: screen → query hook (`src/features/*/hooks`) → repository (`src/features/*/*Repository.ts`) → Drizzle.
+- Zod schemas (`*.schema.ts`) are the domain types; repositories parse input with them and return domain objects, never raw rows.
+- Repositories are built by `createRepositories({ db, newId, now })` and reach hooks through `RepositoryProvider`. Writes set `updatedAt = now()` and `syncStatus = 'pending'`; deletes are soft and cascade in a transaction; reads exclude soft-deleted rows; missing rows throw `NotFoundError`.
+- Every query key lives in `src/data/queryKeys.ts`. Mutations call `useInvalidateJournal()` on success, which refreshes all spot and entry queries.
+- Repository tests use `createTestRepositories()` from `src/data/testing.ts` (in-memory db, fixed clock with `tick()`). Hook tests wrap in `QueryClientProvider` with `createQueryClient({ gcTime: Infinity })` and `RepositoryProvider`.
+
 ## Styling
 
 - Plain `StyleSheet` with typed tokens from `@/theme` (ADR 0007). Never hard-code colours, spacing or font sizes in screens: use `theme.colors.*`, `spacing`, `radius` and `typography`.
