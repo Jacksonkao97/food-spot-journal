@@ -2,12 +2,13 @@ import { Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo } from 'react';
 
+import { DataProvider } from '@/data/DataProvider';
 import { DatabaseProvider } from '@/db';
 import { toNavigationTheme, useTheme } from '@/theme';
 
 /**
  * Root layout: the first component Expo Router renders, wrapping every route.
- * App-wide providers live here: theme and database (TanStack Query joins in #7).
+ * App-wide providers: theme, database (runs migrations first), then TanStack Query + repositories.
  */
 export default function RootLayout() {
   const theme = useTheme();
@@ -16,7 +17,9 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={navigationTheme}>
       <DatabaseProvider>
-        <Stack screenOptions={{ contentStyle: { backgroundColor: theme.colors.background } }} />
+        <DataProvider>
+          <Stack screenOptions={{ contentStyle: { backgroundColor: theme.colors.background } }} />
+        </DataProvider>
       </DatabaseProvider>
       <StatusBar style="auto" />
     </ThemeProvider>

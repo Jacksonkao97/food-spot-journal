@@ -167,7 +167,8 @@ src/
     entries/              same shape
     capture/              camera, review, details form, captureDraftStore.ts
     map/                  MapScreen, clustering
-  db/                     Drizzle schema, client, migrations
+  db/                     Drizzle schema, client, migrations, test database
+  data/                   QueryClient, query keys, repository wiring (DataProvider)
   lib/                    pure helpers: geo, nearby matching, image resize
   ui/                     design system primitives: Button, Card, Text, ...
   theme/                  tokens (colour, spacing, type), light and dark
