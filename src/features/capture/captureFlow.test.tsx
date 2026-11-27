@@ -1,5 +1,6 @@
 import { act, userEvent } from '@testing-library/react-native';
 import type { PermissionResponse } from 'expo';
+import { launchImageLibraryAsync, type ImagePickerResult } from 'expo-image-picker';
 import { router, Stack } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { Linking } from 'react-native';
@@ -7,7 +8,7 @@ import { Linking } from 'react-native';
 import type { Coordinates } from '@/lib/geo';
 
 import { CaptureLayout } from './CaptureLayout';
-import { CaptureReviewScreen } from './CaptureReviewScreen';
+import { CaptureReviewScreen, formatTakenAt } from './CaptureReviewScreen';
 import { CaptureScreen } from './CaptureScreen';
 import { useCaptureDraftStore } from './captureDraftStore';
 import { getDeviceLocation } from './deviceLocation';
@@ -88,7 +89,10 @@ jest.mock('expo-location', () => ({
 
 jest.mock('./deviceLocation', () => ({ getDeviceLocation: jest.fn() }));
 
+jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
+
 const mockedGetDeviceLocation = jest.mocked(getDeviceLocation);
+const mockedLaunchImageLibrary = jest.mocked(launchImageLibraryAsync);
 
 const routes = {
   _layout: () => <Stack />,
@@ -100,6 +104,23 @@ const routes = {
 
 const photo = { uri: 'file:///cache/meal.jpg', width: 3000, height: 4000, format: 'jpg' };
 const taipei: Coordinates = { lat: 25.033964, lng: 121.564468 };
+
+/** What the picker returns for a photo; `exif` is in iOS shape (jest-expo runs as iOS). */
+function picked(exif: Record<string, unknown> | null, uri = 'file:///cache/picked.jpg') {
+  return {
+    canceled: false,
+    assets: [{ uri, width: 4032, height: 3024, exif }],
+  } as ImagePickerResult;
+}
+const tokyoExif = {
+  GPSLatitude: 35.658581,
+  GPSLatitudeRef: 'N',
+  GPSLongitude: 139.745433,
+  GPSLongitudeRef: 'E',
+  DateTimeOriginal: '2026:11:20 19:42:10',
+  OffsetTimeOriginal: '+09:00',
+};
+const tokyoTakenAt = new Date('2026-11-20T10:42:10Z');
 
 async function renderCapture(initialUrl = '/capture') {
   await renderRouter(routes, { initialUrl });
@@ -120,6 +141,7 @@ beforeEach(() => {
   mockCameraMountError = null;
   mockTakePictureAsync.mockResolvedValue(photo);
   mockedGetDeviceLocation.mockResolvedValue(taipei);
+  mockedLaunchImageLibrary.mockResolvedValue(picked(tokyoExif));
   useCaptureDraftStore.getState().clearDraft();
 });
 
@@ -312,6 +334,118 @@ describe('taking a photo', () => {
     expect(screen).toHavePathname('/');
 
     expect(useCaptureDraftStore.getState().draft).toBeNull();
+  });
+});
+
+describe('choosing from the gallery', () => {
+  it('reads the location and date taken from the photo and opens the review', async () => {
+    const user = await renderCapture();
+
+    await user.press(screen.getByRole('button', { name: 'Choose from gallery' }));
+
+    expect(mockedLaunchImageLibrary).toHaveBeenCalledWith(
+      expect.objectContaining({ mediaTypes: ['images'], exif: true, quality: 1 }),
+    );
+    expect(screen).toHavePathname('/capture/review');
+    expect(screen.getByLabelText('Photo you picked')).toBeOnTheScreen();
+    expect(screen.getByText('Location from photo (35.65858, 139.74543)')).toBeOnTheScreen();
+    expect(screen.getByText(`Taken ${formatTakenAt(tokyoTakenAt)}`)).toBeOnTheScreen();
+    expect(useCaptureDraftStore.getState().draft).toMatchObject({
+      source: 'gallery',
+      photo: { uri: 'file:///cache/picked.jpg', width: 4032, height: 3024 },
+      capturedAt: tokyoTakenAt,
+      exifLocation: { lat: 35.658581, lng: 139.745433 },
+      deviceLocation: null,
+    });
+    // Where the phone is now says nothing about where an older photo was taken.
+    expect(mockedGetDeviceLocation).not.toHaveBeenCalled();
+  });
+
+  it('falls back to a manual pin and today when the photo has no EXIF', async () => {
+    mockedLaunchImageLibrary.mockResolvedValue(picked(null));
+    const before = Date.now();
+    const user = await renderCapture();
+
+    await user.press(screen.getByRole('button', { name: 'Choose from gallery' }));
+
+    expect(
+      screen.getByText("This photo has no location. You'll be able to place a pin by hand."),
+    ).toBeOnTheScreen();
+    const draft = useCaptureDraftStore.getState().draft;
+    expect(draft?.exifLocation).toBeNull();
+    expect(draft?.capturedAt.getTime()).toBeGreaterThanOrEqual(before);
+  });
+
+  it('stays on the camera when the picker is cancelled', async () => {
+    mockedLaunchImageLibrary.mockResolvedValue({ canceled: true, assets: null });
+    const user = await renderCapture();
+
+    await user.press(screen.getByRole('button', { name: 'Choose from gallery' }));
+
+    expect(screen).toHavePathname('/capture');
+    expect(useCaptureDraftStore.getState().draft).toBeNull();
+  });
+
+  it('shows an error when the photo cannot be opened', async () => {
+    mockedLaunchImageLibrary.mockRejectedValue(new Error('picker failed'));
+    const user = await renderCapture();
+
+    await user.press(screen.getByRole('button', { name: 'Choose from gallery' }));
+
+    expect(screen).toHavePathname('/capture');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "Couldn't open that photo. Try another one.",
+    );
+  });
+
+  it('works without camera access', async () => {
+    mockPermissions.camera = { current: blocked, afterRequest: blocked };
+    const user = await renderCapture();
+
+    await user.press(screen.getByRole('button', { name: 'Choose from gallery' }));
+
+    expect(screen).toHavePathname('/capture/review');
+    expect(useCaptureDraftStore.getState().draft?.source).toBe('gallery');
+  });
+
+  it('explains a failed pick on the camera permission screen', async () => {
+    mockPermissions.camera = { current: undetermined, afterRequest: granted };
+    mockedLaunchImageLibrary.mockRejectedValue(new Error('picker failed'));
+    const user = await renderCapture();
+
+    await user.press(screen.getByRole('button', { name: 'Choose from gallery' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "Couldn't open that photo. Try another one.",
+    );
+  });
+
+  it('chooses another photo from the review screen', async () => {
+    const user = await renderCapture();
+    await user.press(screen.getByRole('button', { name: 'Choose from gallery' }));
+    mockedLaunchImageLibrary.mockResolvedValue(picked(null, 'file:///cache/other.jpg'));
+
+    await user.press(screen.getByRole('button', { name: 'Choose another' }));
+
+    expect(screen).toHavePathname('/capture/review');
+    expect(useCaptureDraftStore.getState().draft?.photo.uri).toBe('file:///cache/other.jpg');
+    expect(screen.getByText(/This photo has no location/)).toBeOnTheScreen();
+  });
+
+  it('keeps the photo when choosing another is cancelled or fails', async () => {
+    const user = await renderCapture();
+    await user.press(screen.getByRole('button', { name: 'Choose from gallery' }));
+
+    mockedLaunchImageLibrary.mockResolvedValue({ canceled: true, assets: null });
+    await user.press(screen.getByRole('button', { name: 'Choose another' }));
+    expect(useCaptureDraftStore.getState().draft?.photo.uri).toBe('file:///cache/picked.jpg');
+
+    mockedLaunchImageLibrary.mockRejectedValue(new Error('picker failed'));
+    await user.press(screen.getByRole('button', { name: 'Choose another' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      "Couldn't open that photo. Try another one.",
+    );
+    expect(useCaptureDraftStore.getState().draft?.photo.uri).toBe('file:///cache/picked.jpg');
   });
 });
 

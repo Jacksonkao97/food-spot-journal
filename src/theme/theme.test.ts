@@ -28,6 +28,7 @@ const pairs: [fg: ColorToken, bg: ColorToken, min: number][] = [
   ['textMuted', 'surface', 4.5],
   ['onPrimary', 'primary', 4.5],
   ['onDanger', 'danger', 4.5],
+  ['danger', 'background', 4.5], // error text
   ['primary', 'surface', 4.5], // ghost button label, active tab
   ['primary', 'surfaceMuted', 3], // empty state icon
   // Stars are meaningful graphics, which need 3:1 (WCAG 1.4.11).

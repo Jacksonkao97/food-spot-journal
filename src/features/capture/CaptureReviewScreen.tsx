@@ -5,27 +5,48 @@ import { View } from 'react-native';
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
 import { Button, EmptyState, Icon, Screen, Text, type IconName } from '@/ui';
 
-import { useCaptureDraftStore, type DeviceLocationState } from './captureDraftStore';
+import {
+  getDraftLocation,
+  useCaptureDraftStore,
+  type CaptureDraft,
+  type CaptureSource,
+} from './captureDraftStore';
+import { useGalleryImport } from './hooks/useGalleryImport';
 
-function describeLocation(state: DeviceLocationState): { icon: IconName; text: string } {
+function describeLocation(draft: CaptureDraft): { icon: IconName; text: string } {
+  const state = getDraftLocation(draft);
   switch (state.status) {
     case 'locating':
       return { icon: 'my-location', text: 'Finding your location…' };
-    case 'found':
-      return {
-        icon: 'location-on',
-        text: `Location tagged (${state.coords.lat.toFixed(5)}, ${state.coords.lng.toFixed(5)})`,
-      };
+    case 'found': {
+      const { lat, lng, source } = state.location;
+      const label = source === 'exif' ? 'Location from photo' : 'Location tagged';
+      return { icon: 'location-on', text: `${label} (${lat.toFixed(5)}, ${lng.toFixed(5)})` };
+    }
     case 'unavailable':
-      return {
-        icon: 'location-off',
-        text: "No location found. You'll be able to place a pin by hand.",
-      };
+      return { icon: 'location-off', text: noLocationText[draft.source] };
   }
 }
 
+const noLocationText: Record<CaptureSource, string> = {
+  camera: "No location found. You'll be able to place a pin by hand.",
+  gallery: "This photo has no location. You'll be able to place a pin by hand.",
+};
+
+/** "20 Nov 2026, 7:42 pm", in the phone's locale. */
+export function formatTakenAt(date: Date): string {
+  return date.toLocaleString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
 /**
- * Shows the photo just taken and where it was tagged, with a retake button.
+ * Shows the photo just taken or picked and where it was tagged, with a button
+ * to retake it (camera) or choose another (gallery).
  * The continue step into the details form arrives with issue #12.
  */
 export function CaptureReviewScreen() {
@@ -34,6 +55,8 @@ export function CaptureReviewScreen() {
   const styles = useThemedStyles(makeStyles);
   const draft = useCaptureDraftStore((s) => s.draft);
   const clearDraft = useCaptureDraftStore((s) => s.clearDraft);
+  // A new pick replaces the draft in place, so there is nowhere to go afterwards.
+  const gallery = useGalleryImport(() => {});
 
   const retake = () => {
     clearDraft();
@@ -53,7 +76,8 @@ export function CaptureReviewScreen() {
     );
   }
 
-  const location = describeLocation(draft.deviceLocation);
+  const location = describeLocation(draft);
+  const fromGallery = draft.source === 'gallery';
 
   return (
     <Screen edges={['bottom', 'left', 'right']}>
@@ -61,15 +85,39 @@ export function CaptureReviewScreen() {
         source={{ uri: draft.photo.uri }}
         style={styles.photo}
         contentFit="contain"
-        accessibilityLabel="Photo you just took"
+        accessibilityLabel={fromGallery ? 'Photo you picked' : 'Photo you just took'}
       />
-      <View style={styles.location}>
+      {fromGallery ? (
+        <View style={styles.row}>
+          <Icon name="event" size={20} color={theme.colors.textMuted} />
+          <Text color="textMuted" style={styles.rowText}>
+            Taken {formatTakenAt(draft.capturedAt)}
+          </Text>
+        </View>
+      ) : null}
+      <View style={styles.row}>
         <Icon name={location.icon} size={20} color={theme.colors.textMuted} />
-        <Text color="textMuted" style={styles.locationText}>
+        <Text color="textMuted" style={styles.rowText}>
           {location.text}
         </Text>
       </View>
-      <Button label="Retake" icon="replay" variant="secondary" fullWidth onPress={retake} />
+      {gallery.error ? (
+        <Text color="danger" role="alert">
+          {gallery.error}
+        </Text>
+      ) : null}
+      {fromGallery ? (
+        <Button
+          label="Choose another"
+          icon="photo-library"
+          variant="secondary"
+          fullWidth
+          loading={gallery.busy}
+          onPress={() => void gallery.importPhoto()}
+        />
+      ) : (
+        <Button label="Retake" icon="replay" variant="secondary" fullWidth onPress={retake} />
+      )}
     </Screen>
   );
 }
@@ -81,6 +129,6 @@ const makeStyles = (t: Theme) =>
       borderRadius: t.radius.lg,
       backgroundColor: t.colors.surfaceMuted,
     },
-    location: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
-    locationText: { flex: 1 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+    rowText: { flex: 1 },
   }) as const;

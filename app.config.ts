@@ -30,6 +30,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // Without it, Android strips GPS from gallery photos before the app sees them.
+    permissions: ['android.permission.ACCESS_MEDIA_LOCATION'],
   },
   web: {
     favicon: './assets/favicon.png',
@@ -47,6 +49,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         microphonePermission: false,
         recordAudioAndroid: false,
         barcodeScannerEnabled: false,
+      },
+    ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission:
+          'Food Spot Journal lets you pick meal photos from your library and reads where they were taken.',
+        // Same text as expo-camera above, so whichever plugin runs last doesn't change it.
+        cameraPermission: 'Food Spot Journal uses the camera to take photos of your meals.',
+        // Photos only: block the microphone permission the picker adds for video by default.
+        microphonePermission: false,
       },
     ],
     [

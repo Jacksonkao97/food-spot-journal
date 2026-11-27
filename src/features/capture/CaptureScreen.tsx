@@ -10,17 +10,21 @@ import { IconButton } from '@/ui';
 import { CameraViewfinder } from './components/CameraViewfinder';
 import { PermissionPrompt } from './components/PermissionPrompt';
 import { useCapturePermissions } from './hooks/useCapturePermissions';
+import { useGalleryImport } from './hooks/useGalleryImport';
 
 /**
  * First screen of the capture flow. Asks for the camera permission, then shows
  * the viewfinder. Location is optional: it's requested once the camera is on,
  * and when it's off the photo is still taken and the pin is placed by hand later.
+ * Picking from the gallery needs neither, so it's offered even without the camera.
  */
 export function CaptureScreen() {
   const router = useRouter();
   const styles = useThemedStyles(makeStyles);
   const { camera, requestCamera, location, requestLocation } = useCapturePermissions();
   const askedForLocation = useRef(false);
+  const openReview = () => router.push('/capture/review');
+  const gallery = useGalleryImport(openReview);
 
   const cameraGranted = camera?.granted ?? false;
   const locationUndetermined = location?.status === PermissionStatus.UNDETERMINED;
@@ -44,6 +48,15 @@ export function CaptureScreen() {
   }
 
   if (!camera.granted) {
+    const galleryProps = {
+      secondaryAction: {
+        label: 'Choose from gallery',
+        icon: 'photo-library',
+        onPress: () => void gallery.importPhoto(),
+        loading: gallery.busy,
+      },
+      error: gallery.error,
+    } as const;
     return camera.canAskAgain ? (
       <PermissionPrompt
         onClose={close}
@@ -52,6 +65,7 @@ export function CaptureScreen() {
         message="Food Spot Journal uses the camera to take photos of your meals. Photos stay on your phone."
         actionLabel="Allow camera"
         onAction={() => void requestCamera()}
+        {...galleryProps}
       />
     ) : (
       <PermissionPrompt
@@ -61,6 +75,7 @@ export function CaptureScreen() {
         message="To take photos here, turn on camera access for Food Spot Journal in Settings."
         actionLabel="Open settings"
         onAction={() => void Linking.openSettings()}
+        {...galleryProps}
       />
     );
   }
@@ -73,7 +88,7 @@ export function CaptureScreen() {
   return (
     <CameraViewfinder
       onClose={close}
-      onCaptured={() => router.push('/capture/review')}
+      onCaptured={openReview}
       locationOff={location != null && !location.granted}
       onFixLocation={fixLocation}
     />

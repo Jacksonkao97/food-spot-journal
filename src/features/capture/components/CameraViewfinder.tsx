@@ -9,6 +9,7 @@ import { Icon, IconButton, Text, type IconName } from '@/ui';
 
 import { useCaptureDraftStore } from '../captureDraftStore';
 import { getDeviceLocation } from '../deviceLocation';
+import { useGalleryImport } from '../hooks/useGalleryImport';
 import { ShutterButton } from './ShutterButton';
 
 type FlashSetting = Extract<FlashMode, 'off' | 'auto' | 'on'>;
@@ -21,7 +22,7 @@ const flashCycle: Record<FlashSetting, { next: FlashSetting; icon: IconName; lab
 
 export type CameraViewfinderProps = {
   onClose: () => void;
-  /** Called once the photo is in the capture draft. */
+  /** Called once a photo, taken or picked from the gallery, is in the capture draft. */
   onCaptured: () => void;
   /** True when location permission is off; shows a chip that fixes it. */
   locationOff: boolean;
@@ -29,7 +30,7 @@ export type CameraViewfinderProps = {
 };
 
 /**
- * Full-screen camera with close, flash and flip controls and a shutter.
+ * Full-screen camera with close, flash and flip controls, a gallery button and a shutter.
  * Pressing the shutter takes the photo and starts the device location lookup
  * at the same moment, so the location matches where the photo was taken.
  */
@@ -57,18 +58,19 @@ export function CameraViewfinder({
   const [flash, setFlash] = useState<FlashSetting>('off');
   const [error, setError] = useState<string | null>(null);
   const [mountError, setMountError] = useState<string | null>(null);
-  const startDraft = useCaptureDraftStore((s) => s.startDraft);
+  const startCameraDraft = useCaptureDraftStore((s) => s.startCameraDraft);
   const setDeviceLocation = useCaptureDraftStore((s) => s.setDeviceLocation);
+  const gallery = useGalleryImport(onCaptured);
 
   const takePhoto = async () => {
     const camera = cameraRef.current;
-    if (!camera || busy) return;
+    if (!camera || busy || gallery.busy) return;
     setBusy(true);
     setError(null);
     const location = getDeviceLocation();
     try {
       const { uri, width, height } = await camera.takePictureAsync({ quality: 0.9 });
-      const draftId = startDraft({ uri, width, height }, new Date());
+      const draftId = startCameraDraft({ uri, width, height }, new Date());
       void location.then((coords) => setDeviceLocation(draftId, coords));
       onCaptured();
     } catch {
@@ -81,6 +83,7 @@ export function CameraViewfinder({
   const flip = () => setFacing((current) => (current === 'back' ? 'front' : 'back'));
 
   const flashInfo = flashCycle[flash];
+  const message = error ?? gallery.error;
 
   return (
     <View style={styles.root}>
@@ -139,17 +142,28 @@ export function CameraViewfinder({
           ) : null}
         </View>
 
-        {error ? (
+        {message ? (
           <View style={styles.errorPill} role="alert" accessible accessibilityLiveRegion="polite">
             <Text variant="label" color="onCamera" align="center">
-              {error}
+              {message}
             </Text>
           </View>
         ) : null}
 
         <View style={styles.bottomBar}>
-          <View style={styles.placeholder} />
-          <ShutterButton onPress={takePhoto} disabled={!ready || !!mountError} busy={busy} />
+          {/* Works without a camera, so it stays on when the preview fails. */}
+          <IconButton
+            icon="photo-library"
+            aria-label="Choose from gallery"
+            variant="overlay"
+            disabled={busy || gallery.busy}
+            onPress={() => void gallery.importPhoto()}
+          />
+          <ShutterButton
+            onPress={takePhoto}
+            disabled={!ready || !!mountError || gallery.busy}
+            busy={busy}
+          />
           <IconButton
             icon="cameraswitch"
             aria-label={facing === 'back' ? 'Switch to front camera' : 'Switch to back camera'}

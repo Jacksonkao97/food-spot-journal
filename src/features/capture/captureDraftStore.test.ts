@@ -1,4 +1,4 @@
-import { useCaptureDraftStore } from './captureDraftStore';
+import { getDraftLocation, useCaptureDraftStore, type CaptureDraft } from './captureDraftStore';
 
 const photo = { uri: 'file:///cache/photo.jpg', width: 3000, height: 4000 };
 const takenAt = new Date('2026-11-27T12:30:00Z');
@@ -13,19 +13,34 @@ describe('capture draft store', () => {
     expect(store().draft).toBeNull();
   });
 
-  it('starts a draft that is still locating the device', () => {
-    const id = store().startDraft(photo, takenAt);
+  it('starts a camera draft that is still locating the device', () => {
+    const id = store().startCameraDraft(photo, takenAt);
 
     expect(store().draft).toEqual({
       id,
+      source: 'camera',
       photo,
       capturedAt: takenAt,
+      exifLocation: null,
       deviceLocation: { status: 'locating' },
     });
   });
 
+  it('starts a gallery draft with the EXIF location and no device lookup', () => {
+    const id = store().startGalleryDraft(photo, takenAt, coords);
+
+    expect(store().draft).toEqual({
+      id,
+      source: 'gallery',
+      photo,
+      capturedAt: takenAt,
+      exifLocation: coords,
+      deviceLocation: null,
+    });
+  });
+
   it('records a found device location', () => {
-    const id = store().startDraft(photo, takenAt);
+    const id = store().startCameraDraft(photo, takenAt);
 
     store().setDeviceLocation(id, coords);
 
@@ -33,7 +48,7 @@ describe('capture draft store', () => {
   });
 
   it('records a failed lookup as unavailable', () => {
-    const id = store().startDraft(photo, takenAt);
+    const id = store().startCameraDraft(photo, takenAt);
 
     store().setDeviceLocation(id, null);
 
@@ -41,8 +56,8 @@ describe('capture draft store', () => {
   });
 
   it('ignores a late location for a photo that was retaken', () => {
-    const oldId = store().startDraft(photo, takenAt);
-    const newId = store().startDraft({ ...photo, uri: 'file:///cache/retake.jpg' }, takenAt);
+    const oldId = store().startCameraDraft(photo, takenAt);
+    const newId = store().startCameraDraft({ ...photo, uri: 'file:///cache/retake.jpg' }, takenAt);
 
     store().setDeviceLocation(oldId, coords);
 
@@ -50,12 +65,58 @@ describe('capture draft store', () => {
     expect(store().draft?.deviceLocation).toEqual({ status: 'locating' });
   });
 
+  it('never puts a device location on a gallery draft', () => {
+    const id = store().startGalleryDraft(photo, takenAt, null);
+
+    store().setDeviceLocation(id, coords);
+
+    expect(store().draft?.deviceLocation).toBeNull();
+  });
+
   it('ignores a late location after the draft was cleared', () => {
-    const id = store().startDraft(photo, takenAt);
+    const id = store().startCameraDraft(photo, takenAt);
     store().clearDraft();
 
     store().setDeviceLocation(id, coords);
 
     expect(store().draft).toBeNull();
+  });
+});
+
+describe('getDraftLocation', () => {
+  const draft = (overrides: Partial<CaptureDraft>): CaptureDraft => ({
+    id: 1,
+    source: 'camera',
+    photo,
+    capturedAt: takenAt,
+    exifLocation: null,
+    deviceLocation: null,
+    ...overrides,
+  });
+
+  it('uses the photo GPS for a gallery photo', () => {
+    expect(getDraftLocation(draft({ source: 'gallery', exifLocation: coords }))).toEqual({
+      status: 'found',
+      location: { ...coords, source: 'exif' },
+    });
+  });
+
+  it('uses the device location for a camera photo once found', () => {
+    expect(getDraftLocation(draft({ deviceLocation: { status: 'locating' } }))).toEqual({
+      status: 'locating',
+    });
+    expect(getDraftLocation(draft({ deviceLocation: { status: 'found', coords } }))).toEqual({
+      status: 'found',
+      location: { ...coords, source: 'device' },
+    });
+  });
+
+  it('is unavailable when nothing usable is known', () => {
+    expect(getDraftLocation(draft({ deviceLocation: { status: 'unavailable' } }))).toEqual({
+      status: 'unavailable',
+    });
+    expect(
+      getDraftLocation(draft({ source: 'gallery', exifLocation: { lat: 0, lng: 0 } })),
+    ).toEqual({ status: 'unavailable' });
   });
 });

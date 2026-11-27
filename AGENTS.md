@@ -61,11 +61,12 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## Capture flow
 
-- `src/features/capture`: camera (`CaptureScreen` + `components/CameraViewfinder`) → review (`CaptureReviewScreen`) → details form (issue #12).
-- The entry in progress lives in the Zustand store `useCaptureDraftStore` (`captureDraftStore.ts`): photo URI and size, `capturedAt`, and the device location lookup (`locating` / `found` / `unavailable`). `CaptureLayout` clears it when the flow closes. Feed `draft.deviceLocation` into `resolveCaptureLocation` from `src/lib/captureLocation.ts`.
+- `src/features/capture`: camera (`CaptureScreen` + `components/CameraViewfinder`) or gallery (`useGalleryImport` → `galleryPhoto.ts`) → review (`CaptureReviewScreen`) → details form (issue #12).
+- The entry in progress lives in the Zustand store `useCaptureDraftStore` (`captureDraftStore.ts`): `source` (`camera` / `gallery`), photo URI and size, `capturedAt` (the default `visitedAt`), `exifLocation` (gallery) and the device location lookup (camera only; `null` for gallery photos). `CaptureLayout` clears it when the flow closes. Read the location with `getDraftLocation(draft)`, which applies `resolveCaptureLocation` from `src/lib/captureLocation.ts`.
+- Gallery photos: GPS and date taken come from EXIF via the pure helpers in `src/lib/exif.ts`. On Android 10+ GPS needs `ACCESS_MEDIA_LOCATION` (declared in `app.config.ts`, requested in `ensureMediaLocationAccess`) and the `legacy` picker, because the system Photo Picker strips location. The gallery works without camera permission.
 - Camera permission is required; location is optional (the user places a pin later). Both are re-read when the app returns from Settings (`useCapturePermissions`). Permission strings live in the `expo-camera` / `expo-location` plugin entries in `app.config.ts`.
 - `getDeviceLocation()` never throws: fresh fix with a timeout, then a recent last known fix, else `null`.
-- Tests mock `expo-camera` and `expo-location`; see `captureFlow.test.tsx`.
+- Tests mock `expo-camera`, `expo-location` and `expo-image-picker`; see `captureFlow.test.tsx`.
 
 ## Styling
 
