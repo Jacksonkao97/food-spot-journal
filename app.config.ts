@@ -34,7 +34,32 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   web: {
     favicon: './assets/favicon.png',
   },
-  plugins: ['expo-router', 'expo-status-bar', 'expo-dev-client'],
+  plugins: [
+    'expo-router',
+    'expo-status-bar',
+    'expo-dev-client',
+    'expo-image',
+    [
+      'expo-camera',
+      {
+        cameraPermission: 'Food Spot Journal uses the camera to take photos of your meals.',
+        // Photos only: no video, so no microphone permission and no barcode scanner.
+        microphonePermission: false,
+        recordAudioAndroid: false,
+        barcodeScannerEnabled: false,
+      },
+    ],
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission:
+          'Food Spot Journal tags each meal photo with where you took it, so it shows up on your map.',
+        // Foreground only: the app never tracks location in the background.
+        locationAlwaysAndWhenInUsePermission: false,
+        locationAlwaysPermission: false,
+      },
+    ],
+  ],
   experiments: {
     typedRoutes: true,
   },

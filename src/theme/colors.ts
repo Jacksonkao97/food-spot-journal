@@ -29,6 +29,12 @@ export type ColorPalette = {
   starEmpty: string;
   /** Drop shadows under raised elements (iOS; Android uses `elevation`). */
   shadow: string;
+  /** Behind the live camera preview. Black in both modes, like a viewfinder. */
+  camera: string;
+  /** Text and icons drawn over the camera preview. */
+  onCamera: string;
+  /** Translucent fill behind controls over the camera preview (#RRGGBBAA). */
+  cameraScrim: string;
 };
 
 export type ColorToken = keyof ColorPalette;
@@ -48,6 +54,9 @@ export const lightColors: ColorPalette = {
   star: '#B97A00',
   starEmpty: '#9C8B7F',
   shadow: '#000000',
+  camera: '#000000',
+  onCamera: '#FFFFFF',
+  cameraScrim: '#00000073',
 };
 
 export const darkColors: ColorPalette = {
@@ -64,4 +73,7 @@ export const darkColors: ColorPalette = {
   star: '#FFC233',
   starEmpty: '#7A6B62',
   shadow: '#000000',
+  camera: '#000000',
+  onCamera: '#FFFFFF',
+  cameraScrim: '#00000073',
 };

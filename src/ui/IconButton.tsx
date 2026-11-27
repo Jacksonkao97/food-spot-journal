@@ -4,7 +4,8 @@ import { useTheme, useThemedStyles, type Theme } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
 
-export type IconButtonVariant = 'plain' | 'tonal' | 'filled';
+/** `overlay` sits on the camera preview: light icon on a translucent dark circle. */
+export type IconButtonVariant = 'plain' | 'tonal' | 'filled' | 'overlay';
 
 export type IconButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   icon: IconName;
@@ -24,7 +25,12 @@ export function IconButton({
 }: IconButtonProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const iconColor = variant === 'filled' ? theme.colors.onPrimary : theme.colors.text;
+  const iconColor =
+    variant === 'filled'
+      ? theme.colors.onPrimary
+      : variant === 'overlay'
+        ? theme.colors.onCamera
+        : theme.colors.text;
 
   return (
     <Pressable
@@ -35,6 +41,7 @@ export function IconButton({
         styles.base,
         variant === 'tonal' && { backgroundColor: theme.colors.surfaceMuted },
         variant === 'filled' && { backgroundColor: theme.colors.primary },
+        variant === 'overlay' && { backgroundColor: theme.colors.cameraScrim },
         pressed && styles.pressed,
         disabled && styles.disabled,
         style,
