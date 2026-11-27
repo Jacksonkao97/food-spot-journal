@@ -1,5 +1,6 @@
 export * from './Button';
 export * from './Card';
+export * from './EmptyState';
 export * from './Icon';
 export * from './IconButton';
 export * from './RatingStars';

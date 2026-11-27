@@ -27,6 +27,9 @@ Run lint and typecheck before declaring any task done.
 
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
+- Every file in `src/app/` (layouts included) is a one-line re-export of a component in `src/features/*`, for example `export { MapScreen as default } from '@/features/map/MapScreen';`. `src/features/navigation/routeFiles.test.ts` enforces this. Navigators live in `src/features/navigation` (root stack, tabs, custom tab bar) and `src/features/capture/CaptureLayout.tsx`.
+- Tabs use the JS tabs navigator from `expo-router/js-tabs` (the `Tabs` export from `expo-router` is deprecated) with our own `TabBar`, which draws the raised capture button. It runs in Expo Go.
+- Navigation tests render the route tree with `renderRouter` from `expo-router/testing-library`; see `src/features/navigation/navigation.test.tsx`.
 - Docs: https://docs.expo.dev/router/introduction.md
 
 ## Building with EAS

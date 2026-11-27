@@ -136,7 +136,7 @@ erDiagram
 
 ```
 (tabs)
-  map        ← home: clustered spot markers
+  index      ← Map, the home screen at `/`: clustered spot markers
   journal    ← timeline of entries
 capture/     ← full-screen modal flow: camera → review → details
 spot/[id]    ← spot detail, all entries
@@ -152,11 +152,14 @@ Feature-based, with thin route files. See [ADR 0008](./adr/0008-feature-based-fo
 ```
 src/
   app/                    Expo Router routes only; each re-exports a screen
-    (tabs)/map.tsx
+    _layout.tsx           root layout: providers + root stack
+    (tabs)/index.tsx      Map tab (home, `/`)
     (tabs)/journal.tsx
     capture/...
     spot/[id].tsx
-    entry/[id].tsx
+    entry/[id]/index.tsx
+    entry/[id]/edit.tsx
+    settings.tsx
   features/
     spots/
       components/         SpotCard, SpotHeader, ...
@@ -167,6 +170,9 @@ src/
     entries/              same shape
     capture/              camera, review, details form, captureDraftStore.ts
     map/                  MapScreen, clustering
+    journal/              JournalScreen (the timeline)
+    navigation/           RootLayout, root stack, tabs layout, tab bar with capture button
+    settings/             SettingsScreen
   db/                     Drizzle schema, client, migrations, test database
   data/                   QueryClient, query keys, repository wiring (DataProvider)
   lib/                    pure helpers: geo, nearby matching, image resize
