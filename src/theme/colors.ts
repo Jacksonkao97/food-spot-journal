@@ -27,6 +27,8 @@ export type ColorPalette = {
   star: string;
   /** Empty rating star. */
   starEmpty: string;
+  /** Drop shadows under raised elements (iOS; Android uses `elevation`). */
+  shadow: string;
 };
 
 export type ColorToken = keyof ColorPalette;
@@ -45,6 +47,7 @@ export const lightColors: ColorPalette = {
   onDanger: '#FFFFFF',
   star: '#B97A00',
   starEmpty: '#9C8B7F',
+  shadow: '#000000',
 };
 
 export const darkColors: ColorPalette = {
@@ -60,4 +63,5 @@ export const darkColors: ColorPalette = {
   onDanger: '#211A16',
   star: '#FFC233',
   starEmpty: '#7A6B62',
+  shadow: '#000000',
 };
