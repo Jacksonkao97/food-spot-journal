@@ -1,0 +1,205 @@
+import { CameraView, type CameraType, type FlashMode } from 'expo-camera';
+import { useIsFocused } from 'expo-router';
+import { useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { useTheme, useThemedStyles, type Theme } from '@/theme';
+import { Icon, IconButton, Text, type IconName } from '@/ui';
+
+import { useCaptureDraftStore } from '../captureDraftStore';
+import { getDeviceLocation } from '../deviceLocation';
+import { ShutterButton } from './ShutterButton';
+
+type FlashSetting = Extract<FlashMode, 'off' | 'auto' | 'on'>;
+
+const flashCycle: Record<FlashSetting, { next: FlashSetting; icon: IconName; label: string }> = {
+  off: { next: 'auto', icon: 'flash-off', label: 'Flash off' },
+  auto: { next: 'on', icon: 'flash-auto', label: 'Flash auto' },
+  on: { next: 'off', icon: 'flash-on', label: 'Flash on' },
+};
+
+export type CameraViewfinderProps = {
+  onClose: () => void;
+  /** Called once the photo is in the capture draft. */
+  onCaptured: () => void;
+  /** True when location permission is off; shows a chip that fixes it. */
+  locationOff: boolean;
+  onFixLocation: () => void;
+};
+
+/**
+ * Full-screen camera with close, flash and flip controls and a shutter.
+ * Pressing the shutter takes the photo and starts the device location lookup
+ * at the same moment, so the location matches where the photo was taken.
+ */
+export function CameraViewfinder({
+  onClose,
+  onCaptured,
+  locationOff,
+  onFixLocation,
+}: CameraViewfinderProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const cameraRef = useRef<CameraView>(null);
+  // Only one camera preview can run at a time, and it shouldn't keep running
+  // behind the review screen, so the preview unmounts when this screen is covered.
+  const focused = useIsFocused();
+  const [ready, setReady] = useState(false);
+  // A remounted preview has to report ready again before it can take a photo.
+  const [wasFocused, setWasFocused] = useState(focused);
+  if (focused !== wasFocused) {
+    setWasFocused(focused);
+    setReady(false);
+  }
+  const [busy, setBusy] = useState(false);
+  const [facing, setFacing] = useState<CameraType>('back');
+  const [flash, setFlash] = useState<FlashSetting>('off');
+  const [error, setError] = useState<string | null>(null);
+  const [mountError, setMountError] = useState<string | null>(null);
+  const startDraft = useCaptureDraftStore((s) => s.startDraft);
+  const setDeviceLocation = useCaptureDraftStore((s) => s.setDeviceLocation);
+
+  const takePhoto = async () => {
+    const camera = cameraRef.current;
+    if (!camera || busy) return;
+    setBusy(true);
+    setError(null);
+    const location = getDeviceLocation();
+    try {
+      const { uri, width, height } = await camera.takePictureAsync({ quality: 0.9 });
+      const draftId = startDraft({ uri, width, height }, new Date());
+      void location.then((coords) => setDeviceLocation(draftId, coords));
+      onCaptured();
+    } catch {
+      setError("Couldn't take the photo. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const flip = () => setFacing((current) => (current === 'back' ? 'front' : 'back'));
+
+  const flashInfo = flashCycle[flash];
+
+  return (
+    <View style={styles.root}>
+      {focused && !mountError && (
+        <CameraView
+          ref={cameraRef}
+          style={StyleSheet.absoluteFill}
+          facing={facing}
+          // The front camera has no flash; keep the user's setting for when they flip back.
+          flash={facing === 'back' ? flash : 'off'}
+          onCameraReady={() => setReady(true)}
+          onMountError={({ message }) => setMountError(message)}
+        />
+      )}
+      <SafeAreaView style={styles.overlay} edges={['top', 'bottom', 'left', 'right']}>
+        <View style={styles.topBar}>
+          <IconButton icon="close" aria-label="Close" variant="overlay" onPress={onClose} />
+          {locationOff ? (
+            <Pressable
+              role="button"
+              aria-label="Location is off. Turn on location"
+              onPress={onFixLocation}
+              style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+            >
+              <Icon name="location-off" size={18} color={theme.colors.onCamera} />
+              <Text variant="label" color="onCamera">
+                Location off
+              </Text>
+            </Pressable>
+          ) : (
+            <View />
+          )}
+          {facing === 'back' ? (
+            <IconButton
+              icon={flashInfo.icon}
+              aria-label={flashInfo.label}
+              variant="overlay"
+              onPress={() => setFlash(flashInfo.next)}
+            />
+          ) : (
+            <View style={styles.placeholder} />
+          )}
+        </View>
+
+        <View style={styles.middle}>
+          {mountError ? (
+            <View style={styles.message}>
+              <Icon name="no-photography" size={40} color={theme.colors.onCamera} />
+              <Text variant="heading" color="onCamera" align="center" role="heading">
+                Camera unavailable
+              </Text>
+              <Text color="onCamera" align="center">
+                {mountError}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+
+        {error ? (
+          <View style={styles.errorPill} role="alert" accessible accessibilityLiveRegion="polite">
+            <Text variant="label" color="onCamera" align="center">
+              {error}
+            </Text>
+          </View>
+        ) : null}
+
+        <View style={styles.bottomBar}>
+          <View style={styles.placeholder} />
+          <ShutterButton onPress={takePhoto} disabled={!ready || !!mountError} busy={busy} />
+          <IconButton
+            icon="cameraswitch"
+            aria-label={facing === 'back' ? 'Switch to front camera' : 'Switch to back camera'}
+            variant="overlay"
+            disabled={busy || !!mountError}
+            onPress={flip}
+          />
+        </View>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+const makeStyles = (t: Theme) =>
+  ({
+    root: { flex: 1, backgroundColor: t.colors.camera },
+    overlay: { flex: 1 },
+    topBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: t.spacing.lg,
+      paddingTop: t.spacing.sm,
+    },
+    chip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: t.spacing.xs,
+      minHeight: t.minTouchTarget,
+      paddingHorizontal: t.spacing.md,
+      borderRadius: t.radius.pill,
+      backgroundColor: t.colors.cameraScrim,
+    },
+    pressed: { opacity: 0.7 },
+    middle: { flex: 1, justifyContent: 'center' },
+    message: { alignItems: 'center', gap: t.spacing.md, paddingHorizontal: t.spacing.xl },
+    errorPill: {
+      alignSelf: 'center',
+      paddingHorizontal: t.spacing.lg,
+      paddingVertical: t.spacing.sm,
+      borderRadius: t.radius.pill,
+      backgroundColor: t.colors.cameraScrim,
+      marginBottom: t.spacing.md,
+    },
+    bottomBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: t.spacing.xl,
+      paddingBottom: t.spacing.xl,
+    },
+    placeholder: { width: t.minTouchTarget, height: t.minTouchTarget },
+  }) as const;

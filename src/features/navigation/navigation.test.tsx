@@ -2,6 +2,7 @@ import { userEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 
 import { CaptureLayout } from '@/features/capture/CaptureLayout';
+import { CaptureReviewScreen } from '@/features/capture/CaptureReviewScreen';
 import { CaptureScreen } from '@/features/capture/CaptureScreen';
 import { EditEntryScreen } from '@/features/entries/EditEntryScreen';
 import { EntryDetailScreen } from '@/features/entries/EntryDetailScreen';
@@ -21,6 +22,7 @@ const routes = {
   '(tabs)/journal': JournalScreen,
   'capture/_layout': CaptureLayout,
   'capture/index': CaptureScreen,
+  'capture/review': CaptureReviewScreen,
   'spot/[id]': SpotDetailScreen,
   'entry/[id]/index': EntryDetailScreen,
   'entry/[id]/edit': EditEntryScreen,
@@ -59,7 +61,6 @@ describe('navigation shell', () => {
     await user.press(screen.getByRole('button', { name: 'Capture a meal' }));
 
     expect(screen).toHavePathname('/capture');
-    expect(screen.getByRole('heading', { name: 'Camera coming soon' })).toBeOnTheScreen();
 
     await user.press(screen.getByRole('button', { name: 'Close' }));
 

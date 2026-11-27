@@ -34,6 +34,7 @@ const pairs: [fg: ColorToken, bg: ColorToken, min: number][] = [
   ['star', 'surface', 3],
   ['star', 'background', 3],
   ['starEmpty', 'surface', 3],
+  ['onCamera', 'camera', 4.5], // camera controls, permission and error text
 ];
 
 describe.each(Object.values(themes))('$scheme theme', (theme) => {
@@ -41,9 +42,9 @@ describe.each(Object.values(themes))('$scheme theme', (theme) => {
     expect(contrast(theme.colors[fg], theme.colors[bg])).toBeGreaterThanOrEqual(min);
   });
 
-  it('defines every colour as #RRGGBB', () => {
-    for (const value of Object.values(theme.colors as ColorPalette)) {
-      expect(value).toMatch(/^#[0-9A-F]{6}$/);
+  it('defines every colour as #RRGGBB, or #RRGGBBAA for scrims', () => {
+    for (const [token, value] of Object.entries(theme.colors as ColorPalette)) {
+      expect(value).toMatch(token.endsWith('Scrim') ? /^#[0-9A-F]{8}$/ : /^#[0-9A-F]{6}$/);
     }
   });
 });

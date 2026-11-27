@@ -1,15 +1,20 @@
-import { Stack, useRouter } from 'expo-router';
+import { Stack } from 'expo-router';
+import { useEffect } from 'react';
 
 import { useTheme } from '@/theme';
-import { IconButton } from '@/ui';
+
+import { useCaptureDraftStore } from './captureDraftStore';
 
 /**
  * Stack for the full-screen capture flow: camera → review → details.
- * The first screen closes the modal; later screens get a back button.
+ * The camera draws its own controls; later screens get a header with a back button.
+ * Leaving the flow throws the draft away.
  */
 export function CaptureLayout() {
   const theme = useTheme();
-  const router = useRouter();
+  const clearDraft = useCaptureDraftStore((s) => s.clearDraft);
+
+  useEffect(() => clearDraft, [clearDraft]);
 
   return (
     <Stack
@@ -18,15 +23,8 @@ export function CaptureLayout() {
         headerBackButtonDisplayMode: 'minimal',
       }}
     >
-      <Stack.Screen
-        name="index"
-        options={{
-          title: 'New entry',
-          headerLeft: () => (
-            <IconButton icon="close" aria-label="Close" onPress={() => router.back()} />
-          ),
-        }}
-      />
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="review" options={{ title: 'Review photo' }} />
     </Stack>
   );
 }

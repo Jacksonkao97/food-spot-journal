@@ -59,12 +59,21 @@ Docs: https://docs.expo.dev/eas/index.md
 - Every query key lives in `src/data/queryKeys.ts`. Mutations call `useInvalidateJournal()` on success, which refreshes all spot and entry queries.
 - Repository tests use `createTestRepositories()` from `src/data/testing.ts` (in-memory db, fixed clock with `tick()`). Hook tests wrap in `QueryClientProvider` with `createQueryClient({ gcTime: Infinity })` and `RepositoryProvider`.
 
+## Capture flow
+
+- `src/features/capture`: camera (`CaptureScreen` + `components/CameraViewfinder`) → review (`CaptureReviewScreen`) → details form (issue #12).
+- The entry in progress lives in the Zustand store `useCaptureDraftStore` (`captureDraftStore.ts`): photo URI and size, `capturedAt`, and the device location lookup (`locating` / `found` / `unavailable`). `CaptureLayout` clears it when the flow closes. Feed `draft.deviceLocation` into `resolveCaptureLocation` from `src/lib/captureLocation.ts`.
+- Camera permission is required; location is optional (the user places a pin later). Both are re-read when the app returns from Settings (`useCapturePermissions`). Permission strings live in the `expo-camera` / `expo-location` plugin entries in `app.config.ts`.
+- `getDeviceLocation()` never throws: fresh fix with a timeout, then a recent last known fix, else `null`.
+- Tests mock `expo-camera` and `expo-location`; see `captureFlow.test.tsx`.
+
 ## Styling
 
 - Plain `StyleSheet` with typed tokens from `@/theme` (ADR 0007). Never hard-code colours, spacing or font sizes in screens: use `theme.colors.*`, `spacing`, `radius` and `typography`.
 - Build screens from the `@/ui` primitives (`Screen`, `Text`, `Button`, `Card`, `IconButton`, `RatingStars`, `Icon`). Colour-dependent styles go through `useThemedStyles(makeStyles)` with `makeStyles` declared at module level.
 - Icons come from `@expo/vector-icons` MaterialIcons via `Icon`. Icon-only controls need an `aria-label`.
 - New colour pairs that draw text or meaningful graphics get a row in the contrast test (`src/theme/theme.test.ts`).
+- Controls drawn over the camera preview use `camera`, `onCamera` and `cameraScrim` (the same in light and dark), and `IconButton variant="overlay"`.
 
 ## Testing
 
