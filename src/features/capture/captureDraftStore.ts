@@ -1,13 +1,17 @@
 import { create } from 'zustand';
 
+import { resolveCaptureLocation, type CaptureLocation } from '@/lib/captureLocation';
 import type { Coordinates } from '@/lib/geo';
 
 export type CapturedPhoto = {
-  /** Temporary file URI from the camera. Copied into app storage on save (issue #11). */
+  /** Temporary file URI from the camera or picker. Copied into app storage on save (issue #11). */
   uri: string;
   width: number;
   height: number;
 };
+
+/** Where the draft's photo came from. */
+export type CaptureSource = 'camera' | 'gallery';
 
 /**
  * The phone's location at capture time. It is looked up while the user reviews
@@ -20,17 +24,33 @@ export type DeviceLocationState =
 export type CaptureDraft = {
   /** Changes with every photo, so a slow location lookup can't land on a newer draft. */
   id: number;
+  source: CaptureSource;
   photo: CapturedPhoto;
-  /** When the photo was taken; the default `visitedAt`. */
+  /**
+   * When the photo was taken; the default `visitedAt`. Camera: the shutter press.
+   * Gallery: the EXIF date taken, or the import time when the photo has none.
+   */
   capturedAt: Date;
-  deviceLocation: DeviceLocationState;
+  /** GPS stored in a gallery photo. Always `null` for camera photos. */
+  exifLocation: Coordinates | null;
+  /**
+   * The phone's location at capture time. `null` for gallery photos: the phone
+   * is rarely still where an older photo was taken, so it isn't looked up.
+   */
+  deviceLocation: DeviceLocationState | null;
 };
 
 type CaptureDraftState = {
   draft: CaptureDraft | null;
-  /** Starts a new draft for a fresh photo, replacing any old one. Returns its id. */
-  startDraft: (photo: CapturedPhoto, capturedAt: Date) => number;
-  /** Records the device location lookup's result, if `draftId` is still the current draft. */
+  /** Starts a draft for a photo just taken, replacing any old one. Returns its id. */
+  startCameraDraft: (photo: CapturedPhoto, capturedAt: Date) => number;
+  /** Starts a draft for a photo picked from the gallery, replacing any old one. Returns its id. */
+  startGalleryDraft: (
+    photo: CapturedPhoto,
+    takenAt: Date,
+    exifLocation: Coordinates | null,
+  ) => number;
+  /** Records the device location lookup's result, if `draftId` is still the current camera draft. */
   setDeviceLocation: (draftId: number, coords: Coordinates | null) => void;
   clearDraft: () => void;
 };
@@ -39,14 +59,37 @@ let nextDraftId = 1;
 
 export const useCaptureDraftStore = create<CaptureDraftState>()((set) => ({
   draft: null,
-  startDraft: (photo, capturedAt) => {
+  startCameraDraft: (photo, capturedAt) => {
     const id = nextDraftId++;
-    set({ draft: { id, photo, capturedAt, deviceLocation: { status: 'locating' } } });
+    set({
+      draft: {
+        id,
+        source: 'camera',
+        photo,
+        capturedAt,
+        exifLocation: null,
+        deviceLocation: { status: 'locating' },
+      },
+    });
+    return id;
+  },
+  startGalleryDraft: (photo, takenAt, exifLocation) => {
+    const id = nextDraftId++;
+    set({
+      draft: {
+        id,
+        source: 'gallery',
+        photo,
+        capturedAt: takenAt,
+        exifLocation,
+        deviceLocation: null,
+      },
+    });
     return id;
   },
   setDeviceLocation: (draftId, coords) =>
     set(({ draft }) => {
-      if (draft?.id !== draftId) return {};
+      if (draft?.id !== draftId || draft.deviceLocation == null) return {};
       return {
         draft: {
           ...draft,
@@ -56,3 +99,21 @@ export const useCaptureDraftStore = create<CaptureDraftState>()((set) => ({
     }),
   clearDraft: () => set({ draft: null }),
 }));
+
+/** The draft's location so far, picked by `resolveCaptureLocation` (EXIF, then device). */
+export type DraftLocation =
+  | { status: 'locating' }
+  | { status: 'found'; location: CaptureLocation }
+  | { status: 'unavailable' };
+
+export function getDraftLocation(draft: CaptureDraft): DraftLocation {
+  const device = draft.deviceLocation;
+  const location = resolveCaptureLocation(
+    draft.exifLocation,
+    device?.status === 'found' ? device.coords : null,
+    null,
+  );
+  if (location) return { status: 'found', location };
+  if (device?.status === 'locating') return { status: 'locating' };
+  return { status: 'unavailable' };
+}
