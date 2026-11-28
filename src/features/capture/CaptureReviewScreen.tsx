@@ -46,8 +46,7 @@ export function formatTakenAt(date: Date): string {
 
 /**
  * Shows the photo just taken or picked and where it was tagged, with a button
- * to retake it (camera) or choose another (gallery).
- * The continue step into the details form arrives with issue #12.
+ * to retake it (camera) or choose another (gallery), or continue to the details form.
  */
 export function CaptureReviewScreen() {
   const router = useRouter();
@@ -106,18 +105,32 @@ export function CaptureReviewScreen() {
           {gallery.error}
         </Text>
       ) : null}
-      {fromGallery ? (
+      <View style={styles.actions}>
+        {fromGallery ? (
+          <Button
+            label="Choose another"
+            icon="photo-library"
+            variant="secondary"
+            loading={gallery.busy}
+            onPress={() => void gallery.importPhoto()}
+            style={styles.action}
+          />
+        ) : (
+          <Button
+            label="Retake"
+            icon="replay"
+            variant="secondary"
+            onPress={retake}
+            style={styles.action}
+          />
+        )}
         <Button
-          label="Choose another"
-          icon="photo-library"
-          variant="secondary"
-          fullWidth
-          loading={gallery.busy}
-          onPress={() => void gallery.importPhoto()}
+          label="Continue"
+          icon="arrow-forward"
+          onPress={() => router.push('/capture/details')}
+          style={styles.action}
         />
-      ) : (
-        <Button label="Retake" icon="replay" variant="secondary" fullWidth onPress={retake} />
-      )}
+      </View>
     </Screen>
   );
 }
@@ -131,4 +144,6 @@ const makeStyles = (t: Theme) =>
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
     rowText: { flex: 1 },
+    actions: { flexDirection: 'row', gap: t.spacing.md },
+    action: { flex: 1, paddingHorizontal: t.spacing.md },
   }) as const;

@@ -104,3 +104,10 @@ function wrapLongitude(lng: number): number {
   if (lng < -180) return lng + 360;
   return lng;
 }
+
+/** "12 m", "1.4 km": a short distance label for nearby spots. */
+export function formatDistance(metres: number): string {
+  const rounded = Math.round(metres);
+  if (rounded < 1000) return `${rounded} m`;
+  return `${(metres / 1000).toFixed(1)} km`;
+}

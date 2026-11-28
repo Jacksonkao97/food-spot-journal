@@ -18,4 +18,10 @@ export const queryKeys = {
     bySpot: (spotId: string) => [...queryKeys.entries.all, 'bySpot', spotId] as const,
     detail: (id: string) => [...queryKeys.entries.all, 'detail', id] as const,
   },
+  /** Reverse geocoding results. Not journal data, so journal invalidation leaves them alone. */
+  addresses: {
+    all: ['addresses'] as const,
+    at: (location: Coordinates) =>
+      [...queryKeys.addresses.all, location.lat, location.lng] as const,
+  },
 };

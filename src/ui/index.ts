@@ -6,3 +6,4 @@ export * from './IconButton';
 export * from './RatingStars';
 export * from './Screen';
 export * from './Text';
+export * from './TextField';
