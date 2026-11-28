@@ -162,6 +162,63 @@ describe('entryRepository reads', () => {
   });
 });
 
+describe('entryRepository.latestPhotoBySpot', () => {
+  it('returns the photo from the most recent visit to the spot', () => {
+    const spot = repos.spots.create({ name: 'A', ...location });
+    const other = repos.spots.create({ name: 'B', ...location });
+    repos.entries.create(
+      newEntry(spot.id, {
+        visitedAt: new Date('2026-11-10'),
+        photo: { ...photo, localPath: 'photos/latest.jpg' },
+      }),
+    );
+    repos.entries.create(
+      newEntry(spot.id, {
+        visitedAt: new Date('2026-11-01'),
+        photo: { ...photo, localPath: 'photos/older.jpg' },
+      }),
+    );
+    repos.entries.create(
+      newEntry(other.id, {
+        visitedAt: new Date('2026-11-20'),
+        photo: { ...photo, localPath: 'photos/other-spot.jpg' },
+      }),
+    );
+
+    expect(repos.entries.latestPhotoBySpot(spot.id)).toMatchObject({
+      localPath: 'photos/latest.jpg',
+      width: 1600,
+      height: 1200,
+    });
+  });
+
+  it('skips deleted entries', () => {
+    const spot = repos.spots.create({ name: 'A', ...location });
+    repos.entries.create(
+      newEntry(spot.id, {
+        visitedAt: new Date('2026-11-01'),
+        photo: { ...photo, localPath: 'photos/kept.jpg' },
+      }),
+    );
+    const latest = repos.entries.create(
+      newEntry(spot.id, {
+        visitedAt: new Date('2026-11-10'),
+        photo: { ...photo, localPath: 'photos/deleted.jpg' },
+      }),
+    );
+
+    repos.entries.softDelete(latest.id);
+
+    expect(repos.entries.latestPhotoBySpot(spot.id)?.localPath).toBe('photos/kept.jpg');
+  });
+
+  it('returns null for a spot without photos', () => {
+    const spot = repos.spots.create({ name: 'A', ...location });
+
+    expect(repos.entries.latestPhotoBySpot(spot.id)).toBeNull();
+  });
+});
+
 describe('entryRepository.update', () => {
   it('updates fields, keeps the rest, bumps updatedAt and marks for sync', () => {
     const spot = repos.spots.create({ name: 'A', ...location });

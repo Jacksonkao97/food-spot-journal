@@ -8,6 +8,17 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 const ANDROID_PACKAGE = 'io.github.jacksonkao97.foodspotjournal';
 const IOS_BUNDLE_ID = 'io.github.jacksonkao97.foodspotjournal';
 
+/** Google Maps key for Android builds; see docs/google-maps-key.md. Expo Go doesn't need it. */
+const GOOGLE_MAPS_ANDROID_API_KEY = process.env.GOOGLE_MAPS_ANDROID_API_KEY;
+
+// EAS sets EAS_BUILD on its build servers. A build without the key shows a blank map.
+if (process.env.EAS_BUILD === 'true' && !GOOGLE_MAPS_ANDROID_API_KEY) {
+  console.warn(
+    'GOOGLE_MAPS_ANDROID_API_KEY is not set, so the map will be blank in this Android build. ' +
+      'See docs/google-maps-key.md.',
+  );
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Food Spot Journal',
@@ -77,8 +88,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         // Google Maps on Android needs a key in development and release builds
         // (Expo Go brings its own). Read from EAS env or .env.local, never committed.
-        // Without it the map stays blank in those builds; issue #13 sets the key up.
-        androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY,
+        androidGoogleMapsApiKey: GOOGLE_MAPS_ANDROID_API_KEY,
       },
     ],
   ],

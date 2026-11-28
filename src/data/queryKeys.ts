@@ -17,6 +17,7 @@ export const queryKeys = {
     timeline: () => [...queryKeys.entries.all, 'timeline'] as const,
     bySpot: (spotId: string) => [...queryKeys.entries.all, 'bySpot', spotId] as const,
     detail: (id: string) => [...queryKeys.entries.all, 'detail', id] as const,
+    latestPhoto: (spotId: string) => [...queryKeys.entries.all, 'latestPhoto', spotId] as const,
   },
   /** Reverse geocoding results. Not journal data, so journal invalidation leaves them alone. */
   addresses: {

@@ -1,5 +1,11 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { userEvent } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
+import type { ReactNode } from 'react';
+
+import { createQueryClient } from '@/data/queryClient';
+import { RepositoryProvider } from '@/data/RepositoryProvider';
+import { createTestRepositories, type TestRepositories } from '@/data/testing';
 
 import { CaptureLayout } from '@/features/capture/CaptureLayout';
 import { CaptureReviewScreen } from '@/features/capture/CaptureReviewScreen';
@@ -14,7 +20,29 @@ import { SpotDetailScreen } from '@/features/spots/SpotDetailScreen';
 import { RootStack } from './RootStack';
 import { TabsLayout } from './TabsLayout';
 
-/** Mirrors src/app, minus the providers in RootLayout that need a real database. */
+jest.mock('@/features/map/locateMe', () => ({
+  locateMe: jest.fn(),
+  hasLocationPermission: jest.fn().mockResolvedValue(false),
+}));
+
+let repos: TestRepositories;
+
+beforeEach(() => {
+  repos = createTestRepositories();
+});
+
+afterEach(() => repos.close());
+
+/** Stands in for RootLayout's providers, with an in-memory database instead of the real one. */
+function DataProviders({ children }: { children: ReactNode }) {
+  return (
+    <QueryClientProvider client={createQueryClient({ gcTime: Infinity })}>
+      <RepositoryProvider repositories={repos}>{children}</RepositoryProvider>
+    </QueryClientProvider>
+  );
+}
+
+/** Mirrors src/app; RootLayout's providers are replaced by `DataProviders`. */
 const routes = {
   _layout: RootStack,
   '(tabs)/_layout': TabsLayout,
@@ -30,7 +58,7 @@ const routes = {
 };
 
 async function renderApp(initialUrl = '/') {
-  await renderRouter(routes, { initialUrl });
+  await renderRouter(routes, { initialUrl, wrapper: DataProviders });
   return userEvent.setup();
 }
 
@@ -39,7 +67,7 @@ describe('navigation shell', () => {
     await renderApp();
 
     expect(screen).toHavePathname('/');
-    expect(screen.getByRole('heading', { name: 'Your food map' })).toBeOnTheScreen();
+    expect(await screen.findByLabelText('Map of your food spots')).toBeOnTheScreen();
     expect(screen.getByRole('tab', { name: 'Map' })).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Journal' })).not.toBeSelected();
   });

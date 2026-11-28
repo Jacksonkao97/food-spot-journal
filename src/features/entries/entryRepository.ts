@@ -103,6 +103,21 @@ export function createEntryRepository({ db, newId, now }: RepositoryContext) {
 
     getById,
 
+    /** The photo from the spot's most recent visit, or null if it has none. */
+    latestPhotoBySpot(spotId: string): EntryPhoto | null {
+      const row = db
+        .select({ photo: entryPhotos })
+        .from(entryPhotos)
+        .innerJoin(entries, eq(entries.id, entryPhotos.entryId))
+        .where(
+          and(eq(entries.spotId, spotId), isNull(entries.deletedAt), isNull(entryPhotos.deletedAt)),
+        )
+        .orderBy(desc(entries.visitedAt), desc(entries.createdAt), entryPhotos.sortOrder)
+        .limit(1)
+        .get();
+      return row ? toEntryPhoto(row.photo) : null;
+    },
+
     /**
      * Saves an entry and its photo, creating the spot first when it's new.
      * All rows are written in one transaction: either everything is saved or nothing is.
