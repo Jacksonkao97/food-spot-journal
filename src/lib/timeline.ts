@@ -65,3 +65,30 @@ export function groupByDay<T extends Visited>(
   // Keys sort like dates, so this also holds if the input isn't sorted.
   return [...days.values()].sort((a, b) => (a.key < b.key ? 1 : -1));
 }
+
+/** "7:42 pm", in the phone's locale unless `locale` is given. */
+export function formatVisitTime(date: Date, locale?: string): string {
+  return date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+}
+
+/** "Fri, 20 Nov 2026", in the phone's locale unless `locale` is given. */
+export function formatVisitDate(date: Date, locale?: string): string {
+  return date.toLocaleDateString(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+/** "Friday, 20 November 2026 at 7:42 pm", in the phone's locale unless `locale` is given. */
+export function formatVisitDateTime(date: Date, locale?: string): string {
+  return date.toLocaleString(locale, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}

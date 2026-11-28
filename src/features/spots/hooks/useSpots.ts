@@ -12,9 +12,13 @@ export function useSpots() {
   return useQuery({ queryKey: queryKeys.spots.list(), queryFn: () => spots.list() });
 }
 
-export function useSpot(id: string) {
+/** One spot with its figures; `null` data when it doesn't exist (or was deleted). Idle without an id. */
+export function useSpot(id: string | null) {
   const { spots } = useRepositories();
-  return useQuery({ queryKey: queryKeys.spots.detail(id), queryFn: () => spots.getById(id) });
+  return useQuery({
+    queryKey: id ? queryKeys.spots.detail(id) : [...queryKeys.spots.all, 'detail', 'none'],
+    queryFn: id ? () => spots.getById(id) : skipToken,
+  });
 }
 
 /** Spots near `location`; idle until a location is known. */

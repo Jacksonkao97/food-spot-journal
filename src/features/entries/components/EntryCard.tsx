@@ -1,35 +1,38 @@
 import { View } from 'react-native';
 
-import type { EntryWithDetails } from '@/features/entries/entry.schema';
 import { PhotoThumbnail } from '@/features/photos/components/PhotoThumbnail';
+import { formatVisitDate, formatVisitTime } from '@/lib/timeline';
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
 import { Card, Icon, RatingStars, Text } from '@/ui';
+
+import type { EntryWithDetails } from '../entry.schema';
 
 export type EntryCardProps = {
   entry: EntryWithDetails;
   /** Opens the entry's detail screen. */
   onPress: () => void;
+  /**
+   * `timeline` (default): under a day heading, so it names the spot and shows the time.
+   * `spot`: on the spot's own screen, so it shows the date instead of the spot.
+   */
+  variant?: 'timeline' | 'spot';
 };
 
 const PHOTO_SIZE = 72;
 
-/** "7:42 pm", in the phone's locale. The day is in the section heading above. */
-export function formatVisitTime(date: Date, locale?: string): string {
-  return date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
-}
-
-/** One meal in the Journal timeline: photo, dish, spot, rating and time. */
-export function EntryCard({ entry, onPress }: EntryCardProps) {
+/** One meal in a list: photo, dish, rating and time, with the spot or the date. */
+export function EntryCard({ entry, onPress, variant = 'timeline' }: EntryCardProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const time = formatVisitTime(entry.visitedAt);
+  const context = variant === 'spot' ? formatVisitDate(entry.visitedAt) : entry.spot.name;
+  const label =
+    variant === 'spot'
+      ? `${entry.dishName}, rated ${entry.rating} out of 5, ${context}, ${time}`
+      : `${entry.dishName} at ${context}, rated ${entry.rating} out of 5, ${time}`;
 
   return (
-    <Card
-      onPress={onPress}
-      aria-label={`${entry.dishName} at ${entry.spot.name}, rated ${entry.rating} out of 5, ${time}`}
-      style={styles.card}
-    >
+    <Card onPress={onPress} aria-label={label} style={styles.card}>
       <View style={styles.row}>
         <PhotoThumbnail
           localPath={entry.photo?.localPath ?? null}
@@ -41,7 +44,7 @@ export function EntryCard({ entry, onPress }: EntryCardProps) {
             {entry.dishName}
           </Text>
           <Text color="textMuted" numberOfLines={1}>
-            {entry.spot.name}
+            {context}
           </Text>
           <View style={styles.meta}>
             <RatingStars value={entry.rating} size={16} />

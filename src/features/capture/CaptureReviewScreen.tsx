@@ -2,6 +2,8 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
+import type { CaptureLocationSource } from '@/lib/captureLocation';
+import type { Coordinates } from '@/lib/geo';
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
 import { Button, EmptyState, Icon, Screen, Text, type IconName } from '@/ui';
 
@@ -12,16 +14,29 @@ import {
   type CaptureSource,
 } from './captureDraftStore';
 import { useGalleryImport } from './hooks/useGalleryImport';
+import { useTargetSpot } from './hooks/useTargetSpot';
 
-function describeLocation(draft: CaptureDraft): { icon: IconName; text: string } {
-  const state = getDraftLocation(draft);
+const foundLabel: Record<CaptureLocationSource, string> = {
+  manual: 'Location tagged',
+  exif: 'Location from photo',
+  device: 'Location tagged',
+  spot: "Using the spot's location",
+};
+
+function describeLocation(
+  draft: CaptureDraft,
+  targetSpot: Coordinates | null,
+): { icon: IconName; text: string } {
+  const state = getDraftLocation(draft, targetSpot);
   switch (state.status) {
     case 'locating':
       return { icon: 'my-location', text: 'Finding your location…' };
     case 'found': {
       const { lat, lng, source } = state.location;
-      const label = source === 'exif' ? 'Location from photo' : 'Location tagged';
-      return { icon: 'location-on', text: `${label} (${lat.toFixed(5)}, ${lng.toFixed(5)})` };
+      return {
+        icon: 'location-on',
+        text: `${foundLabel[source]} (${lat.toFixed(5)}, ${lng.toFixed(5)})`,
+      };
     }
     case 'unavailable':
       return { icon: 'location-off', text: noLocationText[draft.source] };
@@ -54,6 +69,7 @@ export function CaptureReviewScreen() {
   const styles = useThemedStyles(makeStyles);
   const draft = useCaptureDraftStore((s) => s.draft);
   const clearDraft = useCaptureDraftStore((s) => s.clearDraft);
+  const targetSpot = useTargetSpot();
   // A new pick replaces the draft in place, so there is nowhere to go afterwards.
   const gallery = useGalleryImport(() => {});
 
@@ -75,7 +91,7 @@ export function CaptureReviewScreen() {
     );
   }
 
-  const location = describeLocation(draft);
+  const location = describeLocation(draft, targetSpot);
   const fromGallery = draft.source === 'gallery';
 
   return (

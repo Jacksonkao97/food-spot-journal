@@ -1,4 +1,11 @@
-import { dayKey, formatDayTitle, groupByDay } from './timeline';
+import {
+  dayKey,
+  formatDayTitle,
+  formatVisitDate,
+  formatVisitDateTime,
+  formatVisitTime,
+  groupByDay,
+} from './timeline';
 
 // Local-time constructors, so the tests pass in any time zone.
 const now = new Date(2026, 10, 28, 15, 30); // Saturday 28 November 2026, 3:30 pm
@@ -62,5 +69,23 @@ describe('groupByDay', () => {
     const recent = item('recent', at(11, 28));
 
     expect(groupByDay([old, recent], now).map((d) => d.key)).toEqual(['2026-11-28', '2026-01-02']);
+  });
+});
+
+// Punctuation and spacing vary between ICU versions, so these match the parts only.
+describe('visit date formats', () => {
+  const visit = new Date(2026, 10, 20, 19, 42);
+
+  it('formats the time', () => {
+    expect(formatVisitTime(visit, 'en-GB')).toBe('19:42');
+    expect(formatVisitTime(visit, 'en-US')).toMatch(/^7:42\sPM$/);
+  });
+
+  it('formats a short date with the year', () => {
+    expect(formatVisitDate(visit, 'en-GB')).toMatch(/^Fri,? 20 Nov 2026$/);
+  });
+
+  it('spells out the date and time', () => {
+    expect(formatVisitDateTime(visit, 'en-GB')).toMatch(/^Friday,? 20 November 2026(,| at) 19:42$/);
   });
 });

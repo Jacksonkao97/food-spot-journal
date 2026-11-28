@@ -8,7 +8,7 @@ import { groupByDay } from '@/lib/timeline';
 import { useThemedStyles, type Theme } from '@/theme';
 import { EmptyState, Screen, Text } from '@/ui';
 
-import { EntryCard } from './components/EntryCard';
+import { EntryCard } from '@/features/entries/components/EntryCard';
 
 /**
  * The Journal tab: every meal, newest first, in one section per day.

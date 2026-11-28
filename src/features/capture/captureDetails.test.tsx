@@ -85,7 +85,7 @@ beforeEach(() => {
   mockedDeletePhoto.mockReturnValue(true);
   mockedLookupAddress.mockResolvedValue('1-22-7 Jinnan, Shibuya');
   mockedGetDeviceLocation.mockResolvedValue(null);
-  useCaptureDraftStore.getState().clearDraft();
+  useCaptureDraftStore.getState().reset();
 });
 
 afterEach(() => repos.close());
@@ -252,6 +252,83 @@ describe('saving', () => {
     );
     expect(getPathname()).toBe('/capture/details');
     expect(repos.spots.list()).toEqual([]);
+  });
+});
+
+describe('adding another visit to a spot', () => {
+  const addVisitTo = (spotId: string) => useCaptureDraftStore.getState().setTargetSpotId(spotId);
+  const farAway: Coordinates = { lat: 35.689487, lng: 139.691706 };
+
+  async function fillMeal(user: ReturnType<typeof userEvent.setup>) {
+    await user.type(screen.getByLabelText('Dish'), 'Gyoza');
+    await user.press(screen.getByRole('radio', { name: '3 stars' }));
+  }
+
+  it('picks the spot over a nearer one', async () => {
+    repos.spots.create({ name: 'Next Door Gyoza', ...nextDoor });
+    const target = repos.spots.create({ name: 'Ichiran Shibuya', ...shibuya });
+    addVisitTo(target.id);
+    startGalleryDraft(nextDoor);
+    await renderDetails();
+
+    await waitFor(() =>
+      expect(screen.getByRole('radio', { name: /^Ichiran Shibuya/ })).toBeChecked(),
+    );
+    expect(screen.getByRole('radio', { name: /^Next Door Gyoza/ })).not.toBeChecked();
+  });
+
+  it('offers the spot even when the photo was taken elsewhere', async () => {
+    const target = repos.spots.create({ name: 'Ichiran Shibuya', ...shibuya });
+    addVisitTo(target.id);
+    startGalleryDraft(farAway);
+    const { user } = await renderDetails();
+
+    const option = await screen.findByRole('radio', { name: /^Ichiran Shibuya, 3\.\d km away/ });
+    await waitFor(() => expect(option).toBeChecked());
+
+    await fillMeal(user);
+    await user.press(save());
+
+    // The entry keeps where the photo was taken.
+    await waitFor(() =>
+      expect(repos.entries.listBySpot(target.id)).toEqual([expect.objectContaining(farAway)]),
+    );
+  });
+
+  it("uses the spot's location when the photo has none", async () => {
+    const target = repos.spots.create({ name: 'Ichiran Shibuya', ...shibuya });
+    addVisitTo(target.id);
+    startGalleryDraft(null);
+    const { user, getPathname } = await renderDetails();
+
+    expect(await screen.findByText("The spot's location")).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(screen.getByRole('radio', { name: /^Ichiran Shibuya/ })).toBeChecked(),
+    );
+
+    await fillMeal(user);
+    await user.press(save());
+
+    await waitFor(() => expect(getPathname()).toBe(`/spot/${target.id}`));
+    expect(repos.spots.list()).toEqual([expect.objectContaining({ id: target.id, visitCount: 1 })]);
+    expect(repos.entries.listBySpot(target.id)).toEqual([
+      expect.objectContaining({ dishName: 'Gyoza', ...shibuya }),
+    ]);
+  });
+
+  it('can still go to a new spot instead', async () => {
+    const target = repos.spots.create({ name: 'Ichiran Shibuya', ...shibuya });
+    addVisitTo(target.id);
+    startGalleryDraft(shibuya);
+    const { user } = await renderDetails();
+    await waitFor(() =>
+      expect(screen.getByRole('radio', { name: /^Ichiran Shibuya/ })).toBeChecked(),
+    );
+
+    await user.press(screen.getByRole('radio', { name: /^New spot/ }));
+
+    expect(screen.getByRole('radio', { name: /^New spot/ })).toBeChecked();
+    expect(screen.getByLabelText('Spot name')).toBeOnTheScreen();
   });
 });
 

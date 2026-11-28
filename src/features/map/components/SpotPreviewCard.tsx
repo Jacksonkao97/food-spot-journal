@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useLatestSpotPhoto } from '@/features/entries/hooks/useEntries';
 import { PhotoThumbnail } from '@/features/photos/components/PhotoThumbnail';
 import type { SpotSummary } from '@/features/spots/spot.schema';
+import { formatVisitCount } from '@/features/spots/spotFormat';
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
 import { Card, Icon, IconButton, RatingStars, Text } from '@/ui';
 
@@ -14,10 +15,6 @@ export type SpotPreviewCardProps = {
 };
 
 const PHOTO_SIZE = 72;
-
-export function formatVisitCount(count: number): string {
-  return count === 1 ? '1 visit' : `${count} visits`;
-}
 
 /** The card that slides up when a spot marker is tapped. Tapping it opens the spot. */
 export function SpotPreviewCard({ spot, onOpen, onClose }: SpotPreviewCardProps) {

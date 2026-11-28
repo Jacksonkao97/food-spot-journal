@@ -17,6 +17,7 @@ import {
 } from '@/features/entries/entryForm.schema';
 import { useNearbySpots } from '@/features/spots/hooks/useSpots';
 import { useSuggestedAddress } from '@/features/spots/hooks/useSuggestedAddress';
+import { spotChoices } from '@/features/spots/spotChoices';
 import type { Coordinates } from '@/lib/geo';
 import { useThemedStyles, type Theme } from '@/theme';
 import { Button, EmptyState, Screen, Text } from '@/ui';
@@ -25,11 +26,13 @@ import { formatTakenAt } from './CaptureReviewScreen';
 import { getDraftLocation, useCaptureDraftStore, type CaptureDraft } from './captureDraftStore';
 import { LocationSection } from './components/LocationSection';
 import { useSaveEntry } from './hooks/useSaveEntry';
+import { useTargetSpot } from './hooks/useTargetSpot';
 
 /**
  * Last step of the capture flow: pick a nearby spot or name a new one, name the
  * dish, rate it and save. Saving stores the photo, writes everything in one
- * transaction and opens the spot.
+ * transaction and opens the spot. From "Add another visit", that spot is picked
+ * already, and its location stands in when the photo has none.
  */
 export function CaptureDetailsScreen() {
   const router = useRouter();
@@ -56,7 +59,8 @@ function DetailsForm({ draft }: { draft: CaptureDraft }) {
   const styles = useThemedStyles(makeStyles);
   const headerHeight = useHeaderHeight();
 
-  const draftLocation = getDraftLocation(draft);
+  const targetSpot = useTargetSpot();
+  const draftLocation = getDraftLocation(draft, targetSpot);
   const found = draftLocation.status === 'found' ? draftLocation.location : null;
   const lat = found?.lat;
   const lng = found?.lng;
@@ -83,18 +87,33 @@ function DetailsForm({ draft }: { draft: CaptureDraft }) {
 
   // Suggest the nearest logged spot until the user picks one themselves.
   const nearby = useNearbySpots(location);
-  const nearbySpots = useMemo(() => nearby.data ?? [], [nearby.data]);
+  const spots = useMemo(
+    () => spotChoices(nearby.data ?? [], targetSpot, location),
+    [nearby.data, targetSpot, location],
+  );
   const spotPicked = useRef(false);
+  const targetSpotId = targetSpot?.id;
   useEffect(() => {
     if (!nearby.data) return;
     const current = getValues('spotId');
     if (!spotPicked.current) {
       setValue('spotId', nearby.data[0]?.id ?? null);
-    } else if (current !== null && !nearby.data.some((spot) => spot.id === current)) {
+    } else if (
+      current !== null &&
+      current !== targetSpotId &&
+      !nearby.data.some((spot) => spot.id === current)
+    ) {
       // The pin moved away from the spot they picked.
       setValue('spotId', null);
     }
-  }, [nearby.data, getValues, setValue]);
+  }, [nearby.data, targetSpotId, getValues, setValue]);
+
+  // "Add another visit": the user picked the spot on its screen, so it wins over suggestions.
+  useEffect(() => {
+    if (!targetSpotId) return;
+    spotPicked.current = true;
+    setValue('spotId', targetSpotId);
+  }, [targetSpotId, setValue]);
 
   // Prefill a new spot's address, unless the user has typed their own.
   const suggestedAddress = useSuggestedAddress(location);
@@ -149,7 +168,7 @@ function DetailsForm({ draft }: { draft: CaptureDraft }) {
         />
         <EntryFormFields
           control={control}
-          nearbySpots={nearbySpots}
+          spots={spots}
           onSpotPicked={() => (spotPicked.current = true)}
         />
       </ScrollView>

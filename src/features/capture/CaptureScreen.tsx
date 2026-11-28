@@ -1,5 +1,5 @@
 import { PermissionStatus } from 'expo';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemedStyles, type Theme } from '@/theme';
 import { IconButton } from '@/ui';
 
+import { useCaptureDraftStore } from './captureDraftStore';
 import { CameraViewfinder } from './components/CameraViewfinder';
 import { PermissionPrompt } from './components/PermissionPrompt';
 import { useCapturePermissions } from './hooks/useCapturePermissions';
@@ -17,10 +18,16 @@ import { useGalleryImport } from './hooks/useGalleryImport';
  * the viewfinder. Location is optional: it's requested once the camera is on,
  * and when it's off the photo is still taken and the pin is placed by hand later.
  * Picking from the gallery needs neither, so it's offered even without the camera.
+ * Opened as `/capture?spotId=…` ("Add another visit"), the meal goes to that spot.
  */
 export function CaptureScreen() {
   const router = useRouter();
   const styles = useThemedStyles(makeStyles);
+  const { spotId } = useLocalSearchParams<{ spotId?: string }>();
+  const setTargetSpotId = useCaptureDraftStore((s) => s.setTargetSpotId);
+  useEffect(() => {
+    if (spotId) setTargetSpotId(spotId);
+  }, [spotId, setTargetSpotId]);
   const { camera, requestCamera, location, requestLocation } = useCapturePermissions();
   const askedForLocation = useRef(false);
   const openReview = () => router.push('/capture/review');
