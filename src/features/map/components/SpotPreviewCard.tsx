@@ -1,8 +1,7 @@
-import { Image } from 'expo-image';
 import { View } from 'react-native';
 
 import { useLatestSpotPhoto } from '@/features/entries/hooks/useEntries';
-import { photoUri } from '@/features/photos/photoStorage';
+import { PhotoThumbnail } from '@/features/photos/components/PhotoThumbnail';
 import type { SpotSummary } from '@/features/spots/spot.schema';
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
 import { Card, Icon, IconButton, RatingStars, Text } from '@/ui';
@@ -30,18 +29,11 @@ export function SpotPreviewCard({ spot, onOpen, onClose }: SpotPreviewCardProps)
     <View>
       <Card onPress={onOpen} aria-label={`Open ${spot.name}`} style={styles.card}>
         <View style={styles.row}>
-          {photo ? (
-            <Image
-              source={{ uri: photoUri(photo.localPath) }}
-              style={styles.photo}
-              contentFit="cover"
-              accessibilityLabel={`Latest meal at ${spot.name}`}
-            />
-          ) : (
-            <View style={[styles.photo, styles.noPhoto]}>
-              <Icon name="restaurant" size={28} color={theme.colors.textMuted} />
-            </View>
-          )}
+          <PhotoThumbnail
+            localPath={photo?.localPath ?? null}
+            size={PHOTO_SIZE}
+            aria-label={`Latest meal at ${spot.name}`}
+          />
           <View style={styles.details}>
             <Text variant="heading" numberOfLines={1} role="heading">
               {spot.name}
@@ -74,12 +66,6 @@ const makeStyles = (t: Theme) =>
       shadowOffset: { width: 0, height: 2 },
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
-    photo: { width: PHOTO_SIZE, height: PHOTO_SIZE, borderRadius: t.radius.md },
-    noPhoto: {
-      backgroundColor: t.colors.surfaceMuted,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
     details: { flex: 1, gap: t.spacing.xs / 2 },
     close: { position: 'absolute', top: 0, right: 0 },
   }) as const;
