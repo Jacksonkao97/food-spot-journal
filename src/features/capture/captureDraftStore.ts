@@ -4,7 +4,7 @@ import { resolveCaptureLocation, type CaptureLocation } from '@/lib/captureLocat
 import type { Coordinates } from '@/lib/geo';
 
 export type CapturedPhoto = {
-  /** Temporary file URI from the camera or picker. Copied into app storage on save (issue #11). */
+  /** Temporary file URI from the camera or picker. `storePhoto` copies it into app storage on save. */
   uri: string;
   width: number;
   height: number;

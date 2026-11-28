@@ -68,6 +68,13 @@ Docs: https://docs.expo.dev/eas/index.md
 - `getDeviceLocation()` never throws: fresh fix with a timeout, then a recent last known fix, else `null`.
 - Tests mock `expo-camera`, `expo-location` and `expo-image-picker`; see `captureFlow.test.tsx`.
 
+## Photo storage
+
+- ADR 0010. `src/features/photos/photoStorage.ts`: `storePhoto(uri, newId)` shrinks a camera or gallery photo to fit 1600 × 1600 px (downsampled while decoding, via `expo-image-manipulator`'s `maxWidth` / `maxHeight`), saves it as JPEG and moves it to `<document dir>/photos/<uuid>.jpg`. It returns `{ localPath, width, height }`, the photo input of `entryRepository.create`.
+- The database stores only the **relative** path (`photos/<uuid>.jpg`). Show a photo with `photoUri(localPath)`, which resolves it against the current document directory; never store or cache the absolute URI.
+- `deletePhoto(localPath)` never throws and refuses any path outside `photos/` (`isPhotoPath` in `src/lib/photoPath.ts`). Soft deletes keep files; only a permanent removal (Phase 2 purge) or a failed save should delete one.
+- Files use the `expo-file-system` object API (`File`, `Directory`, `Paths`), not the legacy functions. Tests fake both modules; see `photoStorage.test.ts`.
+
 ## Styling
 
 - Plain `StyleSheet` with typed tokens from `@/theme` (ADR 0007). Never hard-code colours, spacing or font sizes in screens: use `theme.colors.*`, `spacing`, `radius` and `typography`.

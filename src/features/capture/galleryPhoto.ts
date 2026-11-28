@@ -31,7 +31,7 @@ export async function pickGalleryPhoto(): Promise<GalleryPhoto | null> {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     exif: true,
-    // 1 copies the original untouched; issue #11 resizes it when the entry is saved.
+    // 1 copies the original untouched; `storePhoto` resizes it when the entry is saved.
     quality: 1,
     legacy: Platform.OS === 'android',
   });

@@ -151,7 +151,12 @@ export function createEntryRepository({ db, newId, now }: RepositoryContext) {
       return getById(id)!;
     },
 
-    /** Soft-deletes the entry and its photos. The photo files stay until a later purge. */
+    /**
+     * Soft-deletes the entry and its photos. The photo files stay, so the
+     * deletion can still sync and be undone.
+     * TODO(Phase 2): when synced soft-deleted rows are purged, remove their files
+     * with `deletePhoto` from `@/features/photos/photoStorage`.
+     */
     softDelete(id: string): void {
       const timestamp = now();
       const deleted = {
