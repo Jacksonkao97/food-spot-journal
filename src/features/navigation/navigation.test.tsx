@@ -78,7 +78,7 @@ describe('navigation shell', () => {
     await user.press(screen.getByRole('tab', { name: 'Journal' }));
 
     expect(screen).toHavePathname('/journal');
-    expect(screen.getByRole('heading', { name: 'Your journal' })).toBeOnTheScreen();
+    expect(await screen.findByRole('heading', { name: 'No meals yet' })).toBeOnTheScreen();
     expect(screen.getByRole('tab', { name: 'Journal' })).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Map' })).not.toBeSelected();
   });

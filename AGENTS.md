@@ -81,6 +81,14 @@ Docs: https://docs.expo.dev/eas/index.md
 - Google Maps key: `GOOGLE_MAPS_ANDROID_API_KEY` from `.env.local` or EAS env, read in `app.config.ts` (see `docs/google-maps-key.md`). Expo Go needs none. Never commit a key.
 - Tests: `mapScreen.test.tsx` uses real repositories; the map mock doesn't move, so tests fire `regionChangeComplete` with the region they expect after an `animateToRegion`. TanStack Query notifies on a timer, so after invalidating in a test, `waitFor` the result.
 
+## Journal tab
+
+- `src/features/journal/JournalScreen.tsx`: every entry from `useEntries()` (`entries.listTimeline`, newest visit first) in a `SectionList` with one sticky heading per local calendar day. Only nearby rows render, so long journals stay fast, and it runs in Expo Go.
+- Grouping is pure and lives in `src/lib/timeline.ts`: `groupByDay(entries, now)` (sections keyed `YYYY-MM-DD`) and `formatDayTitle` ("Today", "Yesterday", then the weekday and date in the phone's locale, with the year for earlier years). The screen refreshes `now` on focus so the relative titles roll over after midnight.
+- `EntryCard` (`components/EntryCard.tsx`) shows the photo, dish, spot, rating and time; the day is in the section heading. Tapping it pushes `/entry/[id]`. With no entries the screen shows "No meals yet", pointing to the capture button.
+- Thumbnails everywhere use `PhotoThumbnail` (`src/features/photos/components`), which resolves the stored relative path and shows a plate icon when there is no photo.
+- Tests: `journalScreen.test.tsx` uses real repositories and builds dates from the real clock (the screen reads it too) with local-time constructors, so it passes in any time zone. Locale output varies between ICU versions, so compare against `formatDayTitle` / `formatVisitTime` rather than hard-coded strings.
+
 ## Photo storage
 
 - ADR 0010. `src/features/photos/photoStorage.ts`: `storePhoto(uri, newId)` shrinks a camera or gallery photo to fit 1600 × 1600 px (downsampled while decoding, via `expo-image-manipulator`'s `maxWidth` / `maxHeight`), saves it as JPEG and moves it to `<document dir>/photos/<uuid>.jpg`. It returns `{ localPath, width, height }`, the photo input of `entryRepository.create`.
