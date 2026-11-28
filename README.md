@@ -35,6 +35,8 @@ Everything built so far runs in Expo Go, so no Android Studio is needed. If your
 
 Expo Go only ships a fixed set of native modules. Once the app needs one it doesn't include, it moves to a [development build](https://docs.expo.dev/develop/development-builds/introduction/): build it in the cloud with `npx eas-cli@latest build --profile development --platform android` (set up in issue #18), install it on the phone, then use `npm start`. Local builds with `npm run android` need Android Studio.
 
+Development and release builds need a Google Maps API key for the map on Android (Expo Go doesn't). Copy `.env.example` to `.env.local` and follow [docs/google-maps-key.md](docs/google-maps-key.md) to create and restrict one.
+
 ### Scripts
 
 | Script                    | What it does                                        |
@@ -57,3 +59,4 @@ CI runs typecheck, lint and tests on every pull request and on `main` ([workflow
 - [Plan](docs/PLAN.md): goals, scope, architecture, data model, folder structure, roadmap
 - [Architecture decision records](docs/adr/README.md)
 - [Glossary](docs/GLOSSARY.md)
+- [Google Maps API key](docs/google-maps-key.md): creating, restricting and supplying the Android key

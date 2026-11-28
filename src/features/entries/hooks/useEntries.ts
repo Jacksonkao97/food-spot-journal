@@ -23,6 +23,15 @@ export function useSpotEntries(spotId: string) {
   });
 }
 
+/** The photo from a spot's latest visit, for the map's preview card. */
+export function useLatestSpotPhoto(spotId: string) {
+  const { entries } = useRepositories();
+  return useQuery({
+    queryKey: queryKeys.entries.latestPhoto(spotId),
+    queryFn: () => entries.latestPhotoBySpot(spotId),
+  });
+}
+
 export function useEntry(id: string) {
   const { entries } = useRepositories();
   return useQuery({ queryKey: queryKeys.entries.detail(id), queryFn: () => entries.getById(id) });

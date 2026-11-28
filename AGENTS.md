@@ -72,6 +72,15 @@ Docs: https://docs.expo.dev/eas/index.md
 - `getDeviceLocation()` never throws: fresh fix with a timeout, then a recent last known fix, else `null`.
 - Tests mock `expo-camera`, `expo-location` and `expo-image-picker`; see `captureFlow.test.tsx`. The details, suggestions, pin and save flow are covered in `captureDetails.test.tsx` with real repositories over an in-memory database.
 
+## Map tab
+
+- `src/features/map/MapScreen.tsx` is the home screen: every spot from `useSpots()` as a marker, clustered with supercluster. It waits for the spots query, then opens on `regionForPoints(spots)` (or `WORLD_REGION` when empty, with a "No spots yet" card) and flies to the first spot when one is saved while it's open.
+- Clustering is pure and lives in `src/lib/spotClusters.ts` (`createSpotClusterIndex(spots).markersIn(region)`, `expansionRegion(clusterId, center)`), with region/zoom/bbox helpers in `src/lib/mapRegion.ts`. `useSpotMarkers` rebuilds the index only when the spot list changes; the region comes from `onRegionChangeComplete`.
+- Tapping a cluster zooms until it splits. Tapping a spot shows `SpotPreviewCard` (name, visit count, average rating, latest photo from `useLatestSpotPhoto` → `entries.latestPhotoBySpot`); tapping the card pushes `/spot/[id]`, a map tap or its close button dismisses it. Markers set `stopPropagation`, and the map ignores `action: 'marker-press'` presses (iOS reports marker taps to the map too).
+- "Centre on me" calls `locateMe()` (`src/features/map/locateMe.ts`): asks for location permission only when pressed, never throws, and returns `found` / `denied` (with `canAskAgain`, so the notice can offer Settings) / `unavailable`. The blue dot shows once permission is on.
+- Google Maps key: `GOOGLE_MAPS_ANDROID_API_KEY` from `.env.local` or EAS env, read in `app.config.ts` (see `docs/google-maps-key.md`). Expo Go needs none. Never commit a key.
+- Tests: `mapScreen.test.tsx` uses real repositories; the map mock doesn't move, so tests fire `regionChangeComplete` with the region they expect after an `animateToRegion`. TanStack Query notifies on a timer, so after invalidating in a test, `waitFor` the result.
+
 ## Photo storage
 
 - ADR 0010. `src/features/photos/photoStorage.ts`: `storePhoto(uri, newId)` shrinks a camera or gallery photo to fit 1600 × 1600 px (downsampled while decoding, via `expo-image-manipulator`'s `maxWidth` / `maxHeight`), saves it as JPEG and moves it to `<document dir>/photos/<uuid>.jpg`. It returns `{ localPath, width, height }`, the photo input of `entryRepository.create`.
