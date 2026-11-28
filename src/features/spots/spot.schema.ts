@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { ADDRESS_MAX_LENGTH } from '@/lib/address';
 import { idSchema, latitudeSchema, longitudeSchema, optionalTextSchema } from '@/lib/schemas';
 
 /**
@@ -28,7 +29,7 @@ export type SpotSummary = Spot & {
 
 export const newSpotSchema = z.object({
   name: spotSchema.shape.name,
-  address: optionalTextSchema(200),
+  address: optionalTextSchema(ADDRESS_MAX_LENGTH),
   lat: latitudeSchema,
   lng: longitudeSchema,
 });

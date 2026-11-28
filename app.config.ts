@@ -72,6 +72,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         locationAlwaysPermission: false,
       },
     ],
+    [
+      'react-native-maps',
+      {
+        // Google Maps on Android needs a key in development and release builds
+        // (Expo Go brings its own). Read from EAS env or .env.local, never committed.
+        // Without it the map stays blank in those builds; issue #13 sets the key up.
+        androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY,
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,

@@ -3,6 +3,7 @@ import {
   distanceM,
   EARTH_RADIUS_M,
   findNearbySpots,
+  formatDistance,
   isInBoundingBox,
   isValidCoordinates,
   NEARBY_RADIUS_M,
@@ -186,5 +187,18 @@ describe('boundingBox', () => {
   it('clamps latitude at the south pole', () => {
     const box = boundingBox({ lat: -89.9999, lng: 10 }, 50);
     expect(box.minLat).toBe(-90);
+  });
+});
+
+describe('formatDistance', () => {
+  it('shows whole metres under a kilometre', () => {
+    expect(formatDistance(0)).toBe('0 m');
+    expect(formatDistance(12.4)).toBe('12 m');
+    expect(formatDistance(999.4)).toBe('999 m');
+  });
+
+  it('shows kilometres with one decimal from 1 km', () => {
+    expect(formatDistance(999.6)).toBe('1.0 km');
+    expect(formatDistance(1450)).toBe('1.4 km');
   });
 });

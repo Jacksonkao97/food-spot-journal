@@ -23,6 +23,7 @@ describe('capture draft store', () => {
       capturedAt: takenAt,
       exifLocation: null,
       deviceLocation: { status: 'locating' },
+      manualLocation: null,
     });
   });
 
@@ -36,6 +37,7 @@ describe('capture draft store', () => {
       capturedAt: takenAt,
       exifLocation: coords,
       deviceLocation: null,
+      manualLocation: null,
     });
   });
 
@@ -81,6 +83,24 @@ describe('capture draft store', () => {
 
     expect(store().draft).toBeNull();
   });
+
+  it('records a pin the user placed', () => {
+    const id = store().startGalleryDraft(photo, takenAt, null);
+    const pin = { lat: 25.04, lng: 121.56 };
+
+    store().setManualLocation(id, pin);
+
+    expect(store().draft?.manualLocation).toEqual(pin);
+  });
+
+  it('ignores a pin for a draft that was replaced', () => {
+    const oldId = store().startCameraDraft(photo, takenAt);
+    store().startCameraDraft({ ...photo, uri: 'file:///cache/retake.jpg' }, takenAt);
+
+    store().setManualLocation(oldId, coords);
+
+    expect(store().draft?.manualLocation).toBeNull();
+  });
 });
 
 describe('getDraftLocation', () => {
@@ -91,6 +111,7 @@ describe('getDraftLocation', () => {
     capturedAt: takenAt,
     exifLocation: null,
     deviceLocation: null,
+    manualLocation: null,
     ...overrides,
   });
 
@@ -109,6 +130,19 @@ describe('getDraftLocation', () => {
       status: 'found',
       location: { ...coords, source: 'device' },
     });
+  });
+
+  it('prefers a pin the user placed over the photo and device locations', () => {
+    const pin = { lat: 25.04, lng: 121.56 };
+    expect(
+      getDraftLocation(
+        draft({
+          exifLocation: coords,
+          deviceLocation: { status: 'locating' },
+          manualLocation: pin,
+        }),
+      ),
+    ).toEqual({ status: 'found', location: { ...pin, source: 'manual' } });
   });
 
   it('is unavailable when nothing usable is known', () => {

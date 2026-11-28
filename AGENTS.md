@@ -61,12 +61,16 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## Capture flow
 
-- `src/features/capture`: camera (`CaptureScreen` + `components/CameraViewfinder`) or gallery (`useGalleryImport` → `galleryPhoto.ts`) → review (`CaptureReviewScreen`) → details form (issue #12).
+- `src/features/capture`: camera (`CaptureScreen` + `components/CameraViewfinder`) or gallery (`useGalleryImport` → `galleryPhoto.ts`) → review (`CaptureReviewScreen`) → details (`CaptureDetailsScreen`), with `CaptureLocationScreen` pushed on top to place or move the pin.
 - The entry in progress lives in the Zustand store `useCaptureDraftStore` (`captureDraftStore.ts`): `source` (`camera` / `gallery`), photo URI and size, `capturedAt` (the default `visitedAt`), `exifLocation` (gallery) and the device location lookup (camera only; `null` for gallery photos). `CaptureLayout` clears it when the flow closes. Read the location with `getDraftLocation(draft)`, which applies `resolveCaptureLocation` from `src/lib/captureLocation.ts`.
+- The details form is react-hook-form + `entryFormSchema` (`src/features/entries/entryForm.schema.ts`); `toNewEntry` turns its output into the repository input. The inputs live in `EntryFormFields` / `SpotPicker` (`src/features/entries/components`) so editing (issue #16) can reuse them with its own `useForm`. The form's `location` field mirrors the draft location, and saving without one shows "Place a pin where you ate".
+- Spot suggestions: `useNearbySpots` (50 m). The nearest spot is preselected until the user picks one themselves; "New spot" shows name and address, and the address is prefilled from `useSuggestedAddress` (reverse geocoding via `lookupAddress`, never throws, cached under `queryKeys.addresses`) unless the user typed their own.
+- Saving (`useSaveEntry` → `saveEntryWithPhoto`): `storePhoto` first, then `entries.create` (spot, entry and photo rows in one transaction); if the write fails the stored file is deleted again. On success the screen `router.replace`s the capture modal with `/spot/[id]`, which unmounts `CaptureLayout` and clears the draft.
+- Maps: `react-native-maps` (ADR 0006). The pin screen uses a draggable `Marker` and also moves the pin on a map tap; a pin the user places is the draft's `manualLocation`, which `resolveCaptureLocation` ranks first. Jest uses `__mocks__/react-native-maps.tsx` automatically (plain Views; fire `press` / `dragEnd` with `{ nativeEvent: { coordinate } }`).
 - Gallery photos: GPS and date taken come from EXIF via the pure helpers in `src/lib/exif.ts`. On Android 10+ GPS needs `ACCESS_MEDIA_LOCATION` (declared in `app.config.ts`, requested in `ensureMediaLocationAccess`) and the `legacy` picker, because the system Photo Picker strips location. The gallery works without camera permission.
 - Camera permission is required; location is optional (the user places a pin later). Both are re-read when the app returns from Settings (`useCapturePermissions`). Permission strings live in the `expo-camera` / `expo-location` plugin entries in `app.config.ts`.
 - `getDeviceLocation()` never throws: fresh fix with a timeout, then a recent last known fix, else `null`.
-- Tests mock `expo-camera`, `expo-location` and `expo-image-picker`; see `captureFlow.test.tsx`.
+- Tests mock `expo-camera`, `expo-location` and `expo-image-picker`; see `captureFlow.test.tsx`. The details, suggestions, pin and save flow are covered in `captureDetails.test.tsx` with real repositories over an in-memory database.
 
 ## Photo storage
 

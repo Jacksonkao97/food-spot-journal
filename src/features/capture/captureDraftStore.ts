@@ -38,6 +38,8 @@ export type CaptureDraft = {
    * is rarely still where an older photo was taken, so it isn't looked up.
    */
   deviceLocation: DeviceLocationState | null;
+  /** A pin the user placed on the map. Once set, it wins over EXIF and device locations. */
+  manualLocation: Coordinates | null;
 };
 
 type CaptureDraftState = {
@@ -52,6 +54,8 @@ type CaptureDraftState = {
   ) => number;
   /** Records the device location lookup's result, if `draftId` is still the current camera draft. */
   setDeviceLocation: (draftId: number, coords: Coordinates | null) => void;
+  /** Records a pin the user placed, if `draftId` is still the current draft. */
+  setManualLocation: (draftId: number, coords: Coordinates) => void;
   clearDraft: () => void;
 };
 
@@ -69,6 +73,7 @@ export const useCaptureDraftStore = create<CaptureDraftState>()((set) => ({
         capturedAt,
         exifLocation: null,
         deviceLocation: { status: 'locating' },
+        manualLocation: null,
       },
     });
     return id;
@@ -83,6 +88,7 @@ export const useCaptureDraftStore = create<CaptureDraftState>()((set) => ({
         capturedAt: takenAt,
         exifLocation,
         deviceLocation: null,
+        manualLocation: null,
       },
     });
     return id;
@@ -97,10 +103,14 @@ export const useCaptureDraftStore = create<CaptureDraftState>()((set) => ({
         },
       };
     }),
+  setManualLocation: (draftId, coords) =>
+    set(({ draft }) =>
+      draft?.id === draftId ? { draft: { ...draft, manualLocation: coords } } : {},
+    ),
   clearDraft: () => set({ draft: null }),
 }));
 
-/** The draft's location so far, picked by `resolveCaptureLocation` (EXIF, then device). */
+/** The draft's location so far, picked by `resolveCaptureLocation` (manual pin, EXIF, then device). */
 export type DraftLocation =
   | { status: 'locating' }
   | { status: 'found'; location: CaptureLocation }
@@ -111,7 +121,7 @@ export function getDraftLocation(draft: CaptureDraft): DraftLocation {
   const location = resolveCaptureLocation(
     draft.exifLocation,
     device?.status === 'found' ? device.coords : null,
-    null,
+    draft.manualLocation,
   );
   if (location) return { status: 'found', location };
   if (device?.status === 'locating') return { status: 'locating' };
