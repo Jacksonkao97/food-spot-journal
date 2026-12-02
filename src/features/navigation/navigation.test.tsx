@@ -104,15 +104,21 @@ describe('navigation shell', () => {
     expect(screen.getByText('Nothing to configure yet.')).toBeOnTheScreen();
   });
 
+  it('renders the /entry/entry-1/edit placeholder with its id', async () => {
+    await renderApp('/entry/entry-1/edit');
+
+    expect(screen).toHavePathname('/entry/entry-1/edit');
+    expect(screen.getByRole('heading', { name: 'Editing coming soon' })).toBeOnTheScreen();
+    expect(screen.getByText(/entry entry-1/)).toBeOnTheScreen();
+  });
+
   it.each([
-    ['/spot/spot-1', 'Spot details coming soon', /Spot spot-1/],
-    ['/entry/entry-1', 'Entry details coming soon', /Entry entry-1/],
-    ['/entry/entry-1/edit', 'Editing coming soon', /entry entry-1/],
-  ])('renders the %s placeholder with its id', async (url, heading, message) => {
+    ['/spot/spot-1', 'Spot not found'],
+    ['/entry/entry-1', 'Meal not found'],
+  ])('says so when %s does not exist', async (url, heading) => {
     await renderApp(url);
 
     expect(screen).toHavePathname(url);
-    expect(screen.getByRole('heading', { name: heading })).toBeOnTheScreen();
-    expect(screen.getByText(message)).toBeOnTheScreen();
+    expect(await screen.findByRole('heading', { name: heading })).toBeOnTheScreen();
   });
 });

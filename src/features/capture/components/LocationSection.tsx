@@ -1,8 +1,7 @@
 import { View } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
 
+import { StaticMap } from '@/features/map/components/StaticMap';
 import type { CaptureLocationSource } from '@/lib/captureLocation';
-import { regionAround, toLatLng } from '@/lib/mapRegion';
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
 import { Button, Card, Icon, Text } from '@/ui';
 
@@ -12,6 +11,7 @@ const sourceLabel: Record<CaptureLocationSource, string> = {
   manual: 'Pin you placed',
   exif: 'Location from photo',
   device: 'Where you took the photo',
+  spot: "The spot's location",
 };
 
 export type LocationSectionProps = {
@@ -33,22 +33,7 @@ export function LocationSection({ location, error, onEdit }: LocationSectionProp
   return (
     <Card padded={false}>
       {location.status === 'found' ? (
-        // A picture of the spot only: it doesn't move, and taps go to the button below.
-        <View pointerEvents="none" aria-hidden importantForAccessibility="no-hide-descendants">
-          <MapView
-            style={styles.map}
-            region={regionAround(location.location)}
-            liteMode
-            scrollEnabled={false}
-            zoomEnabled={false}
-            rotateEnabled={false}
-            pitchEnabled={false}
-            toolbarEnabled={false}
-            userInterfaceStyle={theme.scheme === 'dark' ? 'dark' : 'light'}
-          >
-            <Marker coordinate={toLatLng(location.location)} />
-          </MapView>
-        </View>
+        <StaticMap coordinates={location.location} height={140} />
       ) : null}
       <View style={styles.body}>
         <View style={styles.row}>
@@ -83,7 +68,6 @@ export function LocationSection({ location, error, onEdit }: LocationSectionProp
 
 const makeStyles = (t: Theme) =>
   ({
-    map: { height: 140, backgroundColor: t.colors.surfaceMuted },
     body: { padding: t.spacing.lg, gap: t.spacing.sm },
     row: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
     rowText: { flex: 1 },

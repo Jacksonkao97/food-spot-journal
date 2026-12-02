@@ -3,6 +3,7 @@ import { resolveCaptureLocation } from './captureLocation';
 const exif = { lat: 25.0339, lng: 121.5645 };
 const device = { lat: 25.04, lng: 121.56 };
 const manual = { lat: 25.05, lng: 121.55 };
+const spot = { lat: 25.06, lng: 121.54 };
 
 describe('resolveCaptureLocation', () => {
   it('prefers a manual pin over everything', () => {
@@ -18,6 +19,12 @@ describe('resolveCaptureLocation', () => {
       ...device,
       source: 'device',
     });
+  });
+
+  it("uses the spot's location only when nothing else is known", () => {
+    expect(resolveCaptureLocation(null, device, null, spot)?.source).toBe('device');
+    expect(resolveCaptureLocation(exif, null, null, spot)?.source).toBe('exif');
+    expect(resolveCaptureLocation(null, null, null, spot)).toEqual({ ...spot, source: 'spot' });
   });
 
   it('returns null when nothing is available, so the UI asks for a pin', () => {

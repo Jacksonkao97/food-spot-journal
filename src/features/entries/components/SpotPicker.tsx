@@ -1,21 +1,18 @@
 import { Pressable, View } from 'react-native';
 
-import type { SpotSummary } from '@/features/spots/spot.schema';
-import { formatDistance, type WithDistance } from '@/lib/geo';
+import type { SpotChoice } from '@/features/spots/spotChoices';
+import { formatVisitCount } from '@/features/spots/spotFormat';
+import { formatDistance } from '@/lib/geo';
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
 import { Icon, Text } from '@/ui';
 
 export type SpotPickerProps = {
-  /** Logged spots near the meal, nearest first. */
-  spots: readonly WithDistance<SpotSummary>[];
+  /** Logged spots to offer, from `spotChoices`. */
+  spots: readonly SpotChoice[];
   /** The chosen spot's id, or `null` for a new spot. */
   value: string | null;
   onChange: (spotId: string | null) => void;
 };
-
-function visitsLabel(count: number): string {
-  return count === 1 ? '1 visit' : `${count} visits`;
-}
 
 /** Lets the user add the meal to a nearby spot they've logged, or start a new one. */
 export function SpotPicker({ spots, value, onChange }: SpotPickerProps) {
@@ -25,7 +22,11 @@ export function SpotPicker({ spots, value, onChange }: SpotPickerProps) {
         <SpotOption
           key={spot.id}
           title={spot.name}
-          detail={`${formatDistance(spot.distanceM)} away · ${visitsLabel(spot.visitCount)}`}
+          detail={
+            spot.distanceM === null
+              ? formatVisitCount(spot.visitCount)
+              : `${formatDistance(spot.distanceM)} away · ${formatVisitCount(spot.visitCount)}`
+          }
           selected={value === spot.id}
           onPress={() => onChange(spot.id)}
         />

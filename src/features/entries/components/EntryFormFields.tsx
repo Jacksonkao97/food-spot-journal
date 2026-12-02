@@ -1,8 +1,7 @@
 import { Controller, useWatch, type Control } from 'react-hook-form';
 import { View } from 'react-native';
 
-import type { SpotSummary } from '@/features/spots/spot.schema';
-import type { WithDistance } from '@/lib/geo';
+import type { SpotChoice } from '@/features/spots/spotChoices';
 import { useThemedStyles, type Theme } from '@/theme';
 import { RatingStars, Text, TextField } from '@/ui';
 
@@ -11,8 +10,8 @@ import { SpotPicker } from './SpotPicker';
 
 export type EntryFormFieldsProps = {
   control: Control<EntryFormValues, unknown, EntryFormOutput>;
-  /** Logged spots near the meal, nearest first. Empty hides the picker. */
-  nearbySpots: readonly WithDistance<SpotSummary>[];
+  /** Logged spots to offer, from `spotChoices`. Empty hides the picker. */
+  spots: readonly SpotChoice[];
   /** Called when the user picks a spot themselves, so the form stops choosing for them. */
   onSpotPicked?: () => void;
 };
@@ -21,7 +20,7 @@ export type EntryFormFieldsProps = {
  * The entry details inputs: which spot (a nearby one or a new one), the dish,
  * the rating and notes. The owner of the form handles location and submit.
  */
-export function EntryFormFields({ control, nearbySpots, onSpotPicked }: EntryFormFieldsProps) {
+export function EntryFormFields({ control, spots, onSpotPicked }: EntryFormFieldsProps) {
   const styles = useThemedStyles(makeStyles);
   const spotId = useWatch({ control, name: 'spotId' });
 
@@ -29,15 +28,15 @@ export function EntryFormFields({ control, nearbySpots, onSpotPicked }: EntryFor
     <View style={styles.root}>
       <View style={styles.section}>
         <Text variant="heading" role="heading">
-          {nearbySpots.length > 0 ? 'Where did you eat?' : 'New spot'}
+          {spots.length > 0 ? 'Where did you eat?' : 'New spot'}
         </Text>
-        {nearbySpots.length > 0 ? (
+        {spots.length > 0 ? (
           <Controller
             control={control}
             name="spotId"
             render={({ field }) => (
               <SpotPicker
-                spots={nearbySpots}
+                spots={spots}
                 value={field.value}
                 onChange={(id) => {
                   onSpotPicked?.();

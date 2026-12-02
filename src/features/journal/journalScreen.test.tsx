@@ -10,9 +10,8 @@ import { queryKeys } from '@/data/queryKeys';
 import { RepositoryProvider } from '@/data/RepositoryProvider';
 import { createTestRepositories, type TestRepositories } from '@/data/testing';
 import type { NewEntry } from '@/features/entries/entry.schema';
-import { formatDayTitle } from '@/lib/timeline';
+import { formatDayTitle, formatVisitTime } from '@/lib/timeline';
 
-import { formatVisitTime } from './components/EntryCard';
 import { JournalScreen } from './JournalScreen';
 
 jest.mock('@/features/photos/photoStorage', () => ({

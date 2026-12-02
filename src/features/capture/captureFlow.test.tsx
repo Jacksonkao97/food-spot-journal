@@ -1,10 +1,15 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { act, userEvent } from '@testing-library/react-native';
 import type { PermissionResponse } from 'expo';
 import { launchImageLibraryAsync, type ImagePickerResult } from 'expo-image-picker';
 import { router, Stack } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
+import type { ReactNode } from 'react';
 import { Linking } from 'react-native';
 
+import { createQueryClient } from '@/data/queryClient';
+import { RepositoryProvider } from '@/data/RepositoryProvider';
+import { createTestRepositories, type TestRepositories } from '@/data/testing';
 import type { Coordinates } from '@/lib/geo';
 
 import { CaptureLayout } from './CaptureLayout';
@@ -122,8 +127,18 @@ const tokyoExif = {
 };
 const tokyoTakenAt = new Date('2026-11-20T10:42:10Z');
 
+let repos: TestRepositories;
+
+function DataProviders({ children }: { children: ReactNode }) {
+  return (
+    <QueryClientProvider client={createQueryClient({ gcTime: Infinity })}>
+      <RepositoryProvider repositories={repos}>{children}</RepositoryProvider>
+    </QueryClientProvider>
+  );
+}
+
 async function renderCapture(initialUrl = '/capture') {
-  await renderRouter(routes, { initialUrl });
+  await renderRouter(routes, { initialUrl, wrapper: DataProviders });
   return userEvent.setup();
 }
 
@@ -136,14 +151,17 @@ function deferredLocation() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  repos = createTestRepositories();
   mockPermissions.camera = { current: granted, afterRequest: granted };
   mockPermissions.location = { current: granted, afterRequest: granted };
   mockCameraMountError = null;
   mockTakePictureAsync.mockResolvedValue(photo);
   mockedGetDeviceLocation.mockResolvedValue(taipei);
   mockedLaunchImageLibrary.mockResolvedValue(picked(tokyoExif));
-  useCaptureDraftStore.getState().clearDraft();
+  useCaptureDraftStore.getState().reset();
 });
+
+afterEach(() => repos.close());
 
 describe('camera permission', () => {
   it('explains the camera and asks for it', async () => {
@@ -334,6 +352,35 @@ describe('taking a photo', () => {
     expect(screen).toHavePathname('/');
 
     expect(useCaptureDraftStore.getState().draft).toBeNull();
+  });
+});
+
+describe('adding another visit to a spot', () => {
+  it('remembers the spot through a retake and forgets it when the flow closes', async () => {
+    const user = await renderCapture('/capture?spotId=spot-1');
+    expect(useCaptureDraftStore.getState().targetSpotId).toBe('spot-1');
+
+    await user.press(screen.getByRole('button', { name: 'Take photo' }));
+    await user.press(screen.getByRole('button', { name: 'Retake' }));
+
+    expect(useCaptureDraftStore.getState().targetSpotId).toBe('spot-1');
+
+    await act(async () => router.replace('/'));
+
+    expect(useCaptureDraftStore.getState().targetSpotId).toBeNull();
+  });
+
+  it("falls back to the spot's location when none is found", async () => {
+    mockedGetDeviceLocation.mockResolvedValue(null);
+    repos.tick();
+    const spot = repos.spots.create({ name: 'Din Tai Fung', ...taipei });
+    const user = await renderCapture(`/capture?spotId=${spot.id}`);
+
+    await user.press(screen.getByRole('button', { name: 'Take photo' }));
+
+    expect(
+      await screen.findByText(/Using the spot's location \(25\.03396, 121\.56447\)/),
+    ).toBeOnTheScreen();
   });
 });
 

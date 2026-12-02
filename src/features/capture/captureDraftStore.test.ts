@@ -103,6 +103,29 @@ describe('capture draft store', () => {
   });
 });
 
+describe('target spot ("Add another visit")', () => {
+  beforeEach(() => store().reset());
+
+  it('survives a retake and new photos', () => {
+    store().setTargetSpotId('spot-1');
+    store().startCameraDraft(photo, takenAt);
+    store().clearDraft();
+    store().startGalleryDraft(photo, takenAt, null);
+
+    expect(store().targetSpotId).toBe('spot-1');
+  });
+
+  it('is forgotten with the draft when the flow ends', () => {
+    store().setTargetSpotId('spot-1');
+    store().startCameraDraft(photo, takenAt);
+
+    store().reset();
+
+    expect(store().draft).toBeNull();
+    expect(store().targetSpotId).toBeNull();
+  });
+});
+
 describe('getDraftLocation', () => {
   const draft = (overrides: Partial<CaptureDraft>): CaptureDraft => ({
     id: 1,
@@ -152,5 +175,20 @@ describe('getDraftLocation', () => {
     expect(
       getDraftLocation(draft({ source: 'gallery', exifLocation: { lat: 0, lng: 0 } })),
     ).toEqual({ status: 'unavailable' });
+  });
+
+  it('falls back to the target spot once the device lookup is over', () => {
+    const spot = { lat: 25.04, lng: 121.56 };
+    expect(getDraftLocation(draft({ deviceLocation: { status: 'locating' } }), spot)).toEqual({
+      status: 'locating',
+    });
+    expect(getDraftLocation(draft({ deviceLocation: { status: 'unavailable' } }), spot)).toEqual({
+      status: 'found',
+      location: { ...spot, source: 'spot' },
+    });
+    expect(getDraftLocation(draft({ deviceLocation: { status: 'found', coords } }), spot)).toEqual({
+      status: 'found',
+      location: { ...coords, source: 'device' },
+    });
   });
 });

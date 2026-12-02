@@ -11,6 +11,7 @@ import { Button, EmptyState, Screen, Text } from '@/ui';
 
 import { getDraftLocation, useCaptureDraftStore, type CaptureDraft } from './captureDraftStore';
 import { getDeviceLocation } from './deviceLocation';
+import { useTargetSpot } from './hooks/useTargetSpot';
 
 /** How long to wait for the phone's location before leaving the map on the world view. */
 const CENTRE_ON_ME_TIMEOUT_MS = 5000;
@@ -45,10 +46,11 @@ function LocationPicker({ draft }: { draft: CaptureDraft }) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const setManualLocation = useCaptureDraftStore((s) => s.setManualLocation);
+  const targetSpot = useTargetSpot();
   const mapRef = useRef<MapView>(null);
 
   const [initial] = useState<Coordinates | null>(() => {
-    const location = getDraftLocation(draft);
+    const location = getDraftLocation(draft, targetSpot);
     return location.status === 'found' ? location.location : null;
   });
   const [pin, setPin] = useState<Coordinates | null>(initial);

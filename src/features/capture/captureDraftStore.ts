@@ -44,6 +44,11 @@ export type CaptureDraft = {
 
 type CaptureDraftState = {
   draft: CaptureDraft | null;
+  /**
+   * The spot the flow is adding a visit to ("Add another visit" on a spot), or
+   * `null` from the capture button. Outlives retakes; `reset` clears it.
+   */
+  targetSpotId: string | null;
   /** Starts a draft for a photo just taken, replacing any old one. Returns its id. */
   startCameraDraft: (photo: CapturedPhoto, capturedAt: Date) => number;
   /** Starts a draft for a photo picked from the gallery, replacing any old one. Returns its id. */
@@ -56,13 +61,18 @@ type CaptureDraftState = {
   setDeviceLocation: (draftId: number, coords: Coordinates | null) => void;
   /** Records a pin the user placed, if `draftId` is still the current draft. */
   setManualLocation: (draftId: number, coords: Coordinates) => void;
+  /** Throws the photo away (retake). Keeps the target spot. */
   clearDraft: () => void;
+  setTargetSpotId: (spotId: string | null) => void;
+  /** Ends the capture flow: forgets the draft and the target spot. */
+  reset: () => void;
 };
 
 let nextDraftId = 1;
 
 export const useCaptureDraftStore = create<CaptureDraftState>()((set) => ({
   draft: null,
+  targetSpotId: null,
   startCameraDraft: (photo, capturedAt) => {
     const id = nextDraftId++;
     set({
@@ -108,22 +118,33 @@ export const useCaptureDraftStore = create<CaptureDraftState>()((set) => ({
       draft?.id === draftId ? { draft: { ...draft, manualLocation: coords } } : {},
     ),
   clearDraft: () => set({ draft: null }),
+  setTargetSpotId: (targetSpotId) => set({ targetSpotId }),
+  reset: () => set({ draft: null, targetSpotId: null }),
 }));
 
-/** The draft's location so far, picked by `resolveCaptureLocation` (manual pin, EXIF, then device). */
+/**
+ * The draft's location so far, picked by `resolveCaptureLocation`: manual pin,
+ * EXIF, device, then the target spot's location. The spot only counts once the
+ * device lookup is over, so a fix that is on its way still wins.
+ */
 export type DraftLocation =
   | { status: 'locating' }
   | { status: 'found'; location: CaptureLocation }
   | { status: 'unavailable' };
 
-export function getDraftLocation(draft: CaptureDraft): DraftLocation {
+export function getDraftLocation(
+  draft: CaptureDraft,
+  targetSpot: Coordinates | null = null,
+): DraftLocation {
   const device = draft.deviceLocation;
+  const locating = device?.status === 'locating';
   const location = resolveCaptureLocation(
     draft.exifLocation,
     device?.status === 'found' ? device.coords : null,
     draft.manualLocation,
+    locating ? null : targetSpot,
   );
   if (location) return { status: 'found', location };
-  if (device?.status === 'locating') return { status: 'locating' };
+  if (locating) return { status: 'locating' };
   return { status: 'unavailable' };
 }

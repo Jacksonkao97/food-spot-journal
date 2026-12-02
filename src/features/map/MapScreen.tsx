@@ -4,6 +4,7 @@ import { Linking, StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
 import { useSpots } from '@/features/spots/hooks/useSpots';
+import { formatVisitCount } from '@/features/spots/spotFormat';
 import type { SpotSummary } from '@/features/spots/spot.schema';
 import {
   fromLatLng,
@@ -16,7 +17,7 @@ import { useTheme, useThemedStyles, type Theme } from '@/theme';
 import { Button, Card, EmptyState, IconButton, Screen, Text } from '@/ui';
 
 import { ClusterMarker } from './components/ClusterMarker';
-import { formatVisitCount, SpotPreviewCard } from './components/SpotPreviewCard';
+import { SpotPreviewCard } from './components/SpotPreviewCard';
 import { useSpotMarkers } from './hooks/useSpotMarkers';
 import { hasLocationPermission, locateMe } from './locateMe';
 
