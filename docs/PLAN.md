@@ -215,12 +215,12 @@ export { SpotDetailScreen as default } from '@/features/spots/SpotDetailScreen';
 ## 9. v1 definition of done
 
 - [ ] Every v1 feature works on a Pixel
-- [ ] Permission-denied, empty and no-location states are handled
-- [ ] Dark mode works
-- [ ] CI is green, with tests for `src/lib` and repositories
+- [x] Permission-denied, empty and no-location states are handled
+- [x] Dark mode works
+- [x] CI is green, with tests for `src/lib` and repositories
 - [ ] Preview APK on GitHub Releases
 - [ ] README with demo GIF and architecture diagram
-- [ ] ADRs up to date
+- [x] ADRs up to date
 
 ## 10. Roadmap
 
