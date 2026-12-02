@@ -340,7 +340,7 @@ describe('fixing the location', () => {
     expect(screen.getByText('No location yet')).toBeOnTheScreen();
     await user.press(screen.getByRole('button', { name: 'Place pin' }));
     expect(getPathname()).toBe('/capture/location');
-    expect(screen.getByText('Tap the map where you ate.')).toBeOnTheScreen();
+    expect(screen.getByText('Tap the map to place the pin.')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Use this location' })).toBeDisabled();
 
     await fireEvent.press(screen.getByTestId('map-view'), {

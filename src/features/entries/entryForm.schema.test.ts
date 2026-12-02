@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import {
   emptyEntryForm,
   entryFormSchema,
+  entryToForm,
+  toEntryUpdate,
   toNewEntry,
   type EntryFormValues,
 } from './entryForm.schema';
@@ -98,6 +100,63 @@ describe('toNewEntry', () => {
     expect(toNewEntry(entryFormSchema.parse({ ...valid, spotId }), { visitedAt }).spot).toEqual({
       type: 'existing',
       spotId,
+    });
+  });
+});
+
+describe('editing', () => {
+  const spotId = randomUUID();
+  const entry = {
+    id: randomUUID(),
+    spotId,
+    dishName: 'Shoyu ramen',
+    rating: 3,
+    notes: null,
+    visitedAt: new Date('2026-11-20T12:00:00Z'),
+    ...location,
+    createdAt: new Date('2026-11-20T12:00:00Z'),
+    updatedAt: new Date('2026-11-20T12:00:00Z'),
+  };
+
+  it('starts the form from the saved entry', () => {
+    expect(entryToForm(entry)).toEqual({
+      location,
+      spotId,
+      spotName: '',
+      spotAddress: '',
+      dishName: 'Shoyu ramen',
+      rating: 3,
+      notes: '',
+    });
+  });
+
+  it('turns an unchanged form into a patch that keeps the spot and visit time', () => {
+    const patch = toEntryUpdate(entryFormSchema.parse(entryToForm(entry)));
+
+    expect(patch).toEqual({
+      spot: { type: 'existing', spotId },
+      dishName: 'Shoyu ramen',
+      rating: 3,
+      notes: '',
+      ...location,
+    });
+    expect(patch).not.toHaveProperty('visitedAt');
+  });
+
+  it('moves the meal to a new spot at its pin', () => {
+    const moved = { lat: 25.04, lng: 121.57 };
+    const patch = toEntryUpdate(
+      entryFormSchema.parse({
+        ...entryToForm(entry),
+        location: moved,
+        spotId: null,
+        spotName: 'Next Door',
+      }),
+    );
+
+    expect(patch).toMatchObject({
+      spot: { type: 'new', spot: { name: 'Next Door', address: '', ...moved } },
+      ...moved,
     });
   });
 });

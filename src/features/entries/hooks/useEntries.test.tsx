@@ -71,10 +71,15 @@ describe('journal query hooks', () => {
     }));
     await waitFor(() => expect(result.current.timeline.data).toHaveLength(1));
 
-    await act(() => result.current.deleteEntry.mutateAsync(entry.id));
+    const { undo } = await act(() => result.current.deleteEntry.mutateAsync(entry.id));
 
     await waitFor(() => expect(result.current.timeline.data).toEqual([]));
     expect(result.current.spots.data?.[0]?.visitCount).toBe(0);
+
+    await act(undo);
+
+    await waitFor(() => expect(result.current.timeline.data).toHaveLength(1));
+    expect(result.current.spots.data?.[0]?.visitCount).toBe(1);
   });
 
   it('surfaces repository errors on the mutation', async () => {

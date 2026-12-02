@@ -1,15 +1,16 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { userEvent, within } from '@testing-library/react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { act, userEvent, waitFor, within } from '@testing-library/react-native';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
-import { Text } from 'react-native';
+import { Alert, Text, type AlertButton } from 'react-native';
 
 import { createQueryClient } from '@/data/queryClient';
 import { RepositoryProvider } from '@/data/RepositoryProvider';
 import { createTestRepositories, type TestRepositories } from '@/data/testing';
 import type { NewEntry } from '@/features/entries/entry.schema';
 import { formatVisitDate, formatVisitTime } from '@/lib/timeline';
+import { SnackbarHost, useSnackbarStore } from '@/ui';
 
 import { SpotDetailScreen } from './SpotDetailScreen';
 
@@ -37,10 +38,21 @@ function CaptureProbe() {
   return <Text>Capture for {spotId}</Text>;
 }
 
+function EditProbe() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <Text>Editing {id}</Text>;
+}
+
 const routes = {
-  _layout: () => <Stack />,
-  index: () => null,
-  'spot/[id]': SpotDetailScreen,
+  _layout: () => (
+    <>
+      <Stack />
+      <SnackbarHost />
+    </>
+  ),
+  index: () => <Text>Map</Text>,
+  'spot/[id]/index': SpotDetailScreen,
+  'spot/[id]/edit': EditProbe,
   'entry/[id]': EntryProbe,
   capture: CaptureProbe,
 };
@@ -71,8 +83,16 @@ function logVisit(spotId: string, dishName: string, rating: number, visitedAt: D
   return repos.entries.create(input);
 }
 
+/** Answers the next confirmation dialog by pressing the button labelled `answer`. */
+function answerAlert(answer: string) {
+  jest.spyOn(Alert, 'alert').mockImplementationOnce((_title, _message, buttons?: AlertButton[]) => {
+    buttons?.find((button) => button.text === answer)?.onPress?.();
+  });
+}
+
 beforeEach(() => {
   repos = createTestRepositories();
+  useSnackbarStore.setState({ current: null });
 });
 
 afterEach(() => repos.close());
@@ -181,4 +201,77 @@ it('says so when the spot cannot be read', async () => {
   await renderSpot(spot.id);
 
   expect(await screen.findByRole('heading', { name: "Couldn't load this spot" })).toBeOnTheScreen();
+});
+
+describe('header actions', () => {
+  async function renderFromMap(id: string) {
+    await renderRouter(routes, { initialUrl: '/', wrapper: DataProviders });
+    await act(() => router.push(`/spot/${id}`));
+    return userEvent.setup();
+  }
+
+  it('opens the edit screen', async () => {
+    const spot = repos.spots.create(dinTaiFung);
+    const user = await renderFromMap(spot.id);
+
+    await user.press(await screen.findByRole('button', { name: 'Edit spot' }));
+
+    expect(screen).toHavePathname(`/spot/${spot.id}/edit`);
+  });
+
+  it('warns that the visits go too, deletes everything and offers to undo', async () => {
+    const spot = repos.spots.create(dinTaiFung);
+    logVisit(spot.id, 'Xiao long bao', 5, new Date(2026, 10, 20, 19, 0));
+    logVisit(spot.id, 'Fried rice', 4, new Date(2026, 10, 21, 19, 0));
+    const user = await renderFromMap(spot.id);
+    answerAlert('Delete');
+
+    await user.press(await screen.findByRole('button', { name: 'Delete spot' }));
+
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Delete Din Tai Fung?',
+      'It will be removed from your map, along with its 2 visits.',
+      expect.any(Array),
+      { cancelable: true },
+    );
+    expect(screen).toHavePathname('/');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Din Tai Fung deleted');
+    expect(repos.spots.list()).toEqual([]);
+    expect(repos.entries.listTimeline()).toEqual([]);
+
+    await user.press(screen.getByRole('button', { name: 'Undo' }));
+
+    await waitFor(() => expect(repos.spots.getById(spot.id)?.visitCount).toBe(2));
+  });
+
+  it('says a spot without visits only leaves the map', async () => {
+    const spot = repos.spots.create(dinTaiFung);
+    const user = await renderFromMap(spot.id);
+    answerAlert('Cancel');
+
+    await user.press(await screen.findByRole('button', { name: 'Delete spot' }));
+
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Delete Din Tai Fung?',
+      'It will be removed from your map.',
+      expect.any(Array),
+      { cancelable: true },
+    );
+    expect(repos.spots.getById(spot.id)).not.toBeNull();
+  });
+
+  it('says so when the delete fails', async () => {
+    const spot = repos.spots.create(dinTaiFung);
+    jest.spyOn(repos.spots, 'softDelete').mockImplementation(() => {
+      throw new Error('disk I/O error');
+    });
+    const user = await renderFromMap(spot.id);
+    answerAlert('Delete');
+
+    await user.press(await screen.findByRole('button', { name: 'Delete spot' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't delete this spot. Please try again.",
+    );
+  });
 });

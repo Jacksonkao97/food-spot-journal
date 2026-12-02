@@ -201,3 +201,48 @@ describe('spotRepository.softDelete', () => {
     expect(() => repos.spots.softDelete(spot.id)).toThrow(NotFoundError);
   });
 });
+
+describe('spotRepository.restore', () => {
+  it('brings back the spot with the visits its deletion removed', () => {
+    const spot = repos.spots.create(ramen);
+    addVisit(spot.id, 4);
+    addVisit(spot.id, 2);
+    const deletion = repos.spots.softDelete(spot.id);
+    repos.tick();
+
+    const restored = repos.spots.restore(spot.id, deletion);
+
+    expect(restored).toMatchObject({ id: spot.id, name: 'Ramen Spot' });
+    expect(repos.spots.getById(spot.id)).toMatchObject({ visitCount: 2, averageRating: 3 });
+    expect(
+      repos.db
+        .select()
+        .from(entryPhotos)
+        .all()
+        .map((row) => row.deletedAt),
+    ).toEqual([null, null]);
+  });
+
+  it('leaves visits deleted before the spot deleted', () => {
+    const spot = repos.spots.create(ramen);
+    addVisit(spot.id, 4);
+    const earlier = addVisit(spot.id, 1);
+    repos.entries.softDelete(earlier.id);
+    repos.tick();
+    const deletion = repos.spots.softDelete(spot.id);
+
+    repos.spots.restore(spot.id, deletion);
+
+    expect(repos.spots.getById(spot.id)).toMatchObject({ visitCount: 1, averageRating: 4 });
+    expect(repos.entries.getById(earlier.id)).toBeNull();
+  });
+
+  it('throws NotFoundError when there is no such deletion to undo', () => {
+    const spot = repos.spots.create(ramen);
+    const deletion = repos.spots.softDelete(spot.id);
+    repos.spots.restore(spot.id, deletion);
+
+    expect(() => repos.spots.restore(spot.id, deletion)).toThrow(NotFoundError);
+    expect(() => repos.spots.restore('nope', deletion)).toThrow(NotFoundError);
+  });
+});

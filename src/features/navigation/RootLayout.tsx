@@ -5,12 +5,14 @@ import { useMemo } from 'react';
 import { DataProvider } from '@/data/DataProvider';
 import { DatabaseProvider } from '@/db';
 import { toNavigationTheme, useTheme } from '@/theme';
+import { SnackbarHost } from '@/ui';
 
 import { RootStack } from './RootStack';
 
 /**
  * Root layout: the first component Expo Router renders, wrapping every route.
  * App-wide providers: theme, database (runs migrations first), then TanStack Query + repositories.
+ * The snackbar host sits over every screen, so a message can outlive the screen that showed it.
  */
 export function RootLayout() {
   const theme = useTheme();
@@ -23,6 +25,7 @@ export function RootLayout() {
           <RootStack />
         </DataProvider>
       </DatabaseProvider>
+      <SnackbarHost />
       <StatusBar style="auto" />
     </ThemeProvider>
   );

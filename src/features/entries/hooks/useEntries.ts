@@ -56,11 +56,24 @@ export function useUpdateEntry() {
   });
 }
 
+/**
+ * Soft-deletes an entry. The result's `undo` brings it back; it only needs the
+ * repositories and the query client, so it still works after the screen that
+ * deleted the entry has closed (the undo snackbar outlives it).
+ */
 export function useDeleteEntry() {
   const { entries } = useRepositories();
   const invalidate = useInvalidateJournal();
   return useMutation({
-    mutationFn: async (id: string) => entries.softDelete(id),
+    mutationFn: async (id: string) => {
+      const deletion = entries.softDelete(id);
+      return {
+        undo: async () => {
+          entries.restore(id, deletion);
+          await invalidate();
+        },
+      };
+    },
     onSuccess: invalidate,
   });
 }

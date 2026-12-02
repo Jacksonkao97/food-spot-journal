@@ -21,7 +21,8 @@ export function RootStack() {
         name="capture"
         options={{ presentation: 'fullScreenModal', headerShown: false }}
       />
-      <Stack.Screen name="spot/[id]" options={{ title: 'Spot' }} />
+      <Stack.Screen name="spot/[id]/index" options={{ title: 'Spot' }} />
+      <Stack.Screen name="spot/[id]/edit" options={{ title: 'Edit spot' }} />
       <Stack.Screen name="entry/[id]/index" options={{ title: 'Entry' }} />
       <Stack.Screen name="entry/[id]/edit" options={{ title: 'Edit entry' }} />
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />

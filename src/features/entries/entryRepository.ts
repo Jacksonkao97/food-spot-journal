@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, isNull, type SQL } from 'drizzle-orm';
 
-import type { RepositoryContext } from '@/data/types';
+import type { Deletion, RepositoryContext } from '@/data/types';
 import { activeSpotExists } from '@/features/spots/spotRepository';
 import { entries, entryPhotos, spots, type EntryPhotoRow, type EntryRow } from '@/db/schema';
 import { NotFoundError } from '@/lib/errors';
@@ -152,27 +152,52 @@ export function createEntryRepository({ db, newId, now }: RepositoryContext) {
       return getById(entryId)!;
     },
 
+    /**
+     * Changes an entry. Moving it to a new spot creates that spot in the same
+     * transaction, so a failed update leaves no stray spot behind.
+     */
     update(id: string, patch: EntryUpdate): EntryWithDetails {
-      const values = entryUpdateSchema.parse(patch);
-      if (values.spotId !== undefined) requireActiveSpot(values.spotId);
+      const { spot: target, ...values } = entryUpdateSchema.parse(patch);
+      const timestamp = now();
 
-      const row = db
-        .update(entries)
-        .set({ ...values, updatedAt: now(), syncStatus: 'pending' })
-        .where(and(eq(entries.id, id), isNull(entries.deletedAt)))
-        .returning({ id: entries.id })
-        .get();
-      if (!row) throw new NotFoundError('Entry', id);
+      db.transaction((tx) => {
+        let spotId: string | undefined;
+        if (target?.type === 'existing') {
+          requireActiveSpot(target.spotId);
+          spotId = target.spotId;
+        } else if (target?.type === 'new') {
+          spotId = newId();
+          tx.insert(spots)
+            .values({ ...target.spot, id: spotId, createdAt: timestamp, updatedAt: timestamp })
+            .run();
+        }
+
+        const row = tx
+          .update(entries)
+          .set({
+            ...values,
+            ...(spotId === undefined ? {} : { spotId }),
+            updatedAt: timestamp,
+            syncStatus: 'pending',
+          })
+          .where(and(eq(entries.id, id), isNull(entries.deletedAt)))
+          .returning({ id: entries.id })
+          .get();
+        // Throwing rolls back the new spot too.
+        if (!row) throw new NotFoundError('Entry', id);
+      });
+
       return getById(id)!;
     },
 
     /**
      * Soft-deletes the entry and its photos. The photo files stay, so the
-     * deletion can still sync and be undone.
+     * deletion can still sync and be undone. Returns the deletion's timestamp,
+     * which `restore` needs.
      * TODO(Phase 2): when synced soft-deleted rows are purged, remove their files
      * with `deletePhoto` from `@/features/photos/photoStorage`.
      */
-    softDelete(id: string): void {
+    softDelete(id: string): Deletion {
       const timestamp = now();
       const deleted = {
         deletedAt: timestamp,
@@ -194,6 +219,35 @@ export function createEntryRepository({ db, newId, now }: RepositoryContext) {
           .where(and(eq(entryPhotos.entryId, id), isNull(entryPhotos.deletedAt)))
           .run();
       });
+
+      return { deletedAt: timestamp };
+    },
+
+    /**
+     * Undoes `softDelete`: brings back the entry and the photos that deletion
+     * removed, and nothing deleted earlier. Throws `NotFoundError` when that
+     * deletion isn't there to undo, or when the entry's spot is deleted now.
+     */
+    restore(id: string, { deletedAt }: Deletion): EntryWithDetails {
+      const restored = { deletedAt: null, updatedAt: now(), syncStatus: 'pending' as const };
+
+      db.transaction((tx) => {
+        const entry = tx
+          .select({ spotId: entries.spotId })
+          .from(entries)
+          .where(and(eq(entries.id, id), eq(entries.deletedAt, deletedAt)))
+          .get();
+        if (!entry) throw new NotFoundError('Entry', id);
+        requireActiveSpot(entry.spotId);
+
+        tx.update(entries).set(restored).where(eq(entries.id, id)).run();
+        tx.update(entryPhotos)
+          .set(restored)
+          .where(and(eq(entryPhotos.entryId, id), eq(entryPhotos.deletedAt, deletedAt)))
+          .run();
+      });
+
+      return getById(id)!;
     },
   };
 }

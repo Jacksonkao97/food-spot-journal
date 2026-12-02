@@ -93,11 +93,21 @@ Docs: https://docs.expo.dev/eas/index.md
 ## Spot and entry detail
 
 - `SpotDetailScreen` (`/spot/[id]`): a `FlatList` of `useSpotEntries(id)` (newest first) under `SpotHeader`: a `StaticMap`, name, address, visit count and average rating (`spotFormat.ts`), "Add another visit" and a "Visits" heading. Cards use `EntryCard variant="spot"`, which shows the date instead of the spot name, and push `/entry/[id]`.
-- `EntryDetailScreen` (`/entry/[id]`): the whole photo at its own aspect ratio, dish, rating, `formatVisitDateTime`, a card that pushes the spot, and notes when there are any. Edit and delete come with issue #16.
+- `EntryDetailScreen` (`/entry/[id]`): the whole photo at its own aspect ratio, dish, rating, `formatVisitDateTime`, a card that pushes the spot, and notes when there are any. Its header has Edit and Delete (see below).
 - Both screens show nothing while the local query loads, "Spot not found" / "Meal not found" when the row is missing or soft-deleted, and an error state if the read throws.
 - `StaticMap` (`src/features/map/components`) is the non-interactive lite-mode map with one pin, also used by the capture form's location card.
 - Date and time formatters (`formatVisitTime`, `formatVisitDate`, `formatVisitDateTime`) live in `src/lib/timeline.ts`.
 - Tests: `spotDetail.test.tsx` and `entryDetail.test.tsx` use real repositories and probe routes for the screens they open.
+
+## Editing and deleting
+
+- Both detail screens put Edit and Delete `IconButton`s in the stack header (`Stack.Screen options={{ headerRight }}` inside the screen, laid out by `HeaderActions`). Header buttons render in `renderRouter` tests, so tests press them by name.
+- `EditEntryScreen` (`/entry/[id]/edit`) reuses `EntryFormFields` with its own `useForm`: `entryToForm(entry)` → `entryFormSchema` → `toEntryUpdate(values)`. The spot list is `spotChoices(nearby, currentSpot, location)`, so the meal's own spot stays listed after its pin moves away. "New spot" creates it in the same transaction (`entries.update(id, { spot: { type: 'new', ... } })`). The visit time isn't editable.
+- `EditSpotScreen` (`/spot/[id]/edit`): name, address and pin (`spotForm.schema.ts`). Moving a spot moves only its pin; visits keep their own lat/lng.
+- Pins on edit screens use `LocationPickerModal` (an RN `Modal` around `LocationPickerMap`, the same map the capture flow's location screen uses), so no route or store has to carry the result back.
+- Deleting asks first with `confirmDestructive` (the platform alert), leaves the screen, then soft-deletes. `softDelete` returns a `Deletion` (`{ deletedAt }`); `restore(id, deletion)` clears exactly the rows that deletion stamped, so visits deleted earlier stay deleted and a restored entry needs its spot to be active. `useDeleteEntry` / `useDeleteSpot` resolve to `{ undo }`, which only closes over repositories and the query client, so it still works after the screen has gone.
+- The snackbar is app-wide: `showSnackbar({ message, action })` from `@/ui` (a Zustand store), drawn by `SnackbarHost` in `RootLayout` above the tab bar, hidden after `SNACKBAR_DURATION_MS`. Its colours are the `inverseSurface` / `onInverseSurface` / `inversePrimary` tokens.
+- Tests answer the confirm dialog by spying on `Alert.alert` and calling the chosen button's `onPress`; see `entryDetail.test.tsx` and `spotDetail.test.tsx`. Start from `/` and `router.push` the detail screen, so going back has somewhere to land.
 
 ## Photo storage
 

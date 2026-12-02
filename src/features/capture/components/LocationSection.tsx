@@ -20,13 +20,15 @@ export type LocationSectionProps = {
   error?: string;
   /** Opens the map to place or move the pin. */
   onEdit: () => void;
+  /** Overrides the caption under a found location, which otherwise says where it came from. */
+  label?: string;
 };
 
 /**
  * Where the meal was eaten: a small map preview with the pin, or a prompt to
  * place one when no location is known yet.
  */
-export function LocationSection({ location, error, onEdit }: LocationSectionProps) {
+export function LocationSection({ location, error, onEdit, label }: LocationSectionProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
 
@@ -44,7 +46,7 @@ export function LocationSection({ location, error, onEdit }: LocationSectionProp
           />
           <Text color="textMuted" style={styles.rowText}>
             {location.status === 'found'
-              ? sourceLabel[location.location.source]
+              ? (label ?? sourceLabel[location.location.source])
               : location.status === 'locating'
                 ? 'Finding your location…'
                 : 'No location yet'}

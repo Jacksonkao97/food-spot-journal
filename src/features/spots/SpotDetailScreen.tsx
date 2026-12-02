@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { FlatList, View } from 'react-native';
 
@@ -6,14 +6,25 @@ import { EntryCard } from '@/features/entries/components/EntryCard';
 import type { EntryWithDetails } from '@/features/entries/entry.schema';
 import { useSpotEntries } from '@/features/entries/hooks/useEntries';
 import { useThemedStyles, type Theme } from '@/theme';
-import { EmptyState, Screen, Text } from '@/ui';
+import {
+  confirmDestructive,
+  EmptyState,
+  HeaderActions,
+  IconButton,
+  Screen,
+  showSnackbar,
+  Text,
+} from '@/ui';
 
 import { SpotHeader } from './components/SpotHeader';
-import { useSpot } from './hooks/useSpots';
+import { useDeleteSpot, useSpot } from './hooks/useSpots';
+import type { SpotSummary } from './spot.schema';
+import { formatVisitCount } from './spotFormat';
 
 /**
  * A spot's page: a small map, its address, visit count and average rating, a
  * button to log another visit there, and every meal you've had there, newest first.
+ * The header edits the spot or deletes it with its visits (undo from the snackbar).
  */
 export function SpotDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -61,6 +72,7 @@ export function SpotDetailScreen() {
   const spotId = spot.data.id;
   return (
     <Screen padded={false}>
+      <SpotActions spot={spot.data} />
       <FlatList
         data={visits.data}
         keyExtractor={(entry) => entry.id}
@@ -79,6 +91,55 @@ export function SpotDetailScreen() {
         contentContainerStyle={styles.content}
       />
     </Screen>
+  );
+}
+
+function SpotActions({ spot }: { spot: SpotSummary }) {
+  const router = useRouter();
+  const remove = useDeleteSpot();
+
+  const onDelete = () =>
+    confirmDestructive({
+      title: `Delete ${spot.name}?`,
+      message:
+        spot.visitCount === 0
+          ? 'It will be removed from your map.'
+          : `It will be removed from your map, along with its ${formatVisitCount(spot.visitCount)}.`,
+      confirmLabel: 'Delete',
+      onConfirm: () => {
+        // Leave first, so the page doesn't flash "Spot not found" on the way out.
+        if (router.canGoBack()) router.back();
+        else router.replace('/');
+        remove.mutateAsync(spot.id).then(
+          ({ undo }) =>
+            showSnackbar({
+              message: `${spot.name} deleted`,
+              action: {
+                label: 'Undo',
+                onPress: () =>
+                  void undo().catch(() => showSnackbar({ message: "Couldn't bring it back." })),
+              },
+            }),
+          () => showSnackbar({ message: "Couldn't delete this spot. Please try again." }),
+        );
+      },
+    });
+
+  return (
+    <Stack.Screen
+      options={{
+        headerRight: () => (
+          <HeaderActions>
+            <IconButton
+              icon="edit"
+              aria-label="Edit spot"
+              onPress={() => router.push({ pathname: '/spot/[id]/edit', params: { id: spot.id } })}
+            />
+            <IconButton icon="delete-outline" aria-label="Delete spot" onPress={onDelete} />
+          </HeaderActions>
+        ),
+      }}
+    />
   );
 }
 

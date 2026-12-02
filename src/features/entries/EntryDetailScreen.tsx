@@ -1,16 +1,30 @@
 import { Image } from 'expo-image';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { View } from 'react-native';
 
 import { photoUri } from '@/features/photos/photoStorage';
 import { formatVisitDateTime } from '@/lib/timeline';
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
-import { Card, EmptyState, Icon, RatingStars, Screen, Text } from '@/ui';
+import {
+  Card,
+  confirmDestructive,
+  EmptyState,
+  HeaderActions,
+  Icon,
+  IconButton,
+  RatingStars,
+  Screen,
+  showSnackbar,
+  Text,
+} from '@/ui';
 
 import type { EntryPhoto, EntryWithDetails } from './entry.schema';
-import { useEntry } from './hooks/useEntries';
+import { useDeleteEntry, useEntry } from './hooks/useEntries';
 
-/** One meal: the whole photo, dish, rating, when it was, notes and a link to its spot. */
+/**
+ * One meal: the whole photo, dish, rating, when it was, notes and a link to its
+ * spot. The header edits or deletes it; a delete can be undone from the snackbar.
+ */
 export function EntryDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: entry, isError } = useEntry(id);
@@ -46,9 +60,50 @@ function EntryDetails({ entry }: { entry: EntryWithDetails }) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const openSpot = () => router.push({ pathname: '/spot/[id]', params: { id: entry.spot.id } });
+  const remove = useDeleteEntry();
+
+  const onDelete = () =>
+    confirmDestructive({
+      title: 'Delete this meal?',
+      message: `${entry.dishName} at ${entry.spot.name} will be removed from your journal.`,
+      confirmLabel: 'Delete',
+      onConfirm: () => {
+        // Leave first, so the page doesn't flash "Meal not found" on the way out.
+        if (router.canGoBack()) router.back();
+        else router.replace('/journal');
+        remove.mutateAsync(entry.id).then(
+          ({ undo }) =>
+            showSnackbar({
+              message: 'Meal deleted',
+              action: {
+                label: 'Undo',
+                onPress: () =>
+                  void undo().catch(() => showSnackbar({ message: "Couldn't bring it back." })),
+              },
+            }),
+          () => showSnackbar({ message: "Couldn't delete this meal. Please try again." }),
+        );
+      },
+    });
 
   return (
     <Screen scroll padded={false} contentStyle={styles.content}>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <HeaderActions>
+              <IconButton
+                icon="edit"
+                aria-label="Edit meal"
+                onPress={() =>
+                  router.push({ pathname: '/entry/[id]/edit', params: { id: entry.id } })
+                }
+              />
+              <IconButton icon="delete-outline" aria-label="Delete meal" onPress={onDelete} />
+            </HeaderActions>
+          ),
+        }}
+      />
       <MealPhoto photo={entry.photo} dishName={entry.dishName} />
       <View style={styles.body}>
         <View style={styles.headline}>
