@@ -6,15 +6,82 @@ Snap a photo of a meal, the app tags where you are, and every spot you've tried 
 
 A local-first React Native (Expo) app built as a mobile development portfolio project.
 
-> **Status:** planning complete, implementation starting. A demo GIF and install link will appear here once v1 ships.
+> **Status:** v1 feature-complete. Each version tag publishes an installable APK on [Releases](https://github.com/Jacksonkao97/food-spot-journal/releases); you can also run it in Expo Go (below).
 
-## Highlights (planned for v1)
+<!-- Demo GIF and screenshots go here: docs/media/demo.gif and docs/media/*.png, recorded on a Pixel. -->
 
-- Custom in-app camera, plus gallery import that reads GPS from photo EXIF
-- Every meal grouped under a **Spot**, with nearby-spot suggestions when saving
-- Clustered map of every spot you've tried
-- Works fully offline: SQLite (Drizzle) on the device as the source of truth
-- Strict TypeScript, tests in CI, documented architecture decisions
+## Features
+
+- **Capture**: a custom in-app camera, or a photo from the gallery with its GPS and date read from EXIF (Android needs `ACCESS_MEDIA_LOCATION` and the legacy picker for that).
+- **Location**: tagged automatically (photo EXIF, else the phone), with a draggable pin to fix it, and straight to the pin when there's none.
+- **Spots**: every meal belongs to a spot. Saving suggests logged spots within 50 m, or names a new one with its address looked up for you.
+- **Map**: every spot as a clustered marker, with a preview card (visits, average rating, latest photo).
+- **Journal**: a timeline of meals with sticky day headings.
+- **Spot and meal pages**: static map, figures, every visit; edit anything, move a meal to another spot, delete with **Undo**.
+- **Offline-first**: SQLite on the device (Drizzle ORM) is the source of truth, so everything works without a network.
+- **Polish**: light and dark themes (including the maps), accessible labels on every control, and clear states for empty lists, denied permissions and crashes.
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph UI["UI · src/app (routes) → src/features/*/…Screen.tsx"]
+    Screens["Screens + components<br/>StyleSheet + theme tokens"]
+    Forms["Forms<br/>react-hook-form + Zod"]
+  end
+  subgraph State["State"]
+    Hooks["Query hooks · TanStack Query<br/>(src/features/*/hooks)"]
+    Draft["Capture draft · Zustand<br/>(photo, location, target spot)"]
+    Snackbar["Snackbar · Zustand"]
+  end
+  subgraph Data["Data"]
+    Repos["Repositories<br/>spots · entries (Zod in, domain objects out)"]
+    DB[("expo-sqlite + Drizzle<br/>migrations on start")]
+    Files[("Photos<br/>app documents/photos")]
+  end
+  subgraph Native["Device"]
+    Camera["expo-camera · expo-image-picker"]
+    Location["expo-location"]
+    Maps["react-native-maps + supercluster"]
+  end
+
+  Screens --> Hooks --> Repos --> DB
+  Screens --> Forms
+  Screens --> Draft
+  Screens --> Snackbar
+  Screens --> Maps
+  Draft --> Camera
+  Draft --> Location
+  Hooks -. save .-> Files
+```
+
+- **Routes are thin.** Every file in `src/app` is a one-line re-export of a screen in `src/features` (a test enforces it), so all logic is in feature folders.
+- **Screens never touch the database.** Screen → query hook → repository → Drizzle. Each mutation refreshes the spot and entry queries.
+- **Zod schemas are the domain types**, shared by forms, repositories and (in Phase 2) sync.
+- **Pure logic in `src/lib`** (distance, nearby spots, location priority, clustering, EXIF, timeline grouping) has 100% test coverage.
+- Decisions and their trade-offs are written up as [ADRs](docs/adr/README.md).
+
+```
+src/
+  app/        routes (one-line re-exports)
+  features/   capture, map, journal, spots, entries, photos, navigation, settings
+  data/       repositories factory, query keys, providers
+  db/         Drizzle schema, migrations, test database
+  lib/        pure, fully tested helpers
+  theme/      colour, spacing and type tokens; light + dark
+  ui/         primitives: Screen, Text, Button, Card, TextField, RatingStars, snackbar…
+```
+
+## Testing
+
+| Layer      | Tools                                                                         |
+| ---------- | ----------------------------------------------------------------------------- |
+| Unit       | Jest (jest-expo) for `src/lib`, schemas and stores                            |
+| Repository | Real Drizzle schema and migrations on in-memory **better-sqlite3**            |
+| Screen     | React Native Testing Library + `renderRouter`, with real repositories         |
+| End-to-end | [Maestro](docs/e2e-testing.md) flows on an Android emulator via EAS Workflows |
+
+GitHub Actions runs typecheck, lint (with Prettier), the full Jest suite with coverage, and a schema/migration drift check on every pull request.
 
 ## Tech stack
 
@@ -29,11 +96,11 @@ npm install
 npm run start:go   # starts Metro in Expo Go mode; scan the QR code with Expo Go
 ```
 
-Everything built so far runs in Expo Go, so no Android Studio is needed. If your phone can't reach your computer (for example on a guest or office network), use `npx expo start --go --tunnel`.
+Every v1 feature runs in Expo Go, so no Android Studio is needed. If your phone can't reach your computer (for example on a guest or office network), use `npx expo start --go --tunnel`.
 
-### Development build (later)
+### Development build
 
-Expo Go only ships a fixed set of native modules. Once the app needs one it doesn't include, it moves to a [development build](https://docs.expo.dev/develop/development-builds/introduction/): build it in the cloud with `npx eas-cli@latest build --profile development --platform android` (see [docs/releasing.md](docs/releasing.md)), install it on the phone, then use `npm start`. Local builds with `npm run android` need Android Studio.
+Expo Go only ships a fixed set of native modules, and uses its own Maps key, icon and splash screen. For the real thing, use a [development build](https://docs.expo.dev/develop/development-builds/introduction/): build it in the cloud with `npx eas-cli@latest build --profile development --platform android` (see [docs/releasing.md](docs/releasing.md)), install it on the phone, then use `npm start`. Local builds with `npm run android` need Android Studio.
 
 Development and release builds need a Google Maps API key for the map on Android (Expo Go doesn't). Copy `.env.example` to `.env.local` and follow [docs/google-maps-key.md](docs/google-maps-key.md) to create and restrict one.
 
@@ -60,3 +127,7 @@ CI runs typecheck, lint and tests on every pull request and on `main` ([workflow
 - [Architecture decision records](docs/adr/README.md)
 - [Glossary](docs/GLOSSARY.md)
 - [Google Maps API key](docs/google-maps-key.md): creating, restricting and supplying the Android key
+- [Building and releasing](docs/releasing.md): EAS profiles, and how a `v*` tag becomes a GitHub Release with the APK
+- [End-to-end tests](docs/e2e-testing.md): the Maestro flows and how to run them
+- [Codebase tour](docs/codebase-tour.md): a reading order for learning the code
+- [AGENTS.md](AGENTS.md): conventions for working in the codebase, feature by feature
