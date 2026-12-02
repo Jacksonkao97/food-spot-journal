@@ -13,7 +13,7 @@ import {
   WORLD_REGION,
   type Region,
 } from '@/lib/mapRegion';
-import { useTheme, useThemedStyles, type Theme } from '@/theme';
+import { mapAppearance, useTheme, useThemedStyles, type Theme } from '@/theme';
 import { Button, Card, EmptyState, IconButton, Screen, Text } from '@/ui';
 
 import { ClusterMarker } from './components/ClusterMarker';
@@ -120,7 +120,7 @@ function SpotMap({ spots }: { spots: SpotSummary[] }) {
         showsUserLocation={showsUser}
         showsMyLocationButton={false}
         toolbarEnabled={false}
-        userInterfaceStyle={theme.scheme === 'dark' ? 'dark' : 'light'}
+        {...mapAppearance(theme)}
         aria-label="Map of your food spots"
       >
         {markers.map((marker) =>

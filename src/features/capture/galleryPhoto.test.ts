@@ -121,6 +121,22 @@ describe('pickGalleryPhoto', () => {
       photo: { uri: 'file:///cache/ImagePicker/a.jpg', width: 4080, height: 3072 },
       takenAt: new Date(2026, 10, 20, 19, 42, 10),
       location: { lat: -33.856784, lng: 151.215297 },
+      locationAccess: true,
+    });
+  });
+
+  it('says when Android refused access to photo locations', async () => {
+    setPlatform('android', 36);
+    check.mockResolvedValue(false);
+    request.mockResolvedValue('never_ask_again');
+    mockedLaunch.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'file:///cache/ImagePicker/b.jpg', width: 100, height: 100 }],
+    } as ImagePickerResult);
+
+    await expect(pickGalleryPhoto()).resolves.toMatchObject({
+      location: null,
+      locationAccess: false,
     });
   });
 });

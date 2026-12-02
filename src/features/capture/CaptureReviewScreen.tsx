@@ -1,9 +1,8 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import type { CaptureLocationSource } from '@/lib/captureLocation';
-import type { Coordinates } from '@/lib/geo';
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
 import { Button, EmptyState, Icon, Screen, Text, type IconName } from '@/ui';
 
@@ -12,6 +11,7 @@ import {
   useCaptureDraftStore,
   type CaptureDraft,
   type CaptureSource,
+  type DraftLocation,
 } from './captureDraftStore';
 import { useGalleryImport } from './hooks/useGalleryImport';
 import { useTargetSpot } from './hooks/useTargetSpot';
@@ -25,9 +25,8 @@ const foundLabel: Record<CaptureLocationSource, string> = {
 
 function describeLocation(
   draft: CaptureDraft,
-  targetSpot: Coordinates | null,
+  state: DraftLocation,
 ): { icon: IconName; text: string } {
-  const state = getDraftLocation(draft, targetSpot);
   switch (state.status) {
     case 'locating':
       return { icon: 'my-location', text: 'Finding your location…' };
@@ -39,13 +38,18 @@ function describeLocation(
       };
     }
     case 'unavailable':
-      return { icon: 'location-off', text: noLocationText[draft.source] };
+      return {
+        icon: 'location-off',
+        text: draft.photoLocationBlocked
+          ? "Photo locations are turned off for this app, so this photo came in without one. You'll place a pin next."
+          : noLocationText[draft.source],
+      };
   }
 }
 
 const noLocationText: Record<CaptureSource, string> = {
-  camera: "No location found. You'll be able to place a pin by hand.",
-  gallery: "This photo has no location. You'll be able to place a pin by hand.",
+  camera: "No location found. You'll place a pin on the map next.",
+  gallery: "This photo has no location. You'll place a pin on the map next.",
 };
 
 /** "20 Nov 2026, 7:42 pm", in the phone's locale. */
@@ -91,8 +95,16 @@ export function CaptureReviewScreen() {
     );
   }
 
-  const location = describeLocation(draft, targetSpot);
+  const draftLocation = getDraftLocation(draft, targetSpot);
+  const location = describeLocation(draft, draftLocation);
   const fromGallery = draft.source === 'gallery';
+  const noLocation = draftLocation.status === 'unavailable';
+
+  // With no location to start from, the pin comes next; going back from it lands on the details.
+  const proceed = () => {
+    router.push('/capture/details');
+    if (noLocation) router.push('/capture/location');
+  };
 
   return (
     <Screen edges={['bottom', 'left', 'right']}>
@@ -116,6 +128,14 @@ export function CaptureReviewScreen() {
           {location.text}
         </Text>
       </View>
+      {noLocation && draft.photoLocationBlocked ? (
+        <Button
+          label="Open settings"
+          icon="settings"
+          variant="ghost"
+          onPress={() => void Linking.openSettings()}
+        />
+      ) : null}
       {gallery.error ? (
         <Text color="danger" role="alert">
           {gallery.error}
@@ -141,9 +161,9 @@ export function CaptureReviewScreen() {
           />
         )}
         <Button
-          label="Continue"
-          icon="arrow-forward"
-          onPress={() => router.push('/capture/details')}
+          label={noLocation ? 'Place pin' : 'Continue'}
+          icon={noLocation ? 'add-location-alt' : 'arrow-forward'}
+          onPress={proceed}
           style={styles.action}
         />
       </View>

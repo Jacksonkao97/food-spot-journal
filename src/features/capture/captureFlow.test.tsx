@@ -312,7 +312,7 @@ describe('taking a photo', () => {
     await user.press(screen.getByRole('button', { name: 'Take photo' }));
 
     expect(
-      await screen.findByText("No location found. You'll be able to place a pin by hand."),
+      await screen.findByText("No location found. You'll place a pin on the map next."),
     ).toBeOnTheScreen();
   });
 
@@ -416,7 +416,7 @@ describe('choosing from the gallery', () => {
     await user.press(screen.getByRole('button', { name: 'Choose from gallery' }));
 
     expect(
-      screen.getByText("This photo has no location. You'll be able to place a pin by hand."),
+      screen.getByText("This photo has no location. You'll place a pin on the map next."),
     ).toBeOnTheScreen();
     const draft = useCaptureDraftStore.getState().draft;
     expect(draft?.exifLocation).toBeNull();

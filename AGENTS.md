@@ -109,6 +109,15 @@ Docs: https://docs.expo.dev/eas/index.md
 - The snackbar is app-wide: `showSnackbar({ message, action })` from `@/ui` (a Zustand store), drawn by `SnackbarHost` in `RootLayout` above the tab bar, hidden after `SNACKBAR_DURATION_MS`. Its colours are the `inverseSurface` / `onInverseSurface` / `inversePrimary` tokens.
 - Tests answer the confirm dialog by spying on `Alert.alert` and calling the chosen button's `onPress`; see `entryDetail.test.tsx` and `spotDetail.test.tsx`. Start from `/` and `router.push` the detail screen, so going back has somewhere to land.
 
+## Errors, permissions and empty states
+
+- A screen that throws while rendering is caught by `RootErrorBoundary`, re-exported as Expo Router's `ErrorBoundary` from the root `_layout` (the one named export `routeFiles.test.ts` allows). It renders without the app's providers, so it must not read data. "Try again" calls Expo Router's `retry`.
+- Query errors don't throw: each screen shows its own "Couldn't load…" `EmptyState`. A failed migration shows the `DatabaseProvider` error screen.
+- Permissions: camera (prompt, or "Open settings" once denied for good), location (the viewfinder's "Location off" chip asks again or opens Settings; the Map's "Centre on me" notice does the same), and photo locations on Android (a gallery draft records `photoLocationBlocked`, and the review screen offers "Open settings").
+- No location at review: the button becomes "Place pin" and pushes details then the pin screen, so confirming the pin lands on the details form.
+- Empty states: Map ("No spots yet" card), Journal ("No meals yet"), spot detail (`NoVisits` card).
+- Dark mode: every colour comes from the theme (`src/theme/darkMode.test.ts` fails on a hex or `rgb()` colour outside `src/theme`). Maps take `mapAppearance(theme)`: `userInterfaceStyle` for Apple Maps and a dark `customMapStyle` for Google Maps on Android, which has no dark mode of its own.
+
 ## Photo storage
 
 - ADR 0010. `src/features/photos/photoStorage.ts`: `storePhoto(uri, newId)` shrinks a camera or gallery photo to fit 1600 × 1600 px (downsampled while decoding, via `expo-image-manipulator`'s `maxWidth` / `maxHeight`), saves it as JPEG and moves it to `<document dir>/photos/<uuid>.jpg`. It returns `{ localPath, width, height }`, the photo input of `entryRepository.create`.

@@ -24,6 +24,7 @@ describe('capture draft store', () => {
       exifLocation: null,
       deviceLocation: { status: 'locating' },
       manualLocation: null,
+      photoLocationBlocked: false,
     });
   });
 
@@ -38,7 +39,14 @@ describe('capture draft store', () => {
       exifLocation: coords,
       deviceLocation: null,
       manualLocation: null,
+      photoLocationBlocked: false,
     });
+  });
+
+  it('remembers that Android hid the photo location', () => {
+    store().startGalleryDraft(photo, takenAt, null, true);
+
+    expect(store().draft?.photoLocationBlocked).toBe(true);
   });
 
   it('records a found device location', () => {
@@ -135,6 +143,7 @@ describe('getDraftLocation', () => {
     exifLocation: null,
     deviceLocation: null,
     manualLocation: null,
+    photoLocationBlocked: false,
     ...overrides,
   });
 

@@ -12,6 +12,11 @@ export type GalleryPhoto = {
   takenAt: Date | null;
   /** The EXIF GPS position, or `null` when the photo has none (or it was stripped). */
   location: Coordinates | null;
+  /**
+   * False when Android refused access to photo locations (`ACCESS_MEDIA_LOCATION`),
+   * so any GPS in the photo was hidden from the app.
+   */
+  locationAccess: boolean;
 };
 
 /**
@@ -26,7 +31,7 @@ export type GalleryPhoto = {
  * iOS returns GPS from its picker without any permission.
  */
 export async function pickGalleryPhoto(): Promise<GalleryPhoto | null> {
-  await ensureMediaLocationAccess();
+  const locationAccess = await ensureMediaLocationAccess();
 
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
@@ -42,6 +47,7 @@ export async function pickGalleryPhoto(): Promise<GalleryPhoto | null> {
     photo: { uri: asset.uri, width: asset.width, height: asset.height },
     takenAt: readExifDate(asset.exif),
     location: readExifLocation(asset.exif),
+    locationAccess,
   };
 }
 
