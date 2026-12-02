@@ -8,6 +8,13 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 const ANDROID_PACKAGE = 'io.github.jacksonkao97.foodspotjournal';
 const IOS_BUNDLE_ID = 'io.github.jacksonkao97.foodspotjournal';
 
+/**
+ * The EAS project this app builds under. `npx eas-cli@latest init` creates it and
+ * prints the id; it isn't secret. Until it's set, `eas build` asks to link a project.
+ * See docs/releasing.md.
+ */
+const EAS_PROJECT_ID: string | undefined = undefined;
+
 /** Google Maps key for Android builds; see docs/google-maps-key.md. Expo Go doesn't need it. */
 const GOOGLE_MAPS_ANDROID_API_KEY = process.env.GOOGLE_MAPS_ANDROID_API_KEY;
 
@@ -35,7 +42,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: ANDROID_PACKAGE,
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
+      backgroundColor: '#C2410C',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
@@ -52,6 +59,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-status-bar',
     'expo-dev-client',
     'expo-image',
+    [
+      'expo-splash-screen',
+      {
+        // The theme's light background and primary, so the app opens on the colours it starts in.
+        backgroundColor: '#FFFAF5',
+        image: './assets/splash-icon.png',
+        imageWidth: 160,
+        resizeMode: 'contain',
+        dark: { backgroundColor: '#14100E', image: './assets/splash-icon-dark.png' },
+      },
+    ],
     [
       'expo-camera',
       {
@@ -94,5 +112,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ],
   experiments: {
     typedRoutes: true,
+  },
+  extra: {
+    ...config.extra,
+    ...(EAS_PROJECT_ID ? { eas: { projectId: EAS_PROJECT_ID } } : {}),
   },
 });
