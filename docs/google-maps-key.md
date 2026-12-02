@@ -23,7 +23,7 @@ Open the new key under **Credentials**:
 
 1. **API restrictions** → **Restrict key** → tick only **Maps SDK for Android**.
 2. **Application restrictions** → **Android apps** → **Add** one row per signing certificate, each with package name `io.github.jacksonkao97.foodspotjournal` and that certificate's SHA-1 fingerprint:
-   - **EAS builds** (development and preview): run `npx eas-cli@latest credentials --platform android`, pick a build profile, and copy the **SHA1 Fingerprint** of the keystore. The keystore exists once the EAS project is set up (issue #18) or after the first `eas build`.
+   - **EAS builds** (development and preview): run `npx eas-cli@latest credentials --platform android`, pick a build profile, and copy the **SHA1 Fingerprint** of the keystore. The keystore exists after the first `eas build` ([releasing.md](./releasing.md) step 4).
    - **Local builds** (`npm run android`): the debug keystore. Print its fingerprint with
      `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android`.
    - **Play Store** (later): the app signing key's SHA-1 from Play Console → **Test and release → App integrity**.
@@ -39,7 +39,7 @@ Local builds: create `.env.local` in the project root (it is git-ignored):
 GOOGLE_MAPS_ANDROID_API_KEY=your-key-here
 ```
 
-EAS builds (once the project is linked to EAS in issue #18):
+EAS builds (once the project is linked to EAS, [releasing.md](./releasing.md) step 1):
 
 ```bash
 npx eas-cli@latest env:create --name GOOGLE_MAPS_ANDROID_API_KEY --value your-key-here \
