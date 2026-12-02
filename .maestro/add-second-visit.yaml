@@ -1,0 +1,27 @@
+# Issue #19, flow 2: add a second visit to an existing spot → it shows 2 visits.
+appId: io.github.jacksonkao97.foodspotjournal
+name: Add a second visit to a spot
+tags: [core]
+---
+- runFlow: subflows/start-fresh.yaml
+- runFlow: subflows/log-ramen.yaml
+
+# gyoza.jpg has no GPS: the spot's own location fills in, and the spot is picked already.
+- tapOn: 'Add another visit'
+- runFlow:
+    file: subflows/pick-photo.yaml
+    env:
+      PHOTO: gyoza.jpg
+- assertVisible: "Using the spot's location.*"
+- tapOn: 'Continue'
+- assertVisible: 'Ichiran Shibuya.*'
+- tapOn: 'Dish'
+- inputText: 'Gyoza'
+- hideKeyboard
+- tapOn: '5 stars'
+- tapOn: 'Save'
+
+- extendedWaitUntil:
+    visible: '2 visits'
+    timeout: 10000
+- assertVisible: '4.5 average'

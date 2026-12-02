@@ -138,6 +138,11 @@ Docs: https://docs.expo.dev/eas/index.md
 - Jest with the `jest-expo` preset, run with `npm test`. Tests sit next to the code they cover as `*.test.ts(x)`.
 - Screens that use Expo Router APIs (`Stack.Screen`, `useRouter`, ...) need a router in tests: render them with `renderRouter` from `expo-router/testing-library`.
 
+### End-to-end (Maestro)
+
+- Flows live in `.maestro/` and run on EAS Workflows (`.eas/workflows/e2e-test-android.yml`); see `docs/e2e-testing.md`. They select by the same accessible names as the screen tests.
+- `src/features/navigation/maestroFlows.test.ts` checks every flow's text against the source, so renaming a label means updating the flow too.
+
 ### React Native Testing Library in this project
 
 This project uses `@testing-library/react-native` (v14, where `render` is async). Its APIs and testing conventions can differ from your training data.

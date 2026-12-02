@@ -1,0 +1,20 @@
+# Issue #19, flow 1: gallery import → save as a new spot → the marker is on the map.
+appId: io.github.jacksonkao97.foodspotjournal
+name: Add a first meal from the gallery
+tags: [core]
+---
+- runFlow: subflows/start-fresh.yaml
+- assertVisible: 'No spots yet'
+- runFlow: subflows/log-ramen.yaml
+
+# The new spot's page.
+- assertVisible: 'Ichiran Shibuya'
+- assertVisible: '1 visit'
+- assertVisible: 'Tonkotsu ramen.*'
+
+# Back on the map, which opens on the only spot: its marker is in the middle.
+- back
+- assertNotVisible: 'No spots yet'
+- tapOn:
+    point: '50%,45%'
+- assertVisible: 'Open Ichiran Shibuya'

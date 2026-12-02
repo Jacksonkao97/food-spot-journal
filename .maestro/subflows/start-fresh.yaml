@@ -1,0 +1,14 @@
+# Starts the app with an empty journal and every permission granted, with the
+# two test photos in the phone's gallery.
+appId: io.github.jacksonkao97.foodspotjournal
+---
+- clearState
+- addMedia:
+    - '../media/ramen.jpg'
+    - '../media/gyoza.jpg'
+- launchApp:
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: 'Map of your food spots'
+    timeout: 20000

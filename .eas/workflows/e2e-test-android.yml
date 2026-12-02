@@ -1,0 +1,28 @@
+# End-to-end tests (ADR 0009, issue #19): builds an Android APK on EAS and runs
+# the Maestro flows in .maestro/ on an emulator. Runs on pull requests once the
+# GitHub repo is linked to the EAS project; run it by hand with
+#   npx eas-cli@latest workflow:run .eas/workflows/e2e-test-android.yml
+name: e2e-test-android
+
+on:
+  pull_request:
+    branches: ['main']
+
+jobs:
+  build_android_for_e2e:
+    type: build
+    params:
+      platform: android
+      profile: e2e-test
+
+  maestro_test:
+    needs: [build_android_for_e2e]
+    type: maestro
+    params:
+      build_id: ${{ needs.build_android_for_e2e.outputs.build_id }}
+      flow_path:
+        [
+          '.maestro/add-first-meal.yaml',
+          '.maestro/add-second-visit.yaml',
+          '.maestro/delete-meal.yaml',
+        ]

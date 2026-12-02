@@ -1,0 +1,8 @@
+# Maestro workspace config: the flows to run, in order. Files in subflows/ are
+# pieces the flows reuse, not flows of their own.
+flows:
+  - 'add-first-meal.yaml'
+  - 'add-second-visit.yaml'
+  - 'delete-meal.yaml'
+executionOrder:
+  continueOnFailure: true
