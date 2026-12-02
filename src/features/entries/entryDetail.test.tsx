@@ -1,14 +1,15 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { userEvent } from '@testing-library/react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { act, userEvent, waitFor } from '@testing-library/react-native';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
-import { Text } from 'react-native';
+import { Alert, Text, type AlertButton } from 'react-native';
 
 import { createQueryClient } from '@/data/queryClient';
 import { RepositoryProvider } from '@/data/RepositoryProvider';
 import { createTestRepositories, type TestRepositories } from '@/data/testing';
 import { formatVisitDateTime } from '@/lib/timeline';
+import { SnackbarHost, useSnackbarStore } from '@/ui';
 
 import type { NewEntry } from './entry.schema';
 import { EntryDetailScreen } from './EntryDetailScreen';
@@ -32,16 +33,36 @@ function SpotProbe() {
   return <Text>Spot {id}</Text>;
 }
 
+function EditProbe() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <Text>Editing {id}</Text>;
+}
+
 const routes = {
-  _layout: () => <Stack />,
-  index: () => null,
-  'entry/[id]': EntryDetailScreen,
+  _layout: () => (
+    <>
+      <Stack />
+      <SnackbarHost />
+    </>
+  ),
+  index: () => <Text>Home</Text>,
+  'entry/[id]/index': EntryDetailScreen,
+  'entry/[id]/edit': EditProbe,
   'spot/[id]': SpotProbe,
 };
 
 async function renderEntry(id: string) {
-  await renderRouter(routes, { initialUrl: `/entry/${id}`, wrapper: DataProviders });
+  // Start from the home screen, so deleting has somewhere to go back to.
+  await renderRouter(routes, { initialUrl: '/', wrapper: DataProviders });
+  await act(() => router.push(`/entry/${id}`));
   return userEvent.setup();
+}
+
+/** Answers the next confirmation dialog by pressing the button labelled `answer`. */
+function answerAlert(answer: string) {
+  jest.spyOn(Alert, 'alert').mockImplementationOnce((_title, _message, buttons?: AlertButton[]) => {
+    buttons?.find((button) => button.text === answer)?.onPress?.();
+  });
 }
 
 const visitedAt = new Date(2026, 10, 20, 19, 42);
@@ -62,6 +83,7 @@ function logMeal(overrides: Partial<Omit<NewEntry, 'spot'>> = {}) {
 
 beforeEach(() => {
   repos = createTestRepositories();
+  useSnackbarStore.setState({ current: null });
 });
 
 afterEach(() => repos.close());
@@ -122,4 +144,47 @@ it('says so when the meal cannot be read', async () => {
   await renderEntry(entry.id);
 
   expect(await screen.findByRole('heading', { name: "Couldn't load this meal" })).toBeOnTheScreen();
+});
+
+it('opens the edit screen from the header', async () => {
+  const entry = logMeal();
+  const user = await renderEntry(entry.id);
+
+  await user.press(await screen.findByRole('button', { name: 'Edit meal' }));
+
+  expect(screen).toHavePathname(`/entry/${entry.id}/edit`);
+});
+
+it('keeps the meal when the delete is cancelled', async () => {
+  const entry = logMeal();
+  const user = await renderEntry(entry.id);
+  answerAlert('Cancel');
+
+  await user.press(await screen.findByRole('button', { name: 'Delete meal' }));
+
+  expect(Alert.alert).toHaveBeenCalledWith(
+    'Delete this meal?',
+    'Xiao long bao at Din Tai Fung will be removed from your journal.',
+    expect.any(Array),
+    { cancelable: true },
+  );
+  expect(screen).toHavePathname(`/entry/${entry.id}`);
+  expect(repos.entries.getById(entry.id)).not.toBeNull();
+});
+
+it('deletes the meal, goes back and offers to undo', async () => {
+  const entry = logMeal();
+  const user = await renderEntry(entry.id);
+  answerAlert('Delete');
+
+  await user.press(await screen.findByRole('button', { name: 'Delete meal' }));
+
+  expect(screen).toHavePathname('/');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Meal deleted');
+  expect(repos.entries.getById(entry.id)).toBeNull();
+
+  await user.press(screen.getByRole('button', { name: 'Undo' }));
+
+  await waitFor(() => expect(repos.entries.getById(entry.id)).not.toBeNull());
+  expect(repos.spots.getById(entry.spotId)?.visitCount).toBe(1);
 });

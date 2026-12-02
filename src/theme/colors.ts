@@ -35,6 +35,12 @@ export type ColorPalette = {
   onCamera: string;
   /** Translucent fill behind controls over the camera preview (#RRGGBBAA). */
   cameraScrim: string;
+  /** Snackbars: a surface that stands out from the screen behind it. */
+  inverseSurface: string;
+  /** Text drawn on `inverseSurface`. */
+  onInverseSurface: string;
+  /** Action labels on `inverseSurface` (a snackbar's "Undo"). */
+  inversePrimary: string;
 };
 
 export type ColorToken = keyof ColorPalette;
@@ -57,6 +63,9 @@ export const lightColors: ColorPalette = {
   camera: '#000000',
   onCamera: '#FFFFFF',
   cameraScrim: '#00000073',
+  inverseSurface: '#362F2B',
+  onInverseSurface: '#F6EFEA',
+  inversePrimary: '#FFB68F',
 };
 
 export const darkColors: ColorPalette = {
@@ -76,4 +85,7 @@ export const darkColors: ColorPalette = {
   camera: '#000000',
   onCamera: '#FFFFFF',
   cameraScrim: '#00000073',
+  inverseSurface: '#F6EFEA',
+  onInverseSurface: '#211A16',
+  inversePrimary: '#A8380A',
 };

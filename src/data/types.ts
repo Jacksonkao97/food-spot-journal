@@ -9,3 +9,6 @@ export type RepositoryContext = {
   newId: () => string;
   now: () => Date;
 };
+
+/** What a soft delete returns: its timestamp, which marks every row it deleted, so it can be undone. */
+export type Deletion = { deletedAt: Date };

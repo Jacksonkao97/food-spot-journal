@@ -5,7 +5,13 @@ import { ADDRESS_MAX_LENGTH } from '@/lib/address';
 import type { Coordinates } from '@/lib/geo';
 import { coordinatesSchema, idSchema } from '@/lib/schemas';
 
-import { entrySchema, ratingSchema, type NewEntry } from './entry.schema';
+import {
+  entrySchema,
+  ratingSchema,
+  type Entry,
+  type EntryUpdate,
+  type NewEntry,
+} from './entry.schema';
 
 export const NOTES_MAX_LENGTH = 2000;
 
@@ -81,4 +87,29 @@ export function toNewEntry(
     visitedAt,
     ...coords,
   };
+}
+
+/** The form's starting values for editing a saved entry. */
+export function entryToForm(entry: Entry): EntryFormValues {
+  return {
+    location: { lat: entry.lat, lng: entry.lng },
+    spotId: entry.spotId,
+    spotName: '',
+    spotAddress: '',
+    dishName: entry.dishName,
+    rating: entry.rating,
+    notes: entry.notes ?? '',
+  };
+}
+
+/**
+ * Turns a valid edit form into the repository's patch. Picking "New spot"
+ * creates the spot where the meal's pin is, in the same write.
+ */
+export function toEntryUpdate(values: EntryFormOutput): EntryUpdate {
+  const { spot, dishName, rating, notes, lat, lng } = toNewEntry(values, {
+    // The edit form doesn't change when the visit was; the patch leaves it out.
+    visitedAt: new Date(0),
+  });
+  return { spot, dishName, rating, notes, lat, lng };
 }

@@ -14,7 +14,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 
-import type { RepositoryContext } from '@/data/types';
+import type { Deletion, RepositoryContext } from '@/data/types';
 import { entries, entryPhotos, spots, type SpotRow } from '@/db/schema';
 import { NotFoundError } from '@/lib/errors';
 import {
@@ -124,8 +124,11 @@ export function createSpotRepository({ db, newId, now }: RepositoryContext) {
       return toSpot(row);
     },
 
-    /** Soft-deletes the spot and everything under it, so the whole deletion can sync. */
-    softDelete(id: string): void {
+    /**
+     * Soft-deletes the spot and everything under it, so the whole deletion can
+     * sync. Returns the deletion's timestamp, which `restore` needs.
+     */
+    softDelete(id: string): Deletion {
       const timestamp = now();
       const deleted = {
         deletedAt: timestamp,
@@ -154,6 +157,44 @@ export function createSpotRepository({ db, newId, now }: RepositoryContext) {
           .set(deleted)
           .where(and(eq(entries.spotId, id), isNull(entries.deletedAt)))
           .run();
+      });
+
+      return { deletedAt: timestamp };
+    },
+
+    /**
+     * Undoes `softDelete`: brings back the spot and the entries and photos that
+     * deletion removed. Visits deleted on their own before stay deleted. Throws
+     * `NotFoundError` when that deletion isn't there to undo.
+     */
+    restore(id: string, { deletedAt }: Deletion): Spot {
+      const restored = { deletedAt: null, updatedAt: now(), syncStatus: 'pending' as const };
+
+      return db.transaction((tx) => {
+        const spot = tx
+          .update(spots)
+          .set(restored)
+          .where(and(eq(spots.id, id), eq(spots.deletedAt, deletedAt)))
+          .returning()
+          .get();
+        if (!spot) throw new NotFoundError('Spot', id);
+
+        const spotEntryIds = tx
+          .select({ id: entries.id })
+          .from(entries)
+          .where(eq(entries.spotId, id));
+        tx.update(entryPhotos)
+          .set(restored)
+          .where(
+            and(inArray(entryPhotos.entryId, spotEntryIds), eq(entryPhotos.deletedAt, deletedAt)),
+          )
+          .run();
+        tx.update(entries)
+          .set(restored)
+          .where(and(eq(entries.spotId, id), eq(entries.deletedAt, deletedAt)))
+          .run();
+
+        return toSpot(spot);
       });
     },
   };

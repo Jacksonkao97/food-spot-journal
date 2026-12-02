@@ -37,6 +37,8 @@ const pairs: [fg: ColorToken, bg: ColorToken, min: number][] = [
   ['star', 'background', 3],
   ['starEmpty', 'surface', 3],
   ['onCamera', 'camera', 4.5], // camera controls, permission and error text
+  ['onInverseSurface', 'inverseSurface', 4.5], // snackbar message
+  ['inversePrimary', 'inverseSurface', 4.5], // snackbar action
 ];
 
 describe.each(Object.values(themes))('$scheme theme', (theme) => {

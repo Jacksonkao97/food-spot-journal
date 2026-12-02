@@ -48,7 +48,7 @@ export type EntryWithDetails = Entry & {
 const newPhotoSchema = entryPhotoSchema.pick({ localPath: true, width: true, height: true });
 
 /** Save to an existing spot, or create the spot in the same transaction. */
-const entrySpotTargetSchema = z.discriminatedUnion('type', [
+export const entrySpotTargetSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('existing'), spotId: idSchema }),
   z.object({ type: z.literal('new'), spot: newSpotSchema }),
 ]);
@@ -66,10 +66,12 @@ export const newEntrySchema = z.object({
 
 export type NewEntry = z.input<typeof newEntrySchema>;
 
+export type EntrySpotTarget = z.input<typeof entrySpotTargetSchema>;
+
 export const entryUpdateSchema = z
   .object({
-    /** Moves the entry to another spot. */
-    spotId: idSchema,
+    /** Moves the entry to another logged spot, or to a new spot created in the same transaction. */
+    spot: entrySpotTargetSchema,
     dishName: entrySchema.shape.dishName,
     rating: ratingSchema,
     notes: optionalTextSchema(2000),

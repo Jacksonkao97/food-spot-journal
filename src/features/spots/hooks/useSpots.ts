@@ -50,11 +50,20 @@ export function useUpdateSpot() {
   });
 }
 
+/** Soft-deletes a spot and its visits. Like `useDeleteEntry`, the result's `undo` brings them back. */
 export function useDeleteSpot() {
   const { spots } = useRepositories();
   const invalidate = useInvalidateJournal();
   return useMutation({
-    mutationFn: async (id: string) => spots.softDelete(id),
+    mutationFn: async (id: string) => {
+      const deletion = spots.softDelete(id);
+      return {
+        undo: async () => {
+          spots.restore(id, deletion);
+          await invalidate();
+        },
+      };
+    },
     onSuccess: invalidate,
   });
 }

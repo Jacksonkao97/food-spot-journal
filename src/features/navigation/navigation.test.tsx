@@ -15,6 +15,7 @@ import { EntryDetailScreen } from '@/features/entries/EntryDetailScreen';
 import { JournalScreen } from '@/features/journal/JournalScreen';
 import { MapScreen } from '@/features/map/MapScreen';
 import { SettingsScreen } from '@/features/settings/SettingsScreen';
+import { EditSpotScreen } from '@/features/spots/EditSpotScreen';
 import { SpotDetailScreen } from '@/features/spots/SpotDetailScreen';
 
 import { RootStack } from './RootStack';
@@ -51,7 +52,8 @@ const routes = {
   'capture/_layout': CaptureLayout,
   'capture/index': CaptureScreen,
   'capture/review': CaptureReviewScreen,
-  'spot/[id]': SpotDetailScreen,
+  'spot/[id]/index': SpotDetailScreen,
+  'spot/[id]/edit': EditSpotScreen,
   'entry/[id]/index': EntryDetailScreen,
   'entry/[id]/edit': EditEntryScreen,
   settings: SettingsScreen,
@@ -104,17 +106,11 @@ describe('navigation shell', () => {
     expect(screen.getByText('Nothing to configure yet.')).toBeOnTheScreen();
   });
 
-  it('renders the /entry/entry-1/edit placeholder with its id', async () => {
-    await renderApp('/entry/entry-1/edit');
-
-    expect(screen).toHavePathname('/entry/entry-1/edit');
-    expect(screen.getByRole('heading', { name: 'Editing coming soon' })).toBeOnTheScreen();
-    expect(screen.getByText(/entry entry-1/)).toBeOnTheScreen();
-  });
-
   it.each([
     ['/spot/spot-1', 'Spot not found'],
+    ['/spot/spot-1/edit', 'Spot not found'],
     ['/entry/entry-1', 'Meal not found'],
+    ['/entry/entry-1/edit', 'Meal not found'],
   ])('says so when %s does not exist', async (url, heading) => {
     await renderApp(url);
 

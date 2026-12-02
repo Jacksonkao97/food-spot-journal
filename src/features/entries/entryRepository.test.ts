@@ -238,7 +238,7 @@ describe('entryRepository.update', () => {
     const to = repos.spots.create({ name: 'To', ...location });
     const entry = repos.entries.create(newEntry(from.id));
 
-    const moved = repos.entries.update(entry.id, { spotId: to.id });
+    const moved = repos.entries.update(entry.id, { spot: { type: 'existing', spotId: to.id } });
 
     expect(moved.spot.name).toBe('To');
     expect(repos.spots.getById(from.id)?.visitCount).toBe(0);
@@ -251,7 +251,36 @@ describe('entryRepository.update', () => {
     repos.spots.softDelete(gone.id);
     const entry = repos.entries.create(newEntry(from.id));
 
-    expect(() => repos.entries.update(entry.id, { spotId: gone.id })).toThrow(NotFoundError);
+    expect(() =>
+      repos.entries.update(entry.id, { spot: { type: 'existing', spotId: gone.id } }),
+    ).toThrow(NotFoundError);
+  });
+
+  it('moves an entry to a new spot created in the same transaction', () => {
+    const from = repos.spots.create({ name: 'From', ...location });
+    const entry = repos.entries.create(newEntry(from.id));
+
+    const moved = repos.entries.update(entry.id, {
+      spot: { type: 'new', spot: { name: '  Next Door ', address: '', ...location } },
+      dishName: 'Shoyu ramen',
+    });
+
+    expect(moved).toMatchObject({ dishName: 'Shoyu ramen', spot: { name: 'Next Door' } });
+    expect(repos.spots.getById(moved.spotId)).toMatchObject({ address: null, visitCount: 1 });
+    expect(repos.spots.getById(from.id)?.visitCount).toBe(0);
+  });
+
+  it('creates no spot when the entry to move is gone', () => {
+    const from = repos.spots.create({ name: 'From', ...location });
+    const entry = repos.entries.create(newEntry(from.id));
+    repos.entries.softDelete(entry.id);
+
+    expect(() =>
+      repos.entries.update(entry.id, {
+        spot: { type: 'new', spot: { name: 'Orphan', ...location } },
+      }),
+    ).toThrow(NotFoundError);
+    expect(repos.spots.list().map((spot) => spot.name)).toEqual(['From']);
   });
 
   it('throws NotFoundError for a deleted entry', () => {
@@ -269,9 +298,10 @@ describe('entryRepository.softDelete', () => {
     const entry = repos.entries.create(newEntry(spot.id));
     repos.tick();
 
-    repos.entries.softDelete(entry.id);
+    const deletion = repos.entries.softDelete(entry.id);
 
     const expected = { deletedAt: new Date('2026-11-14T12:00:01Z'), syncStatus: 'pending' };
+    expect(deletion).toEqual({ deletedAt: expected.deletedAt });
     expect(repos.db.select().from(entries).get()).toMatchObject(expected);
     expect(repos.db.select().from(entryPhotos).get()).toMatchObject(expected);
   });
@@ -282,5 +312,49 @@ describe('entryRepository.softDelete', () => {
     repos.entries.softDelete(entry.id);
 
     expect(() => repos.entries.softDelete(entry.id)).toThrow(NotFoundError);
+  });
+});
+
+describe('entryRepository.restore', () => {
+  it('brings back the entry and its photo, marked for sync', () => {
+    const spot = repos.spots.create({ name: 'A', ...location });
+    const entry = repos.entries.create(newEntry(spot.id));
+    const deletion = repos.entries.softDelete(entry.id);
+    repos.tick();
+
+    const restored = repos.entries.restore(entry.id, deletion);
+
+    expect(restored).toMatchObject({ id: entry.id, photo: { localPath: 'photos/a.jpg' } });
+    expect(restored.updatedAt).toEqual(new Date('2026-11-14T12:00:01Z'));
+    expect(repos.db.select().from(entries).get()).toMatchObject({
+      deletedAt: null,
+      syncStatus: 'pending',
+    });
+    expect(repos.db.select().from(entryPhotos).get()?.deletedAt).toBeNull();
+    expect(repos.spots.getById(spot.id)?.visitCount).toBe(1);
+  });
+
+  it('only undoes that deletion', () => {
+    const spot = repos.spots.create({ name: 'A', ...location });
+    const entry = repos.entries.create(newEntry(spot.id));
+    const deletion = repos.entries.softDelete(entry.id);
+    repos.tick();
+    repos.entries.restore(entry.id, deletion);
+    repos.entries.softDelete(entry.id);
+
+    // The old deletion was already undone; the newer one stands.
+    expect(() => repos.entries.restore(entry.id, deletion)).toThrow(NotFoundError);
+    expect(repos.entries.getById(entry.id)).toBeNull();
+  });
+
+  it('refuses while the entry’s spot is deleted', () => {
+    const spot = repos.spots.create({ name: 'A', ...location });
+    const entry = repos.entries.create(newEntry(spot.id));
+    const deletion = repos.entries.softDelete(entry.id);
+    repos.tick();
+    repos.spots.softDelete(spot.id);
+
+    expect(() => repos.entries.restore(entry.id, deletion)).toThrow(NotFoundError);
+    expect(repos.db.select().from(entries).get()?.deletedAt).toEqual(deletion.deletedAt);
   });
 });
