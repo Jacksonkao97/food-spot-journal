@@ -1,0 +1,21 @@
+# Logs ramen.jpg (which has GPS in its EXIF) as the first visit to a new spot,
+# ending on that spot's page.
+appId: io.github.jacksonkao97.foodspotjournal
+---
+- tapOn: 'Capture a meal'
+- runFlow:
+    file: pick-photo.yaml
+    env:
+      PHOTO: ramen.jpg
+- assertVisible: 'Location from photo.*'
+- tapOn: 'Continue'
+- tapOn: 'Spot name'
+- inputText: 'Ichiran Shibuya'
+- tapOn: 'Dish'
+- inputText: 'Tonkotsu ramen'
+- hideKeyboard
+- tapOn: '4 stars'
+- tapOn: 'Save'
+- extendedWaitUntil:
+    visible: 'Add another visit'
+    timeout: 10000

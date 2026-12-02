@@ -1,0 +1,22 @@
+# Issue #19, flow 3: delete a meal → it disappears from the Journal (and can come back).
+appId: io.github.jacksonkao97.foodspotjournal
+name: Delete a meal from the Journal
+tags: [core]
+---
+- runFlow: subflows/start-fresh.yaml
+- runFlow: subflows/log-ramen.yaml
+- back
+
+- tapOn: 'Journal'
+- tapOn: 'Tonkotsu ramen at Ichiran Shibuya.*'
+- tapOn: 'Delete meal'
+- assertVisible: 'Delete this meal?'
+# The dialog's button (Android draws it in capitals, but its text is "Delete").
+- tapOn: 'Delete'
+
+- assertVisible: 'Meal deleted'
+- assertVisible: 'No meals yet'
+
+# Undo brings it back.
+- tapOn: 'Undo'
+- assertVisible: 'Tonkotsu ramen at Ichiran Shibuya.*'
