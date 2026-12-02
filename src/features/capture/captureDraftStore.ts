@@ -40,6 +40,11 @@ export type CaptureDraft = {
   deviceLocation: DeviceLocationState | null;
   /** A pin the user placed on the map. Once set, it wins over EXIF and device locations. */
   manualLocation: Coordinates | null;
+  /**
+   * True for a gallery photo picked while Android refused access to photo
+   * locations, so its GPS (if any) was hidden. The review screen offers Settings.
+   */
+  photoLocationBlocked: boolean;
 };
 
 type CaptureDraftState = {
@@ -56,6 +61,7 @@ type CaptureDraftState = {
     photo: CapturedPhoto,
     takenAt: Date,
     exifLocation: Coordinates | null,
+    photoLocationBlocked?: boolean,
   ) => number;
   /** Records the device location lookup's result, if `draftId` is still the current camera draft. */
   setDeviceLocation: (draftId: number, coords: Coordinates | null) => void;
@@ -84,11 +90,12 @@ export const useCaptureDraftStore = create<CaptureDraftState>()((set) => ({
         exifLocation: null,
         deviceLocation: { status: 'locating' },
         manualLocation: null,
+        photoLocationBlocked: false,
       },
     });
     return id;
   },
-  startGalleryDraft: (photo, takenAt, exifLocation) => {
+  startGalleryDraft: (photo, takenAt, exifLocation, photoLocationBlocked = false) => {
     const id = nextDraftId++;
     set({
       draft: {
@@ -99,6 +106,7 @@ export const useCaptureDraftStore = create<CaptureDraftState>()((set) => ({
         exifLocation,
         deviceLocation: null,
         manualLocation: null,
+        photoLocationBlocked,
       },
     });
     return id;

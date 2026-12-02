@@ -30,3 +30,6 @@ export function RootLayout() {
     </ThemeProvider>
   );
 }
+
+/** Expo Router shows this instead of the app when any screen throws while rendering. */
+export { RootErrorBoundary as ErrorBoundary } from './RootErrorBoundary';

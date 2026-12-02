@@ -20,7 +20,12 @@ export function useGalleryImport(onImported: () => void) {
     try {
       const picked = await pickGalleryPhoto();
       if (picked) {
-        startGalleryDraft(picked.photo, picked.takenAt ?? new Date(), picked.location);
+        startGalleryDraft(
+          picked.photo,
+          picked.takenAt ?? new Date(),
+          picked.location,
+          !picked.locationAccess,
+        );
         onImported();
       }
     } catch {

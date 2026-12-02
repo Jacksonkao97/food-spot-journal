@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { getDeviceLocation } from '@/features/capture/deviceLocation';
 import type { Coordinates } from '@/lib/geo';
 import { fromLatLng, regionAround, toLatLng, WORLD_REGION } from '@/lib/mapRegion';
-import { useTheme, useThemedStyles, type Theme } from '@/theme';
+import { mapAppearance, useTheme, useThemedStyles, type Theme } from '@/theme';
 import { Button, Text } from '@/ui';
 
 /** How long to wait for the phone's location before leaving the map on the world view. */
@@ -66,7 +66,7 @@ export function LocationPickerMap({
         initialRegion={start ? regionAround(start) : WORLD_REGION}
         onPress={(e) => placePin(fromLatLng(e.nativeEvent.coordinate))}
         toolbarEnabled={false}
-        userInterfaceStyle={theme.scheme === 'dark' ? 'dark' : 'light'}
+        {...mapAppearance(theme)}
         aria-label={`Map. Tap to place the ${pinTitle.toLowerCase()} pin.`}
       >
         {pin ? (

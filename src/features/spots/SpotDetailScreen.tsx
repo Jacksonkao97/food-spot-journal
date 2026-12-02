@@ -5,11 +5,13 @@ import { FlatList, View } from 'react-native';
 import { EntryCard } from '@/features/entries/components/EntryCard';
 import type { EntryWithDetails } from '@/features/entries/entry.schema';
 import { useSpotEntries } from '@/features/entries/hooks/useEntries';
-import { useThemedStyles, type Theme } from '@/theme';
+import { useTheme, useThemedStyles, type Theme } from '@/theme';
 import {
+  Card,
   confirmDestructive,
   EmptyState,
   HeaderActions,
+  Icon,
   IconButton,
   Screen,
   showSnackbar,
@@ -84,9 +86,7 @@ export function SpotDetailScreen() {
           />
         }
         ListHeaderComponentStyle={styles.header}
-        ListEmptyComponent={
-          <Text color="textMuted">No visits here yet. Add one with the button above.</Text>
-        }
+        ListEmptyComponent={<NoVisits />}
         ItemSeparatorComponent={Separator}
         contentContainerStyle={styles.content}
       />
@@ -143,6 +143,21 @@ function SpotActions({ spot }: { spot: SpotSummary }) {
   );
 }
 
+/** A spot whose visits were all deleted (or moved to another spot). */
+function NoVisits() {
+  const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <Card style={styles.empty}>
+      <Icon name="no-meals" size={32} color={theme.colors.textMuted} />
+      <Text variant="label">No visits here yet</Text>
+      <Text color="textMuted" align="center">
+        Add one with the button above, or delete this spot from the menu at the top.
+      </Text>
+    </Card>
+  );
+}
+
 function Separator() {
   const styles = useThemedStyles(makeStyles);
   return <View style={styles.separator} />;
@@ -153,4 +168,5 @@ const makeStyles = (t: Theme) =>
     content: { padding: t.spacing.lg, paddingBottom: t.spacing.xl },
     header: { marginBottom: t.spacing.md },
     separator: { height: t.spacing.sm },
+    empty: { alignItems: 'center', gap: t.spacing.sm, padding: t.spacing.xl },
   }) as const;

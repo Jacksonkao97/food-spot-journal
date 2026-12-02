@@ -3,7 +3,7 @@ import MapView, { Marker } from 'react-native-maps';
 
 import type { Coordinates } from '@/lib/geo';
 import { regionAround, toLatLng } from '@/lib/mapRegion';
-import { useTheme, useThemedStyles, type Theme } from '@/theme';
+import { mapAppearance, useTheme, useThemedStyles, type Theme } from '@/theme';
 
 export type StaticMapProps = {
   /** Where the pin goes; the map centres on it at street level. */
@@ -31,7 +31,7 @@ export function StaticMap({ coordinates, height }: StaticMapProps) {
         rotateEnabled={false}
         pitchEnabled={false}
         toolbarEnabled={false}
-        userInterfaceStyle={theme.scheme === 'dark' ? 'dark' : 'light'}
+        {...mapAppearance(theme)}
       >
         <Marker coordinate={toLatLng(coordinates)} />
       </MapView>

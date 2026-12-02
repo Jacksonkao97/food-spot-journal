@@ -3,7 +3,7 @@ import { act, fireEvent, userEvent, waitFor, within } from '@testing-library/rea
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
-import { Text } from 'react-native';
+import { Linking, Text } from 'react-native';
 import * as maps from 'react-native-maps';
 
 import { createQueryClient } from '@/data/queryClient';
@@ -99,6 +99,40 @@ describe('review', () => {
 
     expect(getPathname()).toBe('/capture/details');
     expect(screen.getByLabelText('Dish')).toBeOnTheScreen();
+  });
+
+  it('goes straight to the pin when the photo has no location', async () => {
+    startGalleryDraft(null);
+    const { user, getPathname } = await renderDetails('/capture/review');
+
+    await user.press(screen.getByRole('button', { name: 'Place pin' }));
+
+    expect(getPathname()).toBe('/capture/location');
+    await fireEvent.press(screen.getByTestId('map-view'), {
+      nativeEvent: { coordinate: { latitude: shibuya.lat, longitude: shibuya.lng } },
+    });
+    await user.press(screen.getByRole('button', { name: 'Use this location' }));
+
+    expect(getPathname()).toBe('/capture/details');
+    expect(screen.getByText('Pin you placed')).toBeOnTheScreen();
+  });
+
+  it('offers Settings when Android hid the photo location', async () => {
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+    useCaptureDraftStore.getState().startGalleryDraft(photo, takenAt, null, true);
+    const { user } = await renderDetails('/capture/review');
+
+    expect(screen.getByText(/Photo locations are turned off for this app/)).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Open settings' }));
+
+    expect(openSettings).toHaveBeenCalled();
+  });
+
+  it('does not offer Settings for a photo that simply has no location', async () => {
+    startGalleryDraft(null);
+    await renderDetails('/capture/review');
+
+    expect(screen.queryByRole('button', { name: 'Open settings' })).not.toBeOnTheScreen();
   });
 });
 

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/theme';
-import { Screen, Text } from '@/ui';
+import { EmptyState, Screen, Text } from '@/ui';
 
 import { db } from './client';
 import migrations from './migrations/migrations';
@@ -19,14 +19,16 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
   if (error) {
     return (
       <Screen edges={['top', 'bottom', 'left', 'right']}>
-        <Text variant="title">Couldn&apos;t open your journal</Text>
-        <Text color="textMuted">
-          The database update failed. Restart the app; if it keeps happening, reinstalling will fix
-          it but clears saved entries.
-        </Text>
-        <Text variant="caption" color="textMuted" selectable>
-          {error.message}
-        </Text>
+        <EmptyState
+          icon="error-outline"
+          title="Couldn't open your journal"
+          message="The database update failed. Close and reopen the app; if it keeps happening, reinstalling fixes it but clears saved meals."
+          action={
+            <Text variant="caption" color="textMuted" align="center" selectable>
+              {error.message}
+            </Text>
+          }
+        />
       </Screen>
     );
   }

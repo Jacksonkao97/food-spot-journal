@@ -23,7 +23,10 @@ describe('src/app route files', () => {
     (_name, file) => {
       const source = readFileSync(file, 'utf8').trim();
 
-      expect(source).toMatch(/^export \{ \w+ as default \} from '@\/features\/[\w/]+';$/);
+      // A route may also re-export Expo Router's named `ErrorBoundary`.
+      expect(source).toMatch(
+        /^export \{ \w+ as default(, ErrorBoundary)? \} from '@\/features\/[\w/]+';$/,
+      );
     },
   );
 });

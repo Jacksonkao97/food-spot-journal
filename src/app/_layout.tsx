@@ -1,1 +1,1 @@
-export { RootLayout as default } from '@/features/navigation/RootLayout';
+export { RootLayout as default, ErrorBoundary } from '@/features/navigation/RootLayout';
