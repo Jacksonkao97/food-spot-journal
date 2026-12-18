@@ -18,7 +18,7 @@ export type EntryCardProps = {
   variant?: 'timeline' | 'spot';
 };
 
-const PHOTO_SIZE = 72;
+const PHOTO_SIZE = 76;
 
 /** One meal in a list: photo, dish, rating and time, with the spot or the date. */
 export function EntryCard({ entry, onPress, variant = 'timeline' }: EntryCardProps) {
@@ -43,17 +43,24 @@ export function EntryCard({ entry, onPress, variant = 'timeline' }: EntryCardPro
           <Text variant="heading" numberOfLines={1}>
             {entry.dishName}
           </Text>
-          <Text color="textMuted" numberOfLines={1}>
-            {context}
-          </Text>
+          <View style={styles.contextRow}>
+            <Icon
+              name={variant === 'spot' ? 'event' : 'storefront'}
+              size={14}
+              color={theme.colors.textMuted}
+            />
+            <Text variant="caption" color="textMuted" numberOfLines={1} style={styles.context}>
+              {context}
+            </Text>
+          </View>
           <View style={styles.meta}>
             <RatingStars value={entry.rating} size={16} />
-            <Text variant="caption" color="textMuted">
+            <Text variant="labelSmall" color="textMuted" tabular>
               {time}
             </Text>
           </View>
         </View>
-        <Icon name="chevron-right" size={24} color={theme.colors.textMuted} />
+        <Icon name="chevron-right" size={22} color={theme.colors.textMuted} />
       </View>
     </Card>
   );
@@ -63,6 +70,8 @@ const makeStyles = (t: Theme) =>
   ({
     card: { padding: t.spacing.md },
     row: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
-    details: { flex: 1, gap: t.spacing.xs / 2 },
+    details: { flex: 1, gap: t.spacing.xs },
+    contextRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs },
+    context: { flexShrink: 1 },
     meta: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
   }) as const;

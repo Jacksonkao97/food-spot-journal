@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import MapView from 'react-native-maps';
 
 import { useSpots } from '@/features/spots/hooks/useSpots';
 import { formatVisitCount } from '@/features/spots/spotFormat';
@@ -14,9 +14,11 @@ import {
   type Region,
 } from '@/lib/mapRegion';
 import { mapAppearance, useTheme, useThemedStyles, type Theme } from '@/theme';
-import { Button, Card, EmptyState, IconButton, Screen, Text } from '@/ui';
+import { ADD_VISIT_CLEARANCE } from '@/features/navigation/TabBar';
+import { Button, Card, EmptyState, Icon, IconButton, Screen, Text } from '@/ui';
 
 import { ClusterMarker } from './components/ClusterMarker';
+import { SpotMarker } from './components/SpotMarker';
 import { SpotPreviewCard } from './components/SpotPreviewCard';
 import { useSpotMarkers } from './hooks/useSpotMarkers';
 import { hasLocationPermission, locateMe } from './locateMe';
@@ -134,13 +136,12 @@ function SpotMap({ spots }: { spots: SpotSummary[] }) {
               }
             />
           ) : (
-            <Marker
+            <SpotMarker
               key={marker.key}
               identifier={marker.spot.id}
               coordinate={marker.coordinate}
-              pinColor={marker.spot.id === selectedId ? theme.colors.text : theme.colors.primary}
+              selected={marker.spot.id === selectedId}
               onPress={() => setSelectedId(marker.spot.id)}
-              stopPropagation
               aria-label={`${marker.spot.name}, ${formatVisitCount(marker.spot.visitCount)}`}
             />
           ),
@@ -154,24 +155,26 @@ function SpotMap({ spots }: { spots: SpotSummary[] }) {
               No spots yet
             </Text>
             <Text color="textMuted">
-              Tap the camera button to log your first meal. It will show up here.
+              Tap Add Visit to log your first meal. Every spot you try shows up here as a pin.
             </Text>
           </Card>
         ) : null}
         {notice ? (
-          <Card style={styles.notice}>
-            <Text role="alert" style={styles.noticeText}>
+          <View style={styles.notice}>
+            <Icon name="location-off" size={18} color={theme.colors.warning} />
+            <Text role="alert" variant="caption" style={styles.noticeText}>
               {notice.message}
             </Text>
             {notice.openSettings ? (
               <Button
                 label="Settings"
                 variant="ghost"
+                size="compact"
                 onPress={() => void Linking.openSettings()}
               />
             ) : null}
             <IconButton icon="close" aria-label="Dismiss" onPress={() => setNotice(null)} />
-          </Card>
+          </View>
         ) : null}
       </View>
 
@@ -182,6 +185,7 @@ function SpotMap({ spots }: { spots: SpotSummary[] }) {
           aria-busy={locating}
           disabled={locating}
           onPress={() => void centreOnMe()}
+          variant="outlined"
           style={styles.centreButton}
         />
         {selected ? (
@@ -207,11 +211,17 @@ const makeStyles = (t: Theme) =>
       padding: t.spacing.lg,
       gap: t.spacing.sm,
     },
+    // Breeze notice pill over the map.
     notice: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingVertical: t.spacing.xs,
+      gap: t.spacing.sm,
+      paddingLeft: t.spacing.lg,
       paddingRight: t.spacing.xs,
+      borderRadius: t.radius.xl,
+      backgroundColor: t.colors.surfaceMuted,
+      borderWidth: 1,
+      borderColor: t.colors.border,
     },
     noticeText: { flex: 1 },
     bottom: {
@@ -220,15 +230,14 @@ const makeStyles = (t: Theme) =>
       right: 0,
       bottom: 0,
       paddingHorizontal: t.spacing.lg,
-      // Clear the capture button, which rises above the tab bar into this screen.
-      paddingBottom: t.spacing.xxl,
+      // Clear the floating "Add Visit" button above the tab bar.
+      paddingBottom: ADD_VISIT_CLEARANCE + t.spacing.sm,
       gap: t.spacing.md,
     },
     centreButton: {
       alignSelf: 'flex-end',
-      backgroundColor: t.colors.surface,
-      borderWidth: 1,
-      borderColor: t.colors.border,
+      width: 44,
+      height: 44,
       elevation: 3,
       shadowColor: t.colors.shadow,
       shadowOpacity: 0.15,

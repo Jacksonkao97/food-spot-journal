@@ -17,6 +17,7 @@ import {
 } from '@/features/entries/entryForm.schema';
 import { useNearbySpots } from '@/features/spots/hooks/useSpots';
 import { useSuggestedAddress } from '@/features/spots/hooks/useSuggestedAddress';
+import { AttachmentsField, PriceTierField } from '@/features/spots/components/PlannedFields';
 import { spotChoices } from '@/features/spots/spotChoices';
 import type { Coordinates } from '@/lib/geo';
 import { useThemedStyles, type Theme } from '@/theme';
@@ -157,20 +158,30 @@ function DetailsForm({ draft }: { draft: CaptureDraft }) {
             contentFit="cover"
             accessibilityLabel="Your meal photo"
           />
-          <Text color="textMuted" style={styles.fill}>
-            {formatTakenAt(draft.capturedAt)}
-          </Text>
+          <View style={styles.fill}>
+            <Text variant="label">Meal Photo</Text>
+            <Text variant="caption" color="textMuted">
+              {formatTakenAt(draft.capturedAt)}
+            </Text>
+          </View>
         </View>
-        <LocationSection
-          location={draftLocation}
-          error={formState.errors.location?.message}
-          onEdit={() => router.push('/capture/location')}
-        />
+        <View style={styles.section}>
+          <Text variant="headline" role="heading">
+            Choose Spot on Map
+          </Text>
+          <LocationSection
+            location={draftLocation}
+            error={formState.errors.location?.message}
+            onEdit={() => router.push('/capture/location')}
+          />
+        </View>
         <EntryFormFields
           control={control}
           spots={spots}
           onSpotPicked={() => (spotPicked.current = true)}
         />
+        <PriceTierField />
+        <AttachmentsField />
       </ScrollView>
       <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.footer}>
         {save.isError ? (
@@ -178,13 +189,20 @@ function DetailsForm({ draft }: { draft: CaptureDraft }) {
             {"Couldn't save this meal. Please try again."}
           </Text>
         ) : null}
-        <Button
-          label="Save"
-          icon="check"
-          fullWidth
-          loading={save.isPending || save.isSuccess}
-          onPress={() => void onSave()}
-        />
+        <View style={styles.actions}>
+          <Button
+            label="Discard"
+            variant="secondary"
+            onPress={() => router.dismissTo('/journal')}
+            style={styles.action}
+          />
+          <Button
+            label="Save Visit"
+            loading={save.isPending || save.isSuccess}
+            onPress={() => void onSave()}
+            style={styles.action}
+          />
+        </View>
       </SafeAreaView>
     </KeyboardAvoidingView>
   );
@@ -194,7 +212,10 @@ const makeStyles = (t: Theme) =>
   ({
     fill: { flex: 1 },
     content: { padding: t.spacing.lg, gap: t.spacing.xl },
+    section: { gap: t.spacing.md },
     photoRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
+    actions: { flexDirection: 'row', gap: t.spacing.md },
+    action: { flex: 1 },
     thumbnail: {
       width: 72,
       height: 72,

@@ -60,7 +60,7 @@ function logRamen() {
   });
 }
 
-const saveChanges = () => screen.getByRole('button', { name: 'Save changes' });
+const saveChanges = () => screen.getByRole('button', { name: 'Save Meal' });
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -75,14 +75,14 @@ it('starts from the saved meal and saves the changes', async () => {
   const { user, getPathname } = await renderEdit(entry.id);
 
   expect(screen.getByLabelText('Dish')).toHaveDisplayValue('Tonkotsu ramen');
-  expect(screen.getByLabelText('Notes')).toHaveDisplayValue('Extra firm noodles');
+  expect(screen.getByLabelText('Tasting Notes')).toHaveDisplayValue('Extra firm noodles');
   expect(await screen.findByRole('radio', { name: /^Ichiran Shibuya/ })).toBeChecked();
   expect(screen.getByText('Where you ate')).toBeOnTheScreen();
 
   await user.clear(screen.getByLabelText('Dish'));
   await user.type(screen.getByLabelText('Dish'), 'Spicy tonkotsu');
   await user.press(screen.getByRole('radio', { name: '5 stars' }));
-  await user.clear(screen.getByLabelText('Notes'));
+  await user.clear(screen.getByLabelText('Tasting Notes'));
   await user.press(saveChanges());
 
   await waitFor(() => expect(getPathname()).toBe('/'));
@@ -124,7 +124,7 @@ it('moves the meal to a new spot with a suggested address', async () => {
   const { user } = await renderEdit(entry.id);
 
   await user.press(await screen.findByRole('radio', { name: /^New spot/ }));
-  await user.type(screen.getByLabelText('Spot name'), 'Ichiran Annex');
+  await user.type(screen.getByLabelText('Spot Name'), 'Ichiran Annex');
   expect(await screen.findByDisplayValue('1-22-7 Jinnan, Shibuya')).toBeOnTheScreen();
   await user.press(saveChanges());
 

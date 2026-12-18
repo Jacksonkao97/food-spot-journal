@@ -76,7 +76,7 @@ async function renderDetails(initialUrl = '/capture/details') {
 const startGalleryDraft = (exifLocation: Coordinates | null) =>
   useCaptureDraftStore.getState().startGalleryDraft(photo, takenAt, exifLocation);
 
-const save = () => screen.getByRole('button', { name: 'Save' });
+const save = () => screen.getByRole('button', { name: 'Save Visit' });
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -168,7 +168,7 @@ describe('nearby spot suggestions', () => {
     startGalleryDraft(shibuya);
     await renderDetails();
 
-    expect(screen.getByRole('heading', { name: 'New spot' })).toBeOnTheScreen();
+    expect(screen.getByRole('heading', { name: 'Where' })).toBeOnTheScreen();
     expect(screen.queryByLabelText('Spot')).not.toBeOnTheScreen();
     expect(await screen.findByDisplayValue('1-22-7 Jinnan, Shibuya')).toBeOnTheScreen();
     expect(mockedLookupAddress).toHaveBeenCalledWith(shibuya);
@@ -181,8 +181,7 @@ describe('nearby spot suggestions', () => {
     startGalleryDraft(shibuya);
     await renderDetails();
 
-    expect(await screen.findByRole('heading', { name: 'Where did you eat?' })).toBeOnTheScreen();
-    const options = within(screen.getByLabelText('Spot')).getAllByRole('radio');
+    const options = within(await screen.findByLabelText('Spot')).getAllByRole('radio');
     const names = [
       'Ichiran Shibuya, 0 m away · 0 visits',
       'Next Door Gyoza, 20 m away · 0 visits',
@@ -191,7 +190,7 @@ describe('nearby spot suggestions', () => {
     expect(options).toHaveLength(names.length);
     names.forEach((name, i) => expect(options[i]).toHaveAccessibleName(name));
     expect(screen.getByRole('radio', { name: /Ichiran Shibuya/ })).toBeChecked();
-    expect(screen.queryByLabelText('Spot name')).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText('Spot Name')).not.toBeOnTheScreen();
   });
 
   it('shows the new spot fields when the user picks New spot', async () => {
@@ -202,7 +201,7 @@ describe('nearby spot suggestions', () => {
     await user.press(await screen.findByRole('radio', { name: /^New spot/ }));
 
     expect(screen.getByRole('radio', { name: /^New spot/ })).toBeChecked();
-    expect(screen.getByLabelText('Spot name')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Spot Name')).toBeOnTheScreen();
   });
 
   it("doesn't replace an address the user typed", async () => {
@@ -222,7 +221,7 @@ describe('saving', () => {
   async function fillMeal(user: ReturnType<typeof userEvent.setup>) {
     await user.type(screen.getByLabelText('Dish'), 'Tonkotsu ramen');
     await user.press(screen.getByRole('radio', { name: '4 stars' }));
-    await user.type(screen.getByLabelText('Notes'), 'Extra firm noodles');
+    await user.type(screen.getByLabelText('Tasting Notes'), 'Extra firm noodles');
   }
 
   it('creates the spot, entry and photo, then opens the spot', async () => {
@@ -230,7 +229,7 @@ describe('saving', () => {
     const { user, getPathname } = await renderDetails();
     await screen.findByDisplayValue('1-22-7 Jinnan, Shibuya');
 
-    await user.type(screen.getByLabelText('Spot name'), 'Ichiran Shibuya');
+    await user.type(screen.getByLabelText('Spot Name'), 'Ichiran Shibuya');
     await fillMeal(user);
     await user.press(save());
 
@@ -277,7 +276,7 @@ describe('saving', () => {
     startGalleryDraft(shibuya);
     const { user, getPathname } = await renderDetails();
 
-    await user.type(screen.getByLabelText('Spot name'), 'Ichiran Shibuya');
+    await user.type(screen.getByLabelText('Spot Name'), 'Ichiran Shibuya');
     await fillMeal(user);
     await user.press(save());
 
@@ -362,7 +361,7 @@ describe('adding another visit to a spot', () => {
     await user.press(screen.getByRole('radio', { name: /^New spot/ }));
 
     expect(screen.getByRole('radio', { name: /^New spot/ })).toBeChecked();
-    expect(screen.getByLabelText('Spot name')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Spot Name')).toBeOnTheScreen();
   });
 });
 

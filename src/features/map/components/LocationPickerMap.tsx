@@ -7,7 +7,7 @@ import { getDeviceLocation } from '@/features/capture/deviceLocation';
 import type { Coordinates } from '@/lib/geo';
 import { fromLatLng, regionAround, toLatLng, WORLD_REGION } from '@/lib/mapRegion';
 import { mapAppearance, useTheme, useThemedStyles, type Theme } from '@/theme';
-import { Button, Text } from '@/ui';
+import { Button, Icon, Text } from '@/ui';
 
 /** How long to wait for the phone's location before leaving the map on the world view. */
 const CENTRE_ON_ME_TIMEOUT_MS = 5000;
@@ -79,10 +79,21 @@ export function LocationPickerMap({
           />
         ) : null}
       </MapView>
-      <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.panel}>
-        <Text color="textMuted" role="status">
+      <View style={styles.hint} pointerEvents="none">
+        <Icon name="pan-tool" size={16} color={theme.colors.textMuted} />
+        <Text variant="labelMedium" role="status">
           {pin ? 'Drag the pin or tap the map to move it.' : 'Tap the map to place the pin.'}
         </Text>
+      </View>
+      <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.panel}>
+        <View style={styles.selected}>
+          <Text variant="labelSmall" color="textMuted">
+            Selected Location
+          </Text>
+          <Text variant="heading" tabular>
+            {pin ? `${pin.lat.toFixed(4)}, ${pin.lng.toFixed(4)}` : 'No pin yet'}
+          </Text>
+        </View>
         <Button
           label={confirmLabel}
           icon="check"
@@ -99,11 +110,31 @@ const makeStyles = (t: Theme) =>
   ({
     root: { flex: 1, backgroundColor: t.colors.background },
     map: { flex: 1 },
-    panel: {
-      padding: t.spacing.lg,
-      gap: t.spacing.md,
-      backgroundColor: t.colors.background,
-      borderTopWidth: 1,
-      borderTopColor: t.colors.border,
+    // Breeze floating hint pill over the map.
+    hint: {
+      position: 'absolute',
+      top: t.spacing.lg,
+      alignSelf: 'center',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: t.spacing.sm,
+      paddingHorizontal: t.spacing.lg,
+      paddingVertical: t.spacing.sm,
+      borderRadius: t.radius.pill,
+      backgroundColor: t.colors.surfaceMuted,
+      borderWidth: 1,
+      borderColor: t.colors.border,
     },
+    // Bottom sheet with the chosen coordinates.
+    panel: {
+      marginTop: -t.radius.xl,
+      padding: t.spacing.lg,
+      gap: t.spacing.lg,
+      backgroundColor: t.colors.surface,
+      borderTopLeftRadius: t.radius.xl,
+      borderTopRightRadius: t.radius.xl,
+      borderTopWidth: 1,
+      borderColor: t.colors.border,
+    },
+    selected: { gap: t.spacing.xs },
   }) as const;

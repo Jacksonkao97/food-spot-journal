@@ -1,7 +1,7 @@
 import { useState, type ComponentProps } from 'react';
 import { TextInput, View, type TextInputProps } from 'react-native';
 
-import { useTheme, useThemedStyles, type Theme } from '@/theme';
+import { fontFamilyFor, useTheme, useThemedStyles, type Theme } from '@/theme';
 
 import { Text } from './Text';
 
@@ -12,6 +12,10 @@ export type TextFieldProps = Omit<TextInputProps, 'style' | 'aria-label'> & {
   error?: string;
   /** Helper text under the input. */
   hint?: string;
+  /** Small text at the right of the label, such as "Optional". */
+  labelAside?: string;
+  /** Shows "12/2000" under the input. Needs `maxLength`. */
+  showCount?: boolean;
   ref?: ComponentProps<typeof TextInput>['ref'];
 };
 
@@ -20,6 +24,8 @@ export function TextField({
   label,
   error,
   hint,
+  labelAside,
+  showCount = false,
   multiline,
   onFocus,
   onBlur,
@@ -34,9 +40,16 @@ export function TextField({
   return (
     <View style={styles.root}>
       {/* The input carries the label as its accessible name, so this copy is hidden from screen readers. */}
-      <Text variant="label" aria-hidden importantForAccessibility="no">
-        {label}
-      </Text>
+      <View style={styles.labelRow}>
+        <Text variant="labelMedium" aria-hidden importantForAccessibility="no">
+          {label}
+        </Text>
+        {labelAside ? (
+          <Text variant="labelSmall" color="textMuted">
+            {labelAside}
+          </Text>
+        ) : null}
+      </View>
       <TextInput
         ref={ref}
         aria-label={label}
@@ -61,10 +74,17 @@ export function TextField({
         ]}
         {...rest}
       />
-      {message ? (
-        <Text variant="caption" color={error ? 'danger' : 'textMuted'}>
-          {message}
-        </Text>
+      {message || showCount ? (
+        <View style={styles.helperRow}>
+          <Text variant="caption" color={error ? 'danger' : 'textMuted'} style={styles.helper}>
+            {message}
+          </Text>
+          {showCount && rest.maxLength !== undefined ? (
+            <Text variant="labelSmall" color="textMuted" tabular aria-hidden>
+              {`${rest.value?.length ?? 0}/${rest.maxLength}`}
+            </Text>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );
@@ -72,20 +92,25 @@ export function TextField({
 
 const makeStyles = (t: Theme) =>
   ({
-    root: { gap: t.spacing.xs },
+    root: { gap: 6 },
+    labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    helperRow: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.sm },
+    helper: { flex: 1 },
+    // Breeze inset field: surface-2 fill with a hairline, primary outline on focus.
     input: {
-      ...t.typography.body,
+      ...t.typography.bodyLarge,
+      fontFamily: fontFamilyFor(t.typography.bodyLarge.fontWeight),
+      fontWeight: undefined,
       color: t.colors.text,
-      backgroundColor: t.colors.surface,
+      backgroundColor: t.colors.surfaceMuted,
       minHeight: t.minTouchTarget,
-      paddingHorizontal: t.spacing.md,
-      paddingVertical: t.spacing.sm,
+      paddingHorizontal: t.spacing.lg,
+      paddingVertical: t.spacing.md,
       borderRadius: t.radius.md,
-      // textMuted, not border: an input's outline needs 3:1 contrast (WCAG 1.4.11).
       borderWidth: 1,
-      borderColor: t.colors.textMuted,
+      borderColor: t.colors.border,
     },
     multiline: { minHeight: 96, textAlignVertical: 'top' },
-    focused: { borderColor: t.colors.primary, borderWidth: 2 },
-    invalid: { borderColor: t.colors.danger, borderWidth: 2 },
+    focused: { borderColor: t.colors.primary },
+    invalid: { borderColor: t.colors.danger },
   }) as const;

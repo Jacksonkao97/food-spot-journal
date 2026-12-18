@@ -108,13 +108,18 @@ export function CameraViewfinder({
               onPress={onFixLocation}
               style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
             >
-              <Icon name="location-off" size={18} color={theme.colors.onCamera} />
-              <Text variant="label" color="onCamera">
-                Location off
+              <Icon name="location-off" size={18} color={theme.colors.warning} />
+              <Text variant="labelMedium" color="onCamera">
+                Location off · Tap to allow
               </Text>
             </Pressable>
           ) : (
-            <View />
+            <View style={styles.chip} accessible aria-label="Location on">
+              <View style={styles.dot} />
+              <Text variant="labelMedium" color="onCamera">
+                Location on
+              </Text>
+            </View>
           )}
           {facing === 'back' ? (
             <IconButton
@@ -150,6 +155,9 @@ export function CameraViewfinder({
           </View>
         ) : null}
 
+        <Text variant="caption" color="onCamera" align="center" style={styles.hint}>
+          {"Snap your meal. We'll tag where you are."}
+        </Text>
         <View style={styles.bottomBar}>
           {/* Works without a camera, so it stays on when the preview fails. */}
           <IconButton
@@ -197,6 +205,13 @@ const makeStyles = (t: Theme) =>
       borderRadius: t.radius.pill,
       backgroundColor: t.colors.cameraScrim,
     },
+    dot: {
+      width: 8,
+      height: 8,
+      borderRadius: t.radius.pill,
+      backgroundColor: t.colors.success,
+    },
+    hint: { opacity: 0.8, marginBottom: t.spacing.lg },
     pressed: { opacity: 0.7 },
     middle: { flex: 1, justifyContent: 'center' },
     message: { alignItems: 'center', gap: t.spacing.md, paddingHorizontal: t.spacing.xl },

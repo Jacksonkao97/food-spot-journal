@@ -1,5 +1,4 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { Fragment } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
@@ -10,10 +9,11 @@ export type TabBarProps = BottomTabBarProps & {
   onCapturePress: () => void;
 };
 
-const CAPTURE_SIZE = 64;
+/** Height of the floating "Add Visit" button; screens leave this much room above the bar. */
+export const ADD_VISIT_CLEARANCE = 72;
 
 /**
- * Bottom tab bar with a raised capture button in the middle.
+ * Breeze bottom tab bar, with the floating "Add Visit" pill above its right end.
  * Passed to `<Tabs tabBar>`; tab titles and icons come from each screen's options.
  */
 export function TabBar({
@@ -26,10 +26,10 @@ export function TabBar({
 }: TabBarProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const captureSlot = Math.ceil(state.routes.length / 2);
 
   return (
     <View style={[styles.bar, { paddingBottom: insets.bottom }]}>
+      <AddVisitButton onPress={onCapturePress} />
       <View role="tablist" style={styles.row}>
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key] ?? {};
@@ -48,23 +48,21 @@ export function TabBar({
           const onLongPress = () => emitter.emit({ type: 'tabLongPress', target: route.key });
 
           return (
-            <Fragment key={route.key}>
-              {index === captureSlot && <CaptureButton onPress={onCapturePress} />}
-              <Pressable
-                role="tab"
-                aria-label={options?.tabBarAccessibilityLabel ?? label}
-                aria-selected={focused}
-                testID={options?.tabBarButtonTestID}
-                onPress={onPress}
-                onLongPress={onLongPress}
-                style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
-              >
-                {options?.tabBarIcon?.({ focused, color, size: 24 })}
-                <Text variant="caption" style={[styles.label, { color }]}>
-                  {label}
-                </Text>
-              </Pressable>
-            </Fragment>
+            <Pressable
+              key={route.key}
+              role="tab"
+              aria-label={options?.tabBarAccessibilityLabel ?? label}
+              aria-selected={focused}
+              testID={options?.tabBarButtonTestID}
+              onPress={onPress}
+              onLongPress={onLongPress}
+              style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
+            >
+              {options?.tabBarIcon?.({ focused, color, size: 24 })}
+              <Text variant="labelSmall" style={{ color }}>
+                {label}
+              </Text>
+            </Pressable>
           );
         })}
       </View>
@@ -72,21 +70,23 @@ export function TabBar({
   );
 }
 
-function CaptureButton({ onPress }: { onPress: () => void }) {
+/** Breeze's floating primary pill. Its accessible name matches the visible "Add Visit". */
+function AddVisitButton({ onPress }: { onPress: () => void }) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
 
   return (
-    <View style={styles.captureSlot}>
-      <Pressable
-        role="button"
-        aria-label="Capture a meal"
-        onPress={onPress}
-        style={({ pressed }) => [styles.capture, pressed && styles.capturePressed]}
-      >
-        <Icon name="photo-camera" size={30} color={theme.colors.onPrimary} />
-      </Pressable>
-    </View>
+    <Pressable
+      role="button"
+      aria-label="Add Visit"
+      onPress={onPress}
+      style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
+    >
+      <Icon name="add" size={20} color={theme.colors.onPrimary} />
+      <Text variant="label" color="onPrimary">
+        Add Visit
+      </Text>
+    </Pressable>
   );
 }
 
@@ -100,41 +100,34 @@ const makeStyles = (t: Theme) =>
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingHorizontal: t.spacing.sm,
+      paddingHorizontal: t.spacing.xl,
     },
     tab: {
       flex: 1,
       minHeight: 56,
       alignItems: 'center',
       justifyContent: 'center',
-      gap: t.spacing.xs / 2,
+      gap: t.spacing.xs,
       paddingVertical: t.spacing.sm,
     },
-    label: { fontWeight: '600' },
     pressed: { opacity: 0.7 },
-    captureSlot: {
-      width: CAPTURE_SIZE + t.spacing.xl,
-      alignSelf: 'stretch',
-      alignItems: 'center',
-    },
-    capture: {
+    fab: {
       position: 'absolute',
-      // Lift the button so a third of it rises above the bar.
-      top: -CAPTURE_SIZE / 3,
-      width: CAPTURE_SIZE,
-      height: CAPTURE_SIZE,
+      right: t.spacing.lg,
+      bottom: '100%',
+      marginBottom: t.spacing.lg,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: t.spacing.sm,
+      minHeight: t.minTouchTarget,
+      paddingHorizontal: 20,
       borderRadius: t.radius.pill,
       backgroundColor: t.colors.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-      // A ring in the bar colour separates the button from screen content behind it.
-      borderWidth: 4,
-      borderColor: t.colors.surface,
-      elevation: 4,
+      elevation: 6,
       shadowColor: t.colors.shadow,
-      shadowOpacity: 0.2,
-      shadowRadius: 6,
-      shadowOffset: { width: 0, height: 3 },
+      shadowOpacity: 0.3,
+      shadowRadius: 10,
+      shadowOffset: { width: 0, height: 4 },
     },
-    capturePressed: { transform: [{ scale: 0.94 }] },
+    fabPressed: { transform: [{ scale: 0.96 }] },
   }) as const;

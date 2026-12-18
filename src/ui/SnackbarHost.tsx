@@ -59,7 +59,7 @@ export function SnackbarHost() {
             style={({ pressed }) => [styles.action, pressed && styles.pressed]}
           >
             <Text variant="label" color="inversePrimary">
-              {action.label.toUpperCase()}
+              {action.label}
             </Text>
           </Pressable>
         ) : null}
@@ -79,7 +79,7 @@ const makeStyles = (t: Theme) =>
       paddingLeft: t.spacing.lg,
       paddingRight: t.spacing.sm,
       paddingVertical: t.spacing.xs,
-      borderRadius: t.radius.md,
+      borderRadius: t.radius.lg,
       backgroundColor: t.colors.inverseSurface,
       shadowColor: t.colors.shadow,
       shadowOpacity: 0.2,

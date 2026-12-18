@@ -11,6 +11,7 @@ import { StaticMap } from '@/features/map/components/StaticMap';
 import { useThemedStyles, type Theme } from '@/theme';
 import { Button, Card, EmptyState, Screen, Text, TextField } from '@/ui';
 
+import { AttachmentsField, PriceTierField } from './components/PlannedFields';
 import { useSpot, useUpdateSpot } from './hooks/useSpots';
 import type { SpotSummary } from './spot.schema';
 import {
@@ -82,7 +83,8 @@ function EditSpotForm({ spot }: { spot: SpotSummary }) {
           name="name"
           render={({ field, fieldState }) => (
             <TextField
-              label="Spot name"
+              label="Spot Name"
+              hint="Name of the restaurant or food cart"
               autoCapitalize="words"
               returnKeyType="next"
               value={field.value}
@@ -99,7 +101,7 @@ function EditSpotForm({ spot }: { spot: SpotSummary }) {
           render={({ field, fieldState }) => (
             <TextField
               label="Address"
-              hint="Optional"
+              labelAside="Optional"
               autoCapitalize="words"
               value={field.value}
               onChangeText={field.onChange}
@@ -109,20 +111,22 @@ function EditSpotForm({ spot }: { spot: SpotSummary }) {
             />
           )}
         />
-        <Card padded={false}>
-          <StaticMap coordinates={location} height={160} />
-          <View style={styles.cardBody}>
-            <Text color="textMuted">
-              {"The spot's pin on your map. Each visit keeps the location it was logged at."}
-            </Text>
-            <Button
-              label="Move pin"
-              icon="edit-location-alt"
-              variant="secondary"
-              onPress={() => setPickingLocation(true)}
-            />
-          </View>
-        </Card>
+        <PriceTierField />
+        <View style={styles.section}>
+          <Text variant="labelMedium">Location</Text>
+          <Card>
+            <View style={styles.map}>
+              <StaticMap coordinates={location} height={140} />
+            </View>
+            <View style={styles.pinRow}>
+              <Text variant="caption" color="textMuted" style={styles.fill}>
+                {"The spot's pin on your map. Each visit keeps the location it was logged at."}
+              </Text>
+              <Button label="Move pin" size="compact" onPress={() => setPickingLocation(true)} />
+            </View>
+          </Card>
+        </View>
+        <AttachmentsField />
       </ScrollView>
       <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.footer}>
         {update.isError ? (
@@ -130,13 +134,20 @@ function EditSpotForm({ spot }: { spot: SpotSummary }) {
             {"Couldn't save your changes. Please try again."}
           </Text>
         ) : null}
-        <Button
-          label="Save changes"
-          icon="check"
-          fullWidth
-          loading={update.isPending || update.isSuccess}
-          onPress={() => void onSave()}
-        />
+        <View style={styles.actions}>
+          <Button
+            label="Discard"
+            variant="secondary"
+            onPress={() => router.back()}
+            style={styles.action}
+          />
+          <Button
+            label="Save Spot"
+            loading={update.isPending || update.isSuccess}
+            onPress={() => void onSave()}
+            style={styles.action}
+          />
+        </View>
       </SafeAreaView>
       <LocationPickerModal
         visible={pickingLocation}
@@ -153,8 +164,12 @@ function EditSpotForm({ spot }: { spot: SpotSummary }) {
 const makeStyles = (t: Theme) =>
   ({
     fill: { flex: 1 },
-    content: { padding: t.spacing.lg, gap: t.spacing.lg },
-    cardBody: { padding: t.spacing.lg, gap: t.spacing.md },
+    content: { padding: t.spacing.lg, gap: t.spacing.xl },
+    section: { gap: 6 },
+    map: { borderRadius: t.radius.md, overflow: 'hidden' },
+    pinRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
+    actions: { flexDirection: 'row', gap: t.spacing.md },
+    action: { flex: 1 },
     footer: {
       paddingHorizontal: t.spacing.lg,
       paddingTop: t.spacing.md,

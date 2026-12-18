@@ -28,7 +28,7 @@ Run lint and typecheck before declaring any task done.
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Every file in `src/app/` (layouts included) is a one-line re-export of a component in `src/features/*`, for example `export { MapScreen as default } from '@/features/map/MapScreen';`. `src/features/navigation/routeFiles.test.ts` enforces this. Navigators live in `src/features/navigation` (root stack, tabs, custom tab bar) and `src/features/capture/CaptureLayout.tsx`.
-- Tabs use the JS tabs navigator from `expo-router/js-tabs` (the `Tabs` export from `expo-router` is deprecated) with our own `TabBar`, which draws the raised capture button. It runs in Expo Go.
+- Tabs use the JS tabs navigator from `expo-router/js-tabs` (the `Tabs` export from `expo-router` is deprecated) with our own `TabBar`, which draws the floating "Add Visit" pill above the bar (`ADD_VISIT_CLEARANCE` is the bottom padding a tab's scrolling content needs). Tab order: Journal, Map (still the home route `/`), Explore. Stack screens use `StackHeader` (an `AppBar`) as their `header`. It runs in Expo Go.
 - Navigation tests render the route tree with `renderRouter` from `expo-router/testing-library`; see `src/features/navigation/navigation.test.tsx`.
 - Docs: https://docs.expo.dev/router/introduction.md
 
@@ -86,13 +86,19 @@ Docs: https://docs.expo.dev/eas/index.md
 
 - `src/features/journal/JournalScreen.tsx`: every entry from `useEntries()` (`entries.listTimeline`, newest visit first) in a `SectionList` with one sticky heading per local calendar day. Only nearby rows render, so long journals stay fast, and it runs in Expo Go.
 - Grouping is pure and lives in `src/lib/timeline.ts`: `groupByDay(entries, now)` (sections keyed `YYYY-MM-DD`) and `formatDayTitle` ("Today", "Yesterday", then the weekday and date in the phone's locale, with the year for earlier years). The screen refreshes `now` on focus so the relative titles roll over after midnight.
-- `EntryCard` (`src/features/entries/components/EntryCard.tsx`, shared with the spot screen) shows the photo, dish, spot, rating and time; the day is in the section heading. Tapping it pushes `/entry/[id]`. With no entries the screen shows "No meals yet", pointing to the capture button.
+- `EntryCard` (`src/features/entries/components/EntryCard.tsx`, shared with the spot screen) shows the photo, dish, spot, rating and time; the day is in the section heading. Tapping it pushes `/entry/[id]`. With no entries the screen shows "No Food Spots Logged Yet" with a "Log First Visit" button.
 - Thumbnails everywhere use `PhotoThumbnail` (`src/features/photos/components`), which resolves the stored relative path and shows a plate icon when there is no photo.
 - Tests: `journalScreen.test.tsx` uses real repositories and builds dates from the real clock (the screen reads it too) with local-time constructors, so it passes in any time zone. Locale output varies between ICU versions, so compare against `formatDayTitle` / `formatVisitTime` rather than hard-coded strings.
 
+## Explore tab
+
+- `src/features/explore/ExploreScreen.tsx` (`/explore`): a two-column `FlatList` of `SpotGridCard`s (latest photo, badge, visits, average rating) under a `SearchBar` and cuisine `Chip`s.
+- Search and badges are pure in `exploreFilters.ts`: `searchSpots` matches name and address ignoring case and accents; `spotBadge` gives "Top Rated" (average ≥ 4.5), "Regular" (≥ 3 visits) or "New" (created in the last 7 days).
+- Cuisine chips other than "All Spots" are placeholders until spots have categories (Phase 3 tags).
+
 ## Spot and entry detail
 
-- `SpotDetailScreen` (`/spot/[id]`): a `FlatList` of `useSpotEntries(id)` (newest first) under `SpotHeader`: a `StaticMap`, name, address, visit count and average rating (`spotFormat.ts`), "Add another visit" and a "Visits" heading. Cards use `EntryCard variant="spot"`, which shows the date instead of the spot name, and push `/entry/[id]`.
+- `SpotDetailScreen` (`/spot/[id]`): a `FlatList` of `useSpotEntries(id)` (newest first) under `SpotHeader`: a hero (latest photo, or a `StaticMap`), name, address, figure tiles (visits, photos, average rating), a Visit Summary card and the latest tasting notes (`spotHighlights.ts`), "Add Another Visit" and a "Visits" heading. Cards use `EntryCard variant="spot"`, which shows the date instead of the spot name, and push `/entry/[id]`.
 - `EntryDetailScreen` (`/entry/[id]`): the whole photo at its own aspect ratio, dish, rating, `formatVisitDateTime`, a card that pushes the spot, and notes when there are any. Its header has Edit and Delete (see below).
 - Both screens show nothing while the local query loads, "Spot not found" / "Meal not found" when the row is missing or soft-deleted, and an error state if the read throws.
 - `StaticMap` (`src/features/map/components`) is the non-interactive lite-mode map with one pin, also used by the capture form's location card.
@@ -128,7 +134,10 @@ Docs: https://docs.expo.dev/eas/index.md
 ## Styling
 
 - Plain `StyleSheet` with typed tokens from `@/theme` (ADR 0007). Never hard-code colours, spacing or font sizes in screens: use `theme.colors.*`, `spacing`, `radius` and `typography`.
-- Build screens from the `@/ui` primitives (`Screen`, `Text`, `Button`, `Card`, `IconButton`, `RatingStars`, `Icon`). Colour-dependent styles go through `useThemedStyles(makeStyles)` with `makeStyles` declared at module level.
+- The look comes from Jackson's Stitch project "BiteJournal App UI" (design system "Breeze"): Figtree, pill controls, radii 8/12/16/20. Extra screens for features that design lacked are in the Stitch project "BiteJournal – Extra Screens (for existing features)". The dark palette is Breeze's; the light palette is derived from it.
+- `Text` maps `fontWeight` to the matching Figtree file (`fontFamilyFor` in `src/theme/tokens.ts`) and drops `fontWeight`, so Android never fakes bold. `RootLayout` waits for `useAppFonts()`.
+- Build screens from the `@/ui` primitives (`Screen`, `Text`, `Button`, `Card`, `IconButton`, `RatingStars`, `Icon`, `AppBar`, `Chip`, `Badge`).
+- Features the design shows that the app doesn't have yet (Saved spots, favourites, price tier, cuisine filters, file attachments) are placeholders that call `showComingSoon(feature)` from `@/ui`. Grep for it when building one of them. Colour-dependent styles go through `useThemedStyles(makeStyles)` with `makeStyles` declared at module level.
 - Icons come from `@expo/vector-icons` MaterialIcons via `Icon`. Icon-only controls need an `aria-label`.
 - New colour pairs that draw text or meaningful graphics get a row in the contrast test (`src/theme/theme.test.ts`).
 - Controls drawn over the camera preview use `camera`, `onCamera` and `cameraScrim` (the same in light and dark), and `IconButton variant="overlay"`.

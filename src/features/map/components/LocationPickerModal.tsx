@@ -36,8 +36,8 @@ export function LocationPickerModal({
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.header}>
         <View style={styles.row}>
-          <IconButton icon="close" aria-label="Close map" onPress={onClose} />
-          <Text variant="heading" role="heading">
+          <IconButton icon="close" aria-label="Close map" variant="outlined" onPress={onClose} />
+          <Text variant="headline" role="heading" numberOfLines={1} style={styles.title}>
             {title}
           </Text>
         </View>
@@ -66,8 +66,10 @@ const makeStyles = (t: Theme) =>
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: t.spacing.sm,
-      paddingHorizontal: t.spacing.sm,
-      paddingVertical: t.spacing.xs,
+      gap: t.spacing.md,
+      minHeight: 60,
+      paddingHorizontal: t.spacing.lg,
+      paddingVertical: t.spacing.sm,
     },
+    title: { flexShrink: 1 },
   }) as const;

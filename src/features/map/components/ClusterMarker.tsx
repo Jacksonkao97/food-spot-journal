@@ -27,7 +27,7 @@ export function ClusterMarker({ coordinate, count, onPress }: ClusterMarkerProps
       aria-label={`${count} spots here. Zoom in to see them.`}
     >
       <View style={styles.bubble}>
-        <Text variant="label" color="onPrimary">
+        <Text variant="label" color="onPrimarySoft" tabular>
           {count > 99 ? '99+' : count}
         </Text>
       </View>
@@ -42,10 +42,10 @@ const makeStyles = (t: Theme) =>
       height: SIZE,
       paddingHorizontal: t.spacing.sm,
       borderRadius: t.radius.pill,
-      backgroundColor: t.colors.primary,
-      // A ring in the surface colour keeps the bubble readable over any map tile.
-      borderWidth: 3,
-      borderColor: t.colors.surface,
+      // Breeze cluster: primary-soft bubble with a primary ring.
+      backgroundColor: t.colors.primarySoft,
+      borderWidth: 2,
+      borderColor: t.colors.primary,
       alignItems: 'center',
       justifyContent: 'center',
     },

@@ -33,44 +33,63 @@ export function LocationSection({ location, error, onEdit, label }: LocationSect
   const styles = useThemedStyles(makeStyles);
 
   return (
-    <Card padded={false}>
+    <Card style={[styles.card, error ? styles.invalid : null]}>
       {location.status === 'found' ? (
-        <StaticMap coordinates={location.location} height={140} />
+        <View style={styles.map}>
+          <StaticMap coordinates={location.location} height={120} />
+        </View>
       ) : null}
-      <View style={styles.body}>
-        <View style={styles.row}>
-          <Icon
-            name={location.status === 'found' ? 'location-on' : 'location-off'}
-            size={20}
-            color={error ? theme.colors.danger : theme.colors.textMuted}
-          />
-          <Text color="textMuted" style={styles.rowText}>
+      <View style={styles.row}>
+        <Icon
+          name={location.status === 'found' ? 'location-on' : 'location-off'}
+          size={22}
+          color={
+            error
+              ? theme.colors.danger
+              : location.status === 'found'
+                ? theme.colors.primary
+                : theme.colors.warning
+          }
+        />
+        <View style={styles.rowText}>
+          <Text variant="label">
             {location.status === 'found'
               ? (label ?? sourceLabel[location.location.source])
               : location.status === 'locating'
                 ? 'Finding your location…'
                 : 'No location yet'}
           </Text>
+          {location.status === 'found' ? (
+            <Text variant="caption" color="textMuted" tabular>
+              {`${location.location.lat.toFixed(4)}, ${location.location.lng.toFixed(4)}`}
+            </Text>
+          ) : (
+            <Text variant="caption" color="textMuted">
+              Pinpoint the exact location of the food spot
+            </Text>
+          )}
         </View>
-        {error ? (
-          <Text variant="caption" color="danger" role="alert">
-            {error}
-          </Text>
-        ) : null}
         <Button
           label={location.status === 'found' ? 'Adjust pin' : 'Place pin'}
-          icon={location.status === 'found' ? 'edit-location-alt' : 'add-location-alt'}
-          variant="secondary"
+          variant={location.status === 'found' ? 'secondary' : 'primary'}
+          size="compact"
           onPress={onEdit}
         />
       </View>
+      {error ? (
+        <Text variant="caption" color="danger" role="alert">
+          {error}
+        </Text>
+      ) : null}
     </Card>
   );
 }
 
 const makeStyles = (t: Theme) =>
   ({
-    body: { padding: t.spacing.lg, gap: t.spacing.sm },
-    row: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
-    rowText: { flex: 1 },
+    card: { gap: t.spacing.md },
+    invalid: { borderColor: t.colors.danger },
+    map: { borderRadius: t.radius.md, overflow: 'hidden' },
+    row: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
+    rowText: { flex: 1, gap: 2 },
   }) as const;

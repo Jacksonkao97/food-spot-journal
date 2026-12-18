@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
 import { Tabs, type TabsScreenOptions } from 'expo-router/js-tabs';
 
-import { Icon, IconButton, type IconName } from '@/ui';
+import { AppBar, HeaderActions, Icon, IconButton, type IconName } from '@/ui';
 
+import { SavedButton } from './components/SavedButton';
 import { TabBar } from './TabBar';
 
-/** The two home tabs, Map and Journal, with the capture button between them. */
+/** The three home tabs, Journal, Map and Explore, with the floating "Add Visit" button. */
 export function TabsLayout() {
   const router = useRouter();
 
@@ -13,15 +14,32 @@ export function TabsLayout() {
     <Tabs
       tabBar={(props) => <TabBar {...props} onCapturePress={() => router.push('/capture')} />}
       screenOptions={{
-        headerRight: () => (
-          <IconButton
-            icon="settings"
-            aria-label="Settings"
-            onPress={() => router.push('/settings')}
+        header: ({ options, route }) => (
+          <AppBar
+            size="large"
+            title={options.title ?? route.name}
+            actions={
+              <HeaderActions>
+                <SavedButton />
+                <IconButton
+                  icon="settings"
+                  aria-label="Settings"
+                  variant="outlined"
+                  onPress={() => router.push('/settings')}
+                />
+              </HeaderActions>
+            }
           />
         ),
       }}
     >
+      <Tabs.Screen
+        name="journal"
+        options={{
+          title: 'Journal',
+          tabBarIcon: tabIcon('menu-book'),
+        }}
+      />
       <Tabs.Screen
         name="index"
         options={{
@@ -30,10 +48,10 @@ export function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="journal"
+        name="explore"
         options={{
-          title: 'Journal',
-          tabBarIcon: tabIcon('menu-book'),
+          title: 'Explore',
+          tabBarIcon: tabIcon('explore'),
         }}
       />
     </Tabs>

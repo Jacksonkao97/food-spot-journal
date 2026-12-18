@@ -39,6 +39,13 @@ const pairs: [fg: ColorToken, bg: ColorToken, min: number][] = [
   ['onCamera', 'camera', 4.5], // camera controls, permission and error text
   ['onInverseSurface', 'inverseSurface', 4.5], // snackbar message
   ['inversePrimary', 'inverseSurface', 4.5], // snackbar action
+  ['onPrimarySoft', 'primarySoft', 4.5], // cluster counts, selected chips
+  ['primary', 'primarySoft', 3], // icons on selected rows and badges
+  ['secondary', 'background', 4.5], // "Regular" badge
+  ['tertiary', 'background', 4.5], // "Top Rated" badge
+  ['success', 'surface', 3], // location found icon
+  ['warning', 'surface', 3], // location off icon
+  ['warning', 'background', 3],
 ];
 
 describe.each(Object.values(themes))('$scheme theme', (theme) => {
