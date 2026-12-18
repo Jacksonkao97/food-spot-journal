@@ -20,7 +20,8 @@ export function TabsLayout() {
             title={options.title ?? route.name}
             actions={
               <HeaderActions>
-                <SavedButton />
+                {/* The Journal is your own log, so it has no Saved shortcut. */}
+                {route.name === 'index' ? null : <SavedButton />}
                 <IconButton
                   icon="settings"
                   aria-label="Settings"
@@ -34,14 +35,14 @@ export function TabsLayout() {
       }}
     >
       <Tabs.Screen
-        name="journal"
+        name="index"
         options={{
           title: 'Journal',
           tabBarIcon: tabIcon('menu-book'),
         }}
       />
       <Tabs.Screen
-        name="index"
+        name="map"
         options={{
           title: 'Map',
           tabBarIcon: tabIcon('map'),

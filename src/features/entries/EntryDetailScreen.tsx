@@ -70,7 +70,7 @@ function EntryDetails({ entry }: { entry: EntryWithDetails }) {
       onConfirm: () => {
         // Leave first, so the page doesn't flash "Meal not found" on the way out.
         if (router.canGoBack()) router.back();
-        else router.replace('/journal');
+        else router.replace('/');
         remove.mutateAsync(entry.id).then(
           ({ undo }) =>
             showSnackbar({

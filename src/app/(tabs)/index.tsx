@@ -1,1 +1,1 @@
-export { MapScreen as default } from '@/features/map/MapScreen';
+export { JournalScreen as default } from '@/features/journal/JournalScreen';

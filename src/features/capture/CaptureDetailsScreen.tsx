@@ -193,7 +193,7 @@ function DetailsForm({ draft }: { draft: CaptureDraft }) {
           <Button
             label="Discard"
             variant="secondary"
-            onPress={() => router.dismissTo('/journal')}
+            onPress={() => router.dismissTo('/')}
             style={styles.action}
           />
           <Button

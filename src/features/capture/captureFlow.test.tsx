@@ -102,8 +102,7 @@ const mockedLaunchImageLibrary = jest.mocked(launchImageLibraryAsync);
 
 const routes = {
   _layout: () => <Stack />,
-  index: () => null,
-  journal: () => null,
+  index: () => null, // the Journal tab
   'capture/_layout': CaptureLayout,
   'capture/index': CaptureScreen,
   'capture/review': CaptureReviewScreen,
@@ -367,7 +366,7 @@ describe('discarding', () => {
 
     await user.press(screen.getByRole('button', { name: 'Discard' }));
 
-    expect(screen).toHavePathname('/journal');
+    expect(screen).toHavePathname('/');
     expect(useCaptureDraftStore.getState().draft).toBeNull();
   });
 });

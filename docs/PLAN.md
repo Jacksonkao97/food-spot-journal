@@ -136,8 +136,9 @@ erDiagram
 
 ```
 (tabs)
-  index      ← Map, the home screen at `/`: clustered spot markers
-  journal    ← timeline of entries
+  index      ← Journal, the home screen at `/`: timeline of entries
+  map        ← clustered spot markers
+  explore    ← photo grid of spots with search
 capture/     ← full-screen modal flow: camera → review → details
 spot/[id]    ← spot detail, all entries
 entry/[id]   ← entry detail
@@ -153,8 +154,9 @@ Feature-based, with thin route files. See [ADR 0008](./adr/0008-feature-based-fo
 src/
   app/                    Expo Router routes only; each re-exports a screen
     _layout.tsx           root layout: providers + root stack
-    (tabs)/index.tsx      Map tab (home, `/`)
-    (tabs)/journal.tsx
+    (tabs)/index.tsx      Journal tab (home, `/`)
+    (tabs)/map.tsx
+    (tabs)/explore.tsx
     capture/...
     spot/[id].tsx
     entry/[id]/index.tsx

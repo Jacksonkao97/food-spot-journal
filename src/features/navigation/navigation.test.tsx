@@ -47,8 +47,8 @@ function DataProviders({ children }: { children: ReactNode }) {
 const routes = {
   _layout: RootStack,
   '(tabs)/_layout': TabsLayout,
-  '(tabs)/index': MapScreen,
-  '(tabs)/journal': JournalScreen,
+  '(tabs)/index': JournalScreen,
+  '(tabs)/map': MapScreen,
   'capture/_layout': CaptureLayout,
   'capture/index': CaptureScreen,
   'capture/review': CaptureReviewScreen,
@@ -65,21 +65,10 @@ async function renderApp(initialUrl = '/') {
 }
 
 describe('navigation shell', () => {
-  it('opens on the Map tab', async () => {
+  it('opens on the Journal tab', async () => {
     await renderApp();
 
     expect(screen).toHavePathname('/');
-    expect(await screen.findByLabelText('Map of your food spots')).toBeOnTheScreen();
-    expect(screen.getByRole('tab', { name: 'Map' })).toBeSelected();
-    expect(screen.getByRole('tab', { name: 'Journal' })).not.toBeSelected();
-  });
-
-  it('switches to the Journal tab', async () => {
-    const user = await renderApp();
-
-    await user.press(screen.getByRole('tab', { name: 'Journal' }));
-
-    expect(screen).toHavePathname('/journal');
     expect(
       await screen.findByRole('heading', { name: 'No Food Spots Logged Yet' }),
     ).toBeOnTheScreen();
@@ -87,8 +76,28 @@ describe('navigation shell', () => {
     expect(screen.getByRole('tab', { name: 'Map' })).not.toBeSelected();
   });
 
+  it('shows the Saved button on Map and Explore but not on the Journal', async () => {
+    const user = await renderApp();
+    await screen.findByRole('heading', { name: 'No Food Spots Logged Yet' });
+    expect(screen.queryByRole('button', { name: 'Saved' })).not.toBeOnTheScreen();
+
+    await user.press(screen.getByRole('tab', { name: 'Map' }));
+    expect(await screen.findByRole('button', { name: 'Saved' })).toBeOnTheScreen();
+  });
+
+  it('switches to the Map tab', async () => {
+    const user = await renderApp();
+
+    await user.press(screen.getByRole('tab', { name: 'Map' }));
+
+    expect(screen).toHavePathname('/map');
+    expect(await screen.findByLabelText('Map of your food spots')).toBeOnTheScreen();
+    expect(screen.getByRole('tab', { name: 'Map' })).toBeSelected();
+    expect(screen.getByRole('tab', { name: 'Journal' })).not.toBeSelected();
+  });
+
   it('opens the capture flow from the capture button and closes it again', async () => {
-    const user = await renderApp('/journal');
+    const user = await renderApp('/map');
 
     await user.press(screen.getByRole('button', { name: 'Add Visit' }));
 
@@ -96,7 +105,7 @@ describe('navigation shell', () => {
 
     await user.press(screen.getByRole('button', { name: 'Close' }));
 
-    expect(screen).toHavePathname('/journal');
+    expect(screen).toHavePathname('/map');
   });
 
   it('opens settings from the header', async () => {

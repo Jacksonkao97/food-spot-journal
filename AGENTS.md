@@ -28,7 +28,7 @@ Run lint and typecheck before declaring any task done.
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Every file in `src/app/` (layouts included) is a one-line re-export of a component in `src/features/*`, for example `export { MapScreen as default } from '@/features/map/MapScreen';`. `src/features/navigation/routeFiles.test.ts` enforces this. Navigators live in `src/features/navigation` (root stack, tabs, custom tab bar) and `src/features/capture/CaptureLayout.tsx`.
-- Tabs use the JS tabs navigator from `expo-router/js-tabs` (the `Tabs` export from `expo-router` is deprecated) with our own `TabBar`, which draws the floating "Add Visit" pill above the bar (`ADD_VISIT_CLEARANCE` is the bottom padding a tab's scrolling content needs). Tab order: Journal, Map (still the home route `/`), Explore. Stack screens use `StackHeader` (an `AppBar`) as their `header`. It runs in Expo Go.
+- Tabs use the JS tabs navigator from `expo-router/js-tabs` (the `Tabs` export from `expo-router` is deprecated) with our own `TabBar`, which draws the floating "Add Visit" pill above the bar (`ADD_VISIT_CLEARANCE` is the bottom padding a tab's scrolling content needs). Tab order: Journal (the home route `/`, `(tabs)/index.tsx`, so the app opens on it), Map (`/map`), Explore (`/explore`). Stack screens use `StackHeader` (an `AppBar`) as their `header`. It runs in Expo Go.
 - Navigation tests render the route tree with `renderRouter` from `expo-router/testing-library`; see `src/features/navigation/navigation.test.tsx`.
 - Docs: https://docs.expo.dev/router/introduction.md
 
@@ -75,7 +75,7 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## Map tab
 
-- `src/features/map/MapScreen.tsx` is the home screen: every spot from `useSpots()` as a marker, clustered with supercluster. It waits for the spots query, then opens on `regionForPoints(spots)` (or `WORLD_REGION` when empty, with a "No spots yet" card) and flies to the first spot when one is saved while it's open.
+- `src/features/map/MapScreen.tsx` (`/map`): every spot from `useSpots()` as a marker, clustered with supercluster. It waits for the spots query, then opens on `regionForPoints(spots)` (or `WORLD_REGION` when empty, with a "No spots yet" card) and flies to the first spot when one is saved while it's open.
 - Clustering is pure and lives in `src/lib/spotClusters.ts` (`createSpotClusterIndex(spots).markersIn(region)`, `expansionRegion(clusterId, center)`), with region/zoom/bbox helpers in `src/lib/mapRegion.ts`. `useSpotMarkers` rebuilds the index only when the spot list changes; the region comes from `onRegionChangeComplete`.
 - Tapping a cluster zooms until it splits. Tapping a spot shows `SpotPreviewCard` (name, visit count, average rating, latest photo from `useLatestSpotPhoto` → `entries.latestPhotoBySpot`); tapping the card pushes `/spot/[id]`, a map tap or its close button dismisses it. Markers set `stopPropagation`, and the map ignores `action: 'marker-press'` presses (iOS reports marker taps to the map too).
 - "Centre on me" calls `locateMe()` (`src/features/map/locateMe.ts`): asks for location permission only when pressed, never throws, and returns `found` / `denied` (with `canAskAgain`, so the notice can offer Settings) / `unavailable`. The blue dot shows once permission is on.
@@ -84,7 +84,7 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## Journal tab
 
-- `src/features/journal/JournalScreen.tsx`: every entry from `useEntries()` (`entries.listTimeline`, newest visit first) in a `SectionList` with one sticky heading per local calendar day. Only nearby rows render, so long journals stay fast, and it runs in Expo Go.
+- `src/features/journal/JournalScreen.tsx` is the home screen (`/`): every entry from `useEntries()` (`entries.listTimeline`, newest visit first) in a `SectionList` with one sticky heading per local calendar day. Only nearby rows render, so long journals stay fast, and it runs in Expo Go.
 - Grouping is pure and lives in `src/lib/timeline.ts`: `groupByDay(entries, now)` (sections keyed `YYYY-MM-DD`) and `formatDayTitle` ("Today", "Yesterday", then the weekday and date in the phone's locale, with the year for earlier years). The screen refreshes `now` on focus so the relative titles roll over after midnight.
 - `EntryCard` (`src/features/entries/components/EntryCard.tsx`, shared with the spot screen) shows the photo, dish, spot, rating and time; the day is in the section heading. Tapping it pushes `/entry/[id]`. With no entries the screen shows "No Food Spots Logged Yet" with a "Log First Visit" button.
 - Thumbnails everywhere use `PhotoThumbnail` (`src/features/photos/components`), which resolves the stored relative path and shows a plate icon when there is no photo.
