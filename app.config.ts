@@ -9,11 +9,12 @@ const ANDROID_PACKAGE = 'io.github.jacksonkao97.foodspotjournal';
 const IOS_BUNDLE_ID = 'io.github.jacksonkao97.foodspotjournal';
 
 /**
- * The EAS project this app builds under. `npx eas-cli@latest init` creates it and
- * prints the id; it isn't secret. Until it's set, `eas build` asks to link a project.
- * See docs/releasing.md.
+ * The EAS project this app builds under: expo.dev/accounts/jacksonkaos-team/projects/food-spot-journal.
+ * The id isn't secret. The owner has to match the project's account, because EAS
+ * otherwise looks for the project under whoever is signed in. See docs/releasing.md.
  */
-const EAS_PROJECT_ID: string | undefined = undefined;
+const EAS_OWNER = 'jacksonkaos-team';
+const EAS_PROJECT_ID = 'ee111b8a-c093-4830-b8db-77373fccca9a';
 
 /** Google Maps key for Android builds; see docs/google-maps-key.md. Expo Go doesn't need it. */
 const GOOGLE_MAPS_ANDROID_API_KEY = process.env.GOOGLE_MAPS_ANDROID_API_KEY;
@@ -30,6 +31,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Food Spot Journal',
   slug: 'food-spot-journal',
+  owner: EAS_OWNER,
   version: '1.0.0',
   scheme: 'foodspotjournal',
   orientation: 'portrait',
@@ -115,6 +117,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   extra: {
     ...config.extra,
-    ...(EAS_PROJECT_ID ? { eas: { projectId: EAS_PROJECT_ID } } : {}),
+    eas: { projectId: EAS_PROJECT_ID },
   },
 });
