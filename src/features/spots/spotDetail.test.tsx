@@ -78,6 +78,7 @@ function logVisit(spotId: string, dishName: string, rating: number, visitedAt: D
     visitedAt,
     lat: dinTaiFung.lat,
     lng: dinTaiFung.lng,
+    notes: `Notes on ${dishName}`,
     photo: { localPath: `photos/${dishName}.jpg`, width: 1600, height: 1200 },
   };
   return repos.entries.create(input);
@@ -106,9 +107,23 @@ it('shows the spot with its address, visit count and average rating', async () =
 
   expect(await screen.findByRole('heading', { name: 'Din Tai Fung' })).toBeOnTheScreen();
   expect(screen.getByText('194 Xinyi Rd, Taipei')).toBeOnTheScreen();
-  expect(screen.getByText('2 visits')).toBeOnTheScreen();
+  expect(screen.getByLabelText('2 visits')).toBeOnTheScreen();
   expect(screen.getByLabelText('Rated 4.5 out of 5')).toBeOnTheScreen();
-  expect(screen.getByText('4.5 average')).toBeOnTheScreen();
+});
+
+it('sums up the visits: photos, last visit, favourite dish and latest notes', async () => {
+  const spot = repos.spots.create(dinTaiFung);
+  logVisit(spot.id, 'Xiao long bao', 5, new Date(2026, 10, 20, 12, 15));
+  const latest = new Date(2026, 10, 22, 19, 0);
+  logVisit(spot.id, 'Shrimp fried rice', 4, latest);
+
+  await renderSpot(spot.id);
+
+  expect(await screen.findByRole('heading', { name: 'Visit Summary' })).toBeOnTheScreen();
+  expect(screen.getByLabelText('2 photos')).toBeOnTheScreen();
+  expect(screen.getByLabelText(`Last Visited: ${formatVisitDate(latest)}`)).toBeOnTheScreen();
+  expect(screen.getByLabelText('Favorite Dish: Xiao long bao')).toBeOnTheScreen();
+  expect(screen.getByRole('heading', { name: 'Personal Tasting Notes' })).toBeOnTheScreen();
 });
 
 it('lists every visit, newest first, with its date', async () => {
@@ -146,7 +161,7 @@ it('leaves out visits at other spots and deleted visits', async () => {
   expect(await screen.findByRole('button', { name: /^Xiao long bao/ })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^Gua bao/ })).not.toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^Wonton soup/ })).not.toBeOnTheScreen();
-  expect(screen.getByText('1 visit')).toBeOnTheScreen();
+  expect(screen.getByLabelText('1 visit')).toBeOnTheScreen();
 });
 
 it('opens a visit when its card is tapped', async () => {
@@ -160,12 +175,12 @@ it('opens a visit when its card is tapped', async () => {
   expect(screen.getByText(`Entry ${entry.id}`)).toBeOnTheScreen();
 });
 
-it('opens the capture flow for this spot from "Add another visit"', async () => {
+it('opens the capture flow for this spot from "Add Another Visit"', async () => {
   const spot = repos.spots.create(dinTaiFung);
   logVisit(spot.id, 'Xiao long bao', 5, new Date(2026, 10, 20, 12));
   const user = await renderSpot(spot.id);
 
-  await user.press(await screen.findByRole('button', { name: 'Add another visit' }));
+  await user.press(await screen.findByRole('button', { name: 'Add Another Visit' }));
 
   expect(screen).toHavePathname('/capture');
   expect(screen).toHaveSearchParams({ spotId: spot.id });
@@ -178,8 +193,8 @@ it('handles a spot with no visits and no address', async () => {
   await renderSpot(spot.id);
 
   expect(await screen.findByRole('heading', { name: 'Lan Jia' })).toBeOnTheScreen();
-  expect(screen.getByText('0 visits')).toBeOnTheScreen();
-  expect(screen.getByText('No ratings yet')).toBeOnTheScreen();
+  expect(screen.getByLabelText('0 visits')).toBeOnTheScreen();
+  expect(screen.getByLabelText('No ratings yet')).toBeOnTheScreen();
   expect(screen.getByText(/No visits here yet/)).toBeOnTheScreen();
 });
 

@@ -22,13 +22,13 @@ export function EmptyState({ icon, title, message, action }: EmptyStateProps) {
   return (
     <View style={styles.root}>
       <View style={styles.badge}>
-        <Icon name={icon} size={40} color={theme.colors.primary} />
+        <Icon name={icon} size={56} color={theme.colors.primary} />
       </View>
       <Text variant="title" align="center" role="heading">
         {title}
       </Text>
       {message ? (
-        <Text color="textMuted" align="center">
+        <Text color="textMuted" align="center" style={styles.message}>
           {message}
         </Text>
       ) : null}
@@ -46,14 +46,18 @@ const makeStyles = (t: Theme) =>
       gap: t.spacing.md,
       paddingHorizontal: t.spacing.xl,
     },
+    // Breeze "Start Journal": a framed tile where the design puts its illustration.
     badge: {
-      width: 80,
-      height: 80,
-      borderRadius: t.radius.pill,
-      backgroundColor: t.colors.surfaceMuted,
+      width: 144,
+      height: 144,
+      borderRadius: t.radius.xl,
+      backgroundColor: t.colors.surface,
+      borderWidth: 1,
+      borderColor: t.colors.border,
       alignItems: 'center',
       justifyContent: 'center',
-      marginBottom: t.spacing.sm,
+      marginBottom: t.spacing.md,
     },
-    action: { marginTop: t.spacing.sm, alignSelf: 'stretch' },
+    message: { maxWidth: 320 },
+    action: { marginTop: t.spacing.md, alignSelf: 'stretch', alignItems: 'center' },
   }) as const;

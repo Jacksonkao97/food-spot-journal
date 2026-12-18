@@ -11,3 +11,7 @@ export * from './SnackbarHost';
 export * from './snackbarStore';
 export * from './confirm';
 export * from './HeaderActions';
+export * from './Badge';
+export * from './Chip';
+export * from './AppBar';
+export * from './comingSoon';

@@ -14,7 +14,7 @@ export type CardProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** A raised surface that groups related content. */
+/** A raised surface that groups related content: Breeze's rounded card with a hairline. */
 export function Card({ children, onPress, padded = true, style, ...rest }: CardProps) {
   const styles = useThemedStyles(makeStyles);
   const cardStyle = [styles.card, padded && styles.padded, style];
@@ -39,7 +39,7 @@ const makeStyles = (t: Theme) =>
   ({
     card: {
       backgroundColor: t.colors.surface,
-      borderRadius: t.radius.lg,
+      borderRadius: t.radius.xl,
       borderWidth: 1,
       borderColor: t.colors.border,
       overflow: 'hidden',

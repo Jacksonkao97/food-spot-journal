@@ -4,7 +4,7 @@ import { Linking, View } from 'react-native';
 
 import type { CaptureLocationSource } from '@/lib/captureLocation';
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
-import { Button, EmptyState, Icon, Screen, Text, type IconName } from '@/ui';
+import { Button, Card, EmptyState, Icon, Screen, Text, type IconName } from '@/ui';
 
 import {
   getDraftLocation,
@@ -114,28 +114,39 @@ export function CaptureReviewScreen() {
         contentFit="contain"
         accessibilityLabel={fromGallery ? 'Photo you picked' : 'Photo you just took'}
       />
-      {fromGallery ? (
+      <Card>
+        {fromGallery ? (
+          <View style={styles.row}>
+            <Icon name="event" size={20} color={theme.colors.textMuted} />
+            <Text color="textMuted" style={styles.rowText}>
+              Taken {formatTakenAt(draft.capturedAt)}
+            </Text>
+          </View>
+        ) : null}
         <View style={styles.row}>
-          <Icon name="event" size={20} color={theme.colors.textMuted} />
-          <Text color="textMuted" style={styles.rowText}>
-            Taken {formatTakenAt(draft.capturedAt)}
-          </Text>
+          <Icon
+            name={location.icon}
+            size={20}
+            color={
+              draftLocation.status === 'found'
+                ? theme.colors.success
+                : draftLocation.status === 'unavailable'
+                  ? theme.colors.warning
+                  : theme.colors.textMuted
+            }
+          />
+          <Text style={styles.rowText}>{location.text}</Text>
         </View>
-      ) : null}
-      <View style={styles.row}>
-        <Icon name={location.icon} size={20} color={theme.colors.textMuted} />
-        <Text color="textMuted" style={styles.rowText}>
-          {location.text}
-        </Text>
-      </View>
-      {noLocation && draft.photoLocationBlocked ? (
-        <Button
-          label="Open settings"
-          icon="settings"
-          variant="ghost"
-          onPress={() => void Linking.openSettings()}
-        />
-      ) : null}
+        {noLocation && draft.photoLocationBlocked ? (
+          <Button
+            label="Open settings"
+            icon="settings"
+            variant="ghost"
+            size="compact"
+            onPress={() => void Linking.openSettings()}
+          />
+        ) : null}
+      </Card>
       {gallery.error ? (
         <Text color="danger" role="alert">
           {gallery.error}
@@ -175,10 +186,12 @@ const makeStyles = (t: Theme) =>
   ({
     photo: {
       flex: 1,
-      borderRadius: t.radius.lg,
+      borderRadius: t.radius.xl,
+      borderWidth: 1,
+      borderColor: t.colors.border,
       backgroundColor: t.colors.surfaceMuted,
     },
-    row: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+    row: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
     rowText: { flex: 1 },
     actions: { flexDirection: 'row', gap: t.spacing.md },
     action: { flex: 1, paddingHorizontal: t.spacing.md },

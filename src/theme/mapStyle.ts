@@ -7,17 +7,17 @@ import type { Theme } from './theme';
  * has no dark mode of its own, so without this the map stays bright in dark mode.
  */
 const darkMapStyle: MapStyleElement[] = [
-  { elementType: 'geometry', stylers: [{ color: '#1F1A17' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#B5A89F' }] },
-  { elementType: 'labels.text.stroke', stylers: [{ color: '#14100E' }] },
-  { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#2B2420' }] },
-  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#22281F' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#3D342E' }] },
-  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#14100E' }] },
-  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#5A4A40' }] },
-  { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#2B2420' }] },
-  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0E1A22' }] },
-  { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#6B7F8C' }] },
+  { elementType: 'geometry', stylers: [{ color: '#1C1D1E' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#A9ABAF' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#101112' }] },
+  { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#252628' }] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#1E2A22' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#313336' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#101112' }] },
+  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#46494E' }] },
+  { featureType: 'transit', elementType: 'geometry', stylers: [{ color: '#252628' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0F1A2A' }] },
+  { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#6F7D90' }] },
 ];
 
 /**

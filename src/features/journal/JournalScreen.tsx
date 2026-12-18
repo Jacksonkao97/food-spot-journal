@@ -6,7 +6,9 @@ import type { EntryWithDetails } from '@/features/entries/entry.schema';
 import { useEntries } from '@/features/entries/hooks/useEntries';
 import { groupByDay } from '@/lib/timeline';
 import { useThemedStyles, type Theme } from '@/theme';
-import { EmptyState, Screen, Text } from '@/ui';
+import { Button, EmptyState, Screen, Text } from '@/ui';
+
+import { ADD_VISIT_CLEARANCE } from '@/features/navigation/TabBar';
 
 import { EntryCard } from '@/features/entries/components/EntryCard';
 
@@ -52,10 +54,14 @@ export function JournalScreen() {
   if (entries.length === 0) {
     return (
       <Screen>
+        {/* Breeze "Start Journal" empty state. */}
         <EmptyState
-          icon="menu-book"
-          title="No meals yet"
-          message="Tap the camera button below to log your first meal. It will show up here."
+          icon="ramen-dining"
+          title="No Food Spots Logged Yet"
+          message="Record your first restaurant or cafe visit to start your BiteJournal collection."
+          action={
+            <Button label="Log First Visit" icon="add" onPress={() => router.push('/capture')} />
+          }
         />
       </Screen>
     );
@@ -69,7 +75,7 @@ export function JournalScreen() {
         keyExtractor={(entry) => entry.id}
         renderItem={renderItem}
         renderSectionHeader={({ section }) => (
-          <Text variant="label" color="textMuted" role="heading" style={styles.dayHeading}>
+          <Text variant="labelMedium" color="textMuted" role="heading" style={styles.dayHeading}>
             {section.title}
           </Text>
         )}
@@ -88,12 +94,18 @@ function Separator() {
 
 const makeStyles = (t: Theme) =>
   ({
-    content: { paddingHorizontal: t.spacing.lg, paddingBottom: t.spacing.xl },
+    content: {
+      paddingHorizontal: t.spacing.lg,
+      // Room for the floating "Add Visit" button over the last card.
+      paddingBottom: ADD_VISIT_CLEARANCE + t.spacing.lg,
+    },
     // Sticky headings sit over the cards while scrolling, so they need the screen background.
     dayHeading: {
       backgroundColor: t.colors.background,
-      paddingTop: t.spacing.lg,
-      paddingBottom: t.spacing.sm,
+      paddingTop: t.spacing.xl,
+      paddingBottom: t.spacing.md,
+      textTransform: 'uppercase',
+      letterSpacing: 0.6,
     },
-    separator: { height: t.spacing.sm },
+    separator: { height: t.spacing.md },
   }) as const;

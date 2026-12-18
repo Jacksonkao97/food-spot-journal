@@ -27,7 +27,7 @@ The data layer is plain TypeScript, the part that will feel most familiar.
 ## 4. App shell and UI kit (1 h)
 
 1. `src/app/`: every route is one line. `src/features/navigation/routeFiles.test.ts` enforces it. (ADR 0008)
-2. `src/features/navigation/RootLayout.tsx` (providers, snackbar host, error boundary), `RootStack.tsx` (which screens are modals), `TabsLayout.tsx` + `TabBar.tsx` (the raised capture button).
+2. `src/features/navigation/RootLayout.tsx` (providers, snackbar host, error boundary), `RootStack.tsx` (which screens are modals), `TabsLayout.tsx` + `TabBar.tsx` (the floating Add Visit button).
 3. `src/theme/`: colour tokens for light and dark, spacing and type scales, `useThemedStyles`, and the two guard tests (`theme.test.ts` for contrast, `darkMode.test.ts` for stray colours). (ADR 0007)
 4. `src/ui/`: `Screen`, `Text`, `Button`, `Card`, `TextField`, `RatingStars`, `EmptyState`, the snackbar. Every screen is built from these.
 

@@ -82,6 +82,7 @@ export function SpotDetailScreen() {
         ListHeaderComponent={
           <SpotHeader
             spot={spot.data}
+            visits={visits.data}
             onAddVisit={() => router.push({ pathname: '/capture', params: { spotId } })}
           />
         }
@@ -133,9 +134,16 @@ function SpotActions({ spot }: { spot: SpotSummary }) {
             <IconButton
               icon="edit"
               aria-label="Edit spot"
+              variant="outlined"
               onPress={() => router.push({ pathname: '/spot/[id]/edit', params: { id: spot.id } })}
             />
-            <IconButton icon="delete-outline" aria-label="Delete spot" onPress={onDelete} />
+            <IconButton
+              icon="delete-outline"
+              aria-label="Delete spot"
+              variant="outlined"
+              color="danger"
+              onPress={onDelete}
+            />
           </HeaderActions>
         ),
       }}
@@ -150,7 +158,7 @@ function NoVisits() {
   return (
     <Card style={styles.empty}>
       <Icon name="no-meals" size={32} color={theme.colors.textMuted} />
-      <Text variant="label">No visits here yet</Text>
+      <Text variant="heading">No visits here yet</Text>
       <Text color="textMuted" align="center">
         Add one with the button above, or delete this spot from the menu at the top.
       </Text>
@@ -167,6 +175,6 @@ const makeStyles = (t: Theme) =>
   ({
     content: { padding: t.spacing.lg, paddingBottom: t.spacing.xl },
     header: { marginBottom: t.spacing.md },
-    separator: { height: t.spacing.sm },
+    separator: { height: t.spacing.md },
     empty: { alignItems: 'center', gap: t.spacing.sm, padding: t.spacing.xl },
   }) as const;

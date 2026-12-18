@@ -17,9 +17,10 @@ A local-first React Native (Expo) app built as a mobile development portfolio pr
 - **Spots**: every meal belongs to a spot. Saving suggests logged spots within 50 m, or names a new one with its address looked up for you.
 - **Map**: every spot as a clustered marker, with a preview card (visits, average rating, latest photo).
 - **Journal**: a timeline of meals with sticky day headings.
+- **Explore**: every spot as a photo grid with search and Top Rated / Regular / New badges.
 - **Spot and meal pages**: static map, figures, every visit; edit anything, move a meal to another spot, delete with **Undo**.
 - **Offline-first**: SQLite on the device (Drizzle ORM) is the source of truth, so everything works without a network.
-- **Polish**: light and dark themes (including the maps), accessible labels on every control, and clear states for empty lists, denied permissions and crashes.
+- **Polish**: a Stitch-designed look (Figtree, the Breeze palette), light and dark themes (including the maps), accessible labels on every control, and clear states for empty lists, denied permissions and crashes.
 
 ## Architecture
 
@@ -69,7 +70,7 @@ src/
   db/         Drizzle schema, migrations, test database
   lib/        pure, fully tested helpers
   theme/      colour, spacing and type tokens; light + dark
-  ui/         primitives: Screen, Text, Button, Card, TextField, RatingStars, snackbar…
+  ui/         primitives: Screen, Text, Button, Card, TextField, AppBar, Chip, RatingStars, snackbar…
 ```
 
 ## Testing

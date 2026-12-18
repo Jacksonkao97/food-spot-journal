@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { KeyboardAvoidingView, ScrollView } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LocationSection } from '@/features/capture/components/LocationSection';
@@ -112,17 +112,22 @@ function EditEntryForm({ entry }: { entry: EntryWithDetails }) {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <LocationSection
-          location={
-            location
-              ? { status: 'found', location: { ...location, source: 'manual' } }
-              : { status: 'unavailable' }
+        <EntryFormFields
+          control={control}
+          spots={spots}
+          locationSlot={
+            <LocationSection
+              location={
+                location
+                  ? { status: 'found', location: { ...location, source: 'manual' } }
+                  : { status: 'unavailable' }
+              }
+              label="Where you ate"
+              error={formState.errors.location?.message}
+              onEdit={() => setPickingLocation(true)}
+            />
           }
-          label="Where you ate"
-          error={formState.errors.location?.message}
-          onEdit={() => setPickingLocation(true)}
         />
-        <EntryFormFields control={control} spots={spots} />
       </ScrollView>
       <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.footer}>
         {update.isError ? (
@@ -130,13 +135,20 @@ function EditEntryForm({ entry }: { entry: EntryWithDetails }) {
             {"Couldn't save your changes. Please try again."}
           </Text>
         ) : null}
-        <Button
-          label="Save changes"
-          icon="check"
-          fullWidth
-          loading={update.isPending || update.isSuccess}
-          onPress={() => void onSave()}
-        />
+        <View style={styles.actions}>
+          <Button
+            label="Discard"
+            variant="secondary"
+            onPress={() => router.back()}
+            style={styles.action}
+          />
+          <Button
+            label="Save Meal"
+            loading={update.isPending || update.isSuccess}
+            onPress={() => void onSave()}
+            style={styles.action}
+          />
+        </View>
       </SafeAreaView>
       <LocationPickerModal
         visible={pickingLocation}
@@ -153,6 +165,8 @@ const makeStyles = (t: Theme) =>
   ({
     fill: { flex: 1 },
     content: { padding: t.spacing.lg, gap: t.spacing.xl },
+    actions: { flexDirection: 'row', gap: t.spacing.md },
+    action: { flex: 1 },
     footer: {
       paddingHorizontal: t.spacing.lg,
       paddingTop: t.spacing.md,

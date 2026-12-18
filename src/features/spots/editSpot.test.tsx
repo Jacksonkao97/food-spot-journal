@@ -35,11 +35,11 @@ const routes = {
 async function renderEdit(id: string) {
   const result = await renderRouter(routes, { initialUrl: '/', wrapper: DataProviders });
   await act(() => router.push(`/spot/${id}/edit`));
-  await screen.findByLabelText('Spot name');
+  await screen.findByLabelText('Spot Name');
   return { ...result, user: userEvent.setup() };
 }
 
-const saveChanges = () => screen.getByRole('button', { name: 'Save changes' });
+const saveChanges = () => screen.getByRole('button', { name: 'Save Spot' });
 
 beforeEach(() => {
   repos = createTestRepositories();
@@ -59,8 +59,8 @@ it('renames the spot, fixes the address and moves the pin', async () => {
   });
   const { user, getPathname } = await renderEdit(spot.id);
 
-  expect(screen.getByLabelText('Spot name')).toHaveDisplayValue('Din Tai Fung');
-  await user.type(screen.getByLabelText('Spot name'), ' Xinyi');
+  expect(screen.getByLabelText('Spot Name')).toHaveDisplayValue('Din Tai Fung');
+  await user.type(screen.getByLabelText('Spot Name'), ' Xinyi');
   await user.type(screen.getByLabelText('Address'), '194 Xinyi Rd');
   await user.press(screen.getByRole('button', { name: 'Move pin' }));
   await fireEvent(screen.getByLabelText(/^Spot location/), 'dragEnd', {
@@ -83,7 +83,7 @@ it('needs a name', async () => {
   const spot = repos.spots.create({ name: 'Din Tai Fung', ...taipei });
   const { user } = await renderEdit(spot.id);
 
-  await user.clear(screen.getByLabelText('Spot name'));
+  await user.clear(screen.getByLabelText('Spot Name'));
   await user.press(saveChanges());
 
   expect(await screen.findByText('Give the spot a name')).toBeOnTheScreen();

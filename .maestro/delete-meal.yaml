@@ -15,7 +15,7 @@ tags: [core]
 - tapOn: 'Delete'
 
 - assertVisible: 'Meal deleted'
-- assertVisible: 'No meals yet'
+- assertVisible: 'No Food Spots Logged Yet'
 
 # Undo brings it back.
 - tapOn: 'Undo'

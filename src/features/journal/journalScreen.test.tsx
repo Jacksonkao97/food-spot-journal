@@ -93,11 +93,13 @@ beforeEach(() => {
 
 afterEach(() => repos.close());
 
-it('points to the capture button when the journal is empty', async () => {
+it('offers to log the first visit when the journal is empty', async () => {
   await renderJournal();
 
-  expect(await screen.findByRole('heading', { name: 'No meals yet' })).toBeOnTheScreen();
-  expect(screen.getByText(/Tap the camera button below/)).toBeOnTheScreen();
+  expect(
+    await screen.findByRole('heading', { name: 'No Food Spots Logged Yet' }),
+  ).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Log First Visit' })).toBeOnTheScreen();
 });
 
 it('groups meals by day, newest first', async () => {
@@ -160,7 +162,7 @@ it('leaves out deleted meals', async () => {
 
 it('shows a meal as soon as it is saved', async () => {
   await renderJournal();
-  await screen.findByRole('heading', { name: 'No meals yet' });
+  await screen.findByRole('heading', { name: 'No Food Spots Logged Yet' });
 
   logMeal('Xiao long bao', 'Din Tai Fung', today(12));
   await act(() => queryClient.invalidateQueries({ queryKey: queryKeys.entries.all }));
@@ -168,7 +170,7 @@ it('shows a meal as soon as it is saved', async () => {
   await waitFor(() =>
     expect(screen.getByRole('button', { name: /^Xiao long bao/ })).toBeOnTheScreen(),
   );
-  expect(screen.queryByRole('heading', { name: 'No meals yet' })).not.toBeOnTheScreen();
+  expect(screen.queryByRole('heading', { name: 'No Food Spots Logged Yet' })).not.toBeOnTheScreen();
 });
 
 it('says so when the journal cannot be read', async () => {

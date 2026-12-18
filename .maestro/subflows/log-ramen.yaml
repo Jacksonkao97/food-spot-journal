@@ -2,20 +2,20 @@
 # ending on that spot's page.
 appId: io.github.jacksonkao97.foodspotjournal
 ---
-- tapOn: 'Capture a meal'
+- tapOn: 'Add Visit'
 - runFlow:
     file: pick-photo.yaml
     env:
       PHOTO: ramen.jpg
 - assertVisible: 'Location from photo.*'
 - tapOn: 'Continue'
-- tapOn: 'Spot name'
+- tapOn: 'Spot Name'
 - inputText: 'Ichiran Shibuya'
 - tapOn: 'Dish'
 - inputText: 'Tonkotsu ramen'
 - hideKeyboard
 - tapOn: '4 stars'
-- tapOn: 'Save'
+- tapOn: 'Save Visit'
 - extendedWaitUntil:
-    visible: 'Add another visit'
+    visible: 'Add Another Visit'
     timeout: 10000

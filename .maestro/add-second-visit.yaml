@@ -7,7 +7,7 @@ tags: [core]
 - runFlow: subflows/log-ramen.yaml
 
 # gyoza.jpg has no GPS: the spot's own location fills in, and the spot is picked already.
-- tapOn: 'Add another visit'
+- tapOn: 'Add Another Visit'
 - runFlow:
     file: subflows/pick-photo.yaml
     env:
@@ -19,7 +19,7 @@ tags: [core]
 - inputText: 'Gyoza'
 - hideKeyboard
 - tapOn: '5 stars'
-- tapOn: 'Save'
+- tapOn: 'Save Visit'
 
 - extendedWaitUntil:
     visible: '2 visits'

@@ -95,41 +95,64 @@ function EntryDetails({ entry }: { entry: EntryWithDetails }) {
               <IconButton
                 icon="edit"
                 aria-label="Edit meal"
+                variant="outlined"
                 onPress={() =>
                   router.push({ pathname: '/entry/[id]/edit', params: { id: entry.id } })
                 }
               />
-              <IconButton icon="delete-outline" aria-label="Delete meal" onPress={onDelete} />
+              <IconButton
+                icon="delete-outline"
+                aria-label="Delete meal"
+                variant="outlined"
+                color="danger"
+                onPress={onDelete}
+              />
             </HeaderActions>
           ),
         }}
       />
-      <MealPhoto photo={entry.photo} dishName={entry.dishName} />
       <View style={styles.body}>
+        <MealPhoto photo={entry.photo} dishName={entry.dishName} />
         <View style={styles.headline}>
-          <Text variant="title" role="heading">
+          <Text variant="display" role="heading">
             {entry.dishName}
           </Text>
-          <RatingStars value={entry.rating} size={24} />
-          <Text color="textMuted">{formatVisitDateTime(entry.visitedAt)}</Text>
+          <View style={styles.ratingRow}>
+            <RatingStars value={entry.rating} size={20} />
+            <Text variant="label" color="textMuted" tabular aria-hidden>
+              {`${entry.rating}/5`}
+            </Text>
+          </View>
+          <Text variant="caption" color="textMuted" tabular>
+            {formatVisitDateTime(entry.visitedAt)}
+          </Text>
         </View>
 
-        <Card onPress={openSpot} aria-label={`Open ${entry.spot.name}`} style={styles.spotCard}>
+        <Card onPress={openSpot} aria-label={`Open ${entry.spot.name}`}>
           <View style={styles.row}>
-            <Icon name="storefront" color={theme.colors.primary} />
-            <Text variant="label" numberOfLines={1} style={styles.fill}>
-              {entry.spot.name}
-            </Text>
+            <View style={styles.spotBadge}>
+              <Icon name="storefront" size={20} color={theme.colors.primary} />
+            </View>
+            <View style={styles.fill}>
+              <Text variant="heading" numberOfLines={1}>
+                {entry.spot.name}
+              </Text>
+              <Text variant="caption" color="textMuted">
+                View spot and every visit
+              </Text>
+            </View>
             <Icon name="chevron-right" color={theme.colors.textMuted} />
           </View>
         </Card>
 
         {entry.notes ? (
           <View style={styles.notes}>
-            <Text variant="heading" role="heading">
+            <Text variant="headline" role="heading">
               Notes
             </Text>
-            <Text selectable>{entry.notes}</Text>
+            <Card>
+              <Text selectable>{entry.notes}</Text>
+            </Card>
           </View>
         ) : null}
       </View>
@@ -163,12 +186,26 @@ function MealPhoto({ photo, dishName }: { photo: EntryPhoto | null; dishName: st
 const makeStyles = (t: Theme) =>
   ({
     content: { gap: 0, paddingBottom: t.spacing.xl },
-    photo: { width: '100%', backgroundColor: t.colors.surfaceMuted },
+    photo: {
+      width: '100%',
+      borderRadius: t.radius.xl,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      backgroundColor: t.colors.surfaceMuted,
+    },
     placeholder: { aspectRatio: 4 / 3, alignItems: 'center', justifyContent: 'center' },
     body: { padding: t.spacing.lg, gap: t.spacing.xl },
     headline: { gap: t.spacing.sm },
-    spotCard: { padding: t.spacing.md },
+    ratingRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
     row: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
-    fill: { flex: 1 },
-    notes: { gap: t.spacing.sm },
+    spotBadge: {
+      width: 40,
+      height: 40,
+      borderRadius: t.radius.pill,
+      backgroundColor: t.colors.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    fill: { flex: 1, gap: 2 },
+    notes: { gap: t.spacing.md },
   }) as const;

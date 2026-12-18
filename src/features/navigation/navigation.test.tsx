@@ -80,7 +80,9 @@ describe('navigation shell', () => {
     await user.press(screen.getByRole('tab', { name: 'Journal' }));
 
     expect(screen).toHavePathname('/journal');
-    expect(await screen.findByRole('heading', { name: 'No meals yet' })).toBeOnTheScreen();
+    expect(
+      await screen.findByRole('heading', { name: 'No Food Spots Logged Yet' }),
+    ).toBeOnTheScreen();
     expect(screen.getByRole('tab', { name: 'Journal' })).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Map' })).not.toBeSelected();
   });
@@ -88,7 +90,7 @@ describe('navigation shell', () => {
   it('opens the capture flow from the capture button and closes it again', async () => {
     const user = await renderApp('/journal');
 
-    await user.press(screen.getByRole('button', { name: 'Capture a meal' }));
+    await user.press(screen.getByRole('button', { name: 'Add Visit' }));
 
     expect(screen).toHavePathname('/capture');
 

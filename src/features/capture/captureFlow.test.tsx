@@ -12,6 +12,7 @@ import { RepositoryProvider } from '@/data/RepositoryProvider';
 import { createTestRepositories, type TestRepositories } from '@/data/testing';
 import type { Coordinates } from '@/lib/geo';
 
+import { CaptureDetailsScreen } from './CaptureDetailsScreen';
 import { CaptureLayout } from './CaptureLayout';
 import { CaptureReviewScreen, formatTakenAt } from './CaptureReviewScreen';
 import { CaptureScreen } from './CaptureScreen';
@@ -102,9 +103,11 @@ const mockedLaunchImageLibrary = jest.mocked(launchImageLibraryAsync);
 const routes = {
   _layout: () => <Stack />,
   index: () => null,
+  journal: () => null,
   'capture/_layout': CaptureLayout,
   'capture/index': CaptureScreen,
   'capture/review': CaptureReviewScreen,
+  'capture/details': CaptureDetailsScreen,
 };
 
 const photo = { uri: 'file:///cache/meal.jpg', width: 3000, height: 4000, format: 'jpg' };
@@ -351,6 +354,20 @@ describe('taking a photo', () => {
 
     expect(screen).toHavePathname('/');
 
+    expect(useCaptureDraftStore.getState().draft).toBeNull();
+  });
+});
+
+describe('discarding', () => {
+  it('closes the whole flow from the details form and lands on the Journal', async () => {
+    const user = await renderCapture();
+    await user.press(screen.getByRole('button', { name: 'Take photo' }));
+    await user.press(await screen.findByRole('button', { name: 'Continue' }));
+    expect(screen).toHavePathname('/capture/details');
+
+    await user.press(screen.getByRole('button', { name: 'Discard' }));
+
+    expect(screen).toHavePathname('/journal');
     expect(useCaptureDraftStore.getState().draft).toBeNull();
   });
 });

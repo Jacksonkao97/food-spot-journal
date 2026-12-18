@@ -14,9 +14,13 @@ import { Text } from './Text';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
+/** `compact` is the small pill used inside cards and rows ("Use GPS", "Move Pin"). */
+export type ButtonSize = 'regular' | 'compact';
+
 export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   label: string;
   variant?: ButtonVariant;
+  size?: ButtonSize;
   /** Leading icon. */
   icon?: IconName;
   /** Shows a spinner and blocks presses while an action runs. */
@@ -26,17 +30,22 @@ export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   style?: StyleProp<ViewStyle>;
 };
 
-const variantColors: Record<ButtonVariant, { background: ColorToken | null; content: ColorToken }> =
-  {
-    primary: { background: 'primary', content: 'onPrimary' },
-    secondary: { background: 'surfaceMuted', content: 'text' },
-    ghost: { background: null, content: 'primary' },
-    danger: { background: 'danger', content: 'onDanger' },
-  };
+const variantColors: Record<
+  ButtonVariant,
+  { background: ColorToken | null; content: ColorToken; icon?: ColorToken; outlined?: boolean }
+> = {
+  primary: { background: 'primary', content: 'onPrimary' },
+  // Breeze secondary pill: inset surface with a hairline, as on "Discard".
+  secondary: { background: 'surfaceMuted', content: 'text', icon: 'primary', outlined: true },
+  ghost: { background: null, content: 'primary' },
+  danger: { background: 'danger', content: 'onDanger' },
+};
 
+/** Breeze pill button. */
 export function Button({
   label,
   variant = 'primary',
+  size = 'regular',
   icon,
   loading = false,
   disabled = false,
@@ -46,9 +55,10 @@ export function Button({
 }: ButtonProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const { background, content } = variantColors[variant];
+  const { background, content, icon: iconToken, outlined } = variantColors[variant];
   const contentColor = theme.colors[content];
   const isDisabled = disabled || loading;
+  const compact = size === 'compact';
 
   return (
     <Pressable
@@ -57,9 +67,12 @@ export function Button({
       aria-disabled={isDisabled}
       aria-busy={loading}
       disabled={isDisabled}
+      hitSlop={compact ? 6 : undefined}
       style={({ pressed }) => [
         styles.base,
+        compact && styles.compact,
         background && { backgroundColor: theme.colors[background] },
+        outlined && styles.outlined,
         fullWidth && styles.fullWidth,
         pressed && styles.pressed,
         isDisabled && styles.disabled,
@@ -69,8 +82,10 @@ export function Button({
     >
       {/* Keep the label in the layout while loading so the button doesn't change size. */}
       <View style={[styles.content, loading && styles.hidden]}>
-        {icon && <Icon name={icon} size={20} color={contentColor} />}
-        <Text variant="label" color={content} numberOfLines={1}>
+        {icon && (
+          <Icon name={icon} size={compact ? 18 : 20} color={theme.colors[iconToken ?? content]} />
+        )}
+        <Text variant={compact ? 'labelMedium' : 'label'} color={content} numberOfLines={1}>
           {label}
         </Text>
       </View>
@@ -89,6 +104,8 @@ const makeStyles = (t: Theme) =>
       justifyContent: 'center',
       alignSelf: 'flex-start',
     },
+    compact: { minHeight: 36, paddingHorizontal: t.spacing.lg },
+    outlined: { borderWidth: 1, borderColor: t.colors.border },
     fullWidth: { alignSelf: 'stretch' },
     content: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
     hidden: { opacity: 0 },

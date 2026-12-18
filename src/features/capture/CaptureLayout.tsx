@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { useEffect } from 'react';
 
+import { StackHeader } from '@/features/navigation/components/StackHeader';
 import { useTheme } from '@/theme';
 
 import { useCaptureDraftStore } from './captureDraftStore';
@@ -20,13 +21,13 @@ export function CaptureLayout() {
     <Stack
       screenOptions={{
         contentStyle: { backgroundColor: theme.colors.background },
-        headerBackButtonDisplayMode: 'minimal',
+        header: (props) => <StackHeader {...props} />,
       }}
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="review" options={{ title: 'Review photo' }} />
-      <Stack.Screen name="details" options={{ title: 'Add details' }} />
-      <Stack.Screen name="location" options={{ title: 'Set location' }} />
+      <Stack.Screen name="review" options={{ title: 'Review Photo' }} />
+      <Stack.Screen name="details" options={{ title: 'Log New Spot' }} />
+      <Stack.Screen name="location" options={{ title: 'Place Pin' }} />
     </Stack>
   );
 }

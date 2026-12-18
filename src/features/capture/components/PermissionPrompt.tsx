@@ -35,7 +35,7 @@ export function PermissionPrompt({
   return (
     <Screen edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.topBar}>
-        <IconButton icon="close" aria-label="Close" onPress={onClose} />
+        <IconButton icon="close" aria-label="Close" variant="outlined" onPress={onClose} />
       </View>
       <EmptyState
         icon={icon}
@@ -68,6 +68,6 @@ export function PermissionPrompt({
 
 const makeStyles = (t: Theme) =>
   ({
-    topBar: { flexDirection: 'row', marginLeft: -t.spacing.sm },
+    topBar: { flexDirection: 'row' },
     actions: { alignSelf: 'stretch', gap: t.spacing.md },
   }) as const;
