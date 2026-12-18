@@ -61,9 +61,12 @@ export function SpotGridCard({ spot, badge, onPress }: SpotGridCardProps) {
             {spot.address ?? 'No address yet'}
           </Text>
         </View>
+        <Text variant="labelSmall" color="textMuted" tabular numberOfLines={1}>
+          {formatVisitCount(spot.visitCount)}
+        </Text>
         <View style={styles.footer}>
           <Text variant="labelSmall" tabular numberOfLines={1} style={styles.figures}>
-            {figures}
+            {rating ? `${rating}★` : 'No ratings'}
           </Text>
           <Text variant="labelSmall" color="primary">
             View Spot
