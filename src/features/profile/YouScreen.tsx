@@ -191,14 +191,8 @@ const makeStyles = (t: Theme) =>
   ({
     content: { padding: t.spacing.lg, paddingTop: 0, gap: t.spacing.md },
     card: { borderRadius: t.radius.xxl - 4, backgroundColor: t.colors.primary, overflow: 'hidden' },
-    // Tall enough to read as a passport even before the first stamp: the kicker sits at
-    // the top and the holder's name at the bottom.
-    cardBody: {
-      minHeight: 150,
-      justifyContent: 'space-between',
-      gap: t.spacing.lg,
-      padding: t.spacing.lg + 2,
-    },
+    // Tall enough to read as a passport even before the first stamp; the text stays at the top.
+    cardBody: { minHeight: 150, gap: t.spacing.xs, padding: t.spacing.lg + 2 },
     holder: { gap: t.spacing.xs },
     kicker: { letterSpacing: 1.6 },
     code: {
