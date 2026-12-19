@@ -1,11 +1,22 @@
-import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 import MapView from 'react-native-maps';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useCurrentLocation } from '@/features/capture/hooks/useCurrentLocation';
 import { useSpots } from '@/features/spots/hooks/useSpots';
 import { formatVisitCount } from '@/features/spots/spotFormat';
 import type { SpotSummary } from '@/features/spots/spot.schema';
+import { filterSpots, MAP_FILTERS, searchSpots, type MapFilter } from '@/features/spots/spotSearch';
 import {
   fromLatLng,
   regionAround,
@@ -13,7 +24,7 @@ import {
   WORLD_REGION,
   type Region,
 } from '@/lib/mapRegion';
-import { mapAppearance, useTheme, useThemedStyles, type Theme } from '@/theme';
+import { fontFamilies, mapAppearance, useTheme, useThemedStyles, type Theme } from '@/theme';
 import { Button, Card, EmptyState, Icon, IconButton, Screen, Text } from '@/ui';
 
 import { ClusterMarker } from './components/ClusterMarker';
@@ -22,7 +33,10 @@ import { SpotPreviewCard } from './components/SpotPreviewCard';
 import { useSpotMarkers } from './hooks/useSpotMarkers';
 import { hasLocationPermission, locateMe } from './locateMe';
 
-/** The Map tab, and the app's home screen: every spot as a marker, clustered when zoomed out. */
+/**
+ * The Map tab: every spot as a photo pin, clustered when zoomed out, with search and filter
+ * chips on top. Opened as `/map?spotId=…` (a spot page's Map button), that spot is picked.
+ */
 export function MapScreen() {
   const spots = useSpots();
 
@@ -51,15 +65,53 @@ function SpotMap({ spots }: { spots: SpotSummary[] }) {
   const router = useRouter();
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const insets = useSafeAreaInsets();
   const mapRef = useRef<MapView>(null);
+  const { spotId } = useLocalSearchParams<{ spotId?: string }>();
+  const here = useCurrentLocation();
 
-  const [initialRegion] = useState<Region>(() => regionForPoints(spots) ?? WORLD_REGION);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<MapFilter>('all');
+  const shown = useMemo(
+    () => searchSpots(filterSpots(spots, filter, new Date()), query),
+    [spots, filter, query],
+  );
+
+  const [initialRegion] = useState<Region>(() => {
+    const target = spotId ? spots.find((s) => s.id === spotId) : undefined;
+    return target ? regionAround(target) : (regionForPoints(spots) ?? WORLD_REGION);
+  });
   const [region, setRegion] = useState(initialRegion);
-  const { markers, index } = useSpotMarkers(spots, region);
+  const { markers, index } = useSpotMarkers(shown, region);
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(spotId ?? null);
   // Looked up on every render so the card shows fresh figures, and closes if the spot is deleted.
   const selected = spots.find((s) => s.id === selectedId) ?? null;
+
+  // A spot page's Map button: pick that spot and fly to it, even when the tab was already open.
+  const [handledSpotId, setHandledSpotId] = useState(spotId);
+  if (spotId && spotId !== handledSpotId) {
+    setHandledSpotId(spotId);
+    setSelectedId(spotId);
+    setFilter('all');
+    setQuery('');
+  }
+  const flyTo = spotId ? spots.find((s) => s.id === spotId) : undefined;
+  const flyLat = flyTo?.lat;
+  const flyLng = flyTo?.lng;
+  useEffect(() => {
+    if (flyLat === undefined || flyLng === undefined) return;
+    mapRef.current?.animateToRegion(regionAround({ lat: flyLat, lng: flyLng }));
+  }, [spotId, flyLat, flyLng]);
+
+  const openDirections = (spot: SpotSummary) => {
+    const destination = `${spot.lat},${spot.lng}`;
+    const url =
+      Platform.OS === 'ios'
+        ? `https://maps.apple.com/?daddr=${destination}`
+        : `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
+    void Linking.openURL(url).catch(() => undefined);
+  };
 
   const [showsUser, setShowsUser] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -137,7 +189,7 @@ function SpotMap({ spots }: { spots: SpotSummary[] }) {
           ) : (
             <SpotMarker
               key={marker.key}
-              identifier={marker.spot.id}
+              spot={marker.spot}
               coordinate={marker.coordinate}
               selected={marker.spot.id === selectedId}
               onPress={() => setSelectedId(marker.spot.id)}
@@ -147,16 +199,72 @@ function SpotMap({ spots }: { spots: SpotSummary[] }) {
         )}
       </MapView>
 
-      <View style={styles.top} pointerEvents="box-none">
+      <View style={[styles.top, { paddingTop: insets.top + 12 }]} pointerEvents="box-none">
+        <View style={styles.searchRow}>
+          <View style={styles.search}>
+            <Icon name="search" size={20} color={theme.colors.textMuted} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Find a spot or a street"
+              placeholderTextColor={theme.colors.textMuted}
+              aria-label="Find a spot or a street"
+              returnKeyType="search"
+              style={styles.searchInput}
+            />
+            {query ? (
+              <IconButton icon="close" aria-label="Clear search" onPress={() => setQuery('')} />
+            ) : null}
+          </View>
+          <IconButton
+            icon="my-location"
+            aria-label="Centre on me"
+            aria-busy={locating}
+            disabled={locating}
+            onPress={() => void centreOnMe()}
+            style={styles.roundButton}
+          />
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chips}
+          keyboardShouldPersistTaps="handled"
+        >
+          {MAP_FILTERS.map((chip) => {
+            const on = chip.value === filter;
+            return (
+              <Pressable
+                key={chip.value}
+                role="button"
+                aria-selected={on}
+                aria-label={chip.label}
+                onPress={() => setFilter(chip.value)}
+                style={[styles.chip, on && styles.chipOn]}
+              >
+                <Text variant="labelMedium" color={on ? 'onInverseSurface' : 'text'}>
+                  {chip.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
         {spots.length === 0 ? (
           <Card>
             <Text variant="heading" role="heading">
               No spots yet
             </Text>
             <Text color="textMuted">
-              Tap Add Visit to log your first meal. Every spot you try shows up here as a pin.
+              Tap + to add your first meal. Every spot you try shows up here as a pin.
             </Text>
           </Card>
+        ) : shown.length === 0 ? (
+          <View style={styles.notice}>
+            <Icon name="search-off" size={18} color={theme.colors.textMuted} />
+            <Text role="alert" variant="caption" style={styles.noticeText}>
+              No spots match. Try another name or filter.
+            </Text>
+          </View>
         ) : null}
         {notice ? (
           <View style={styles.notice}>
@@ -178,18 +286,11 @@ function SpotMap({ spots }: { spots: SpotSummary[] }) {
       </View>
 
       <View style={styles.bottom} pointerEvents="box-none">
-        <IconButton
-          icon="my-location"
-          aria-label="Centre on me"
-          aria-busy={locating}
-          disabled={locating}
-          onPress={() => void centreOnMe()}
-          variant="outlined"
-          style={styles.centreButton}
-        />
         {selected ? (
           <SpotPreviewCard
             spot={selected}
+            here={here}
+            onDirections={() => openDirections(selected)}
             onOpen={() => router.push({ pathname: '/spot/[id]', params: { id: selected.id } })}
             onClose={() => setSelectedId(null)}
           />
@@ -199,6 +300,13 @@ function SpotMap({ spots }: { spots: SpotSummary[] }) {
   );
 }
 
+const SHADOW = {
+  elevation: 3,
+  shadowOpacity: 0.08,
+  shadowRadius: 14,
+  shadowOffset: { width: 0, height: 4 },
+};
+
 const makeStyles = (t: Theme) =>
   ({
     root: { flex: 1, backgroundColor: t.colors.background },
@@ -207,18 +315,62 @@ const makeStyles = (t: Theme) =>
       top: 0,
       left: 0,
       right: 0,
-      padding: t.spacing.lg,
-      gap: t.spacing.sm,
+      paddingHorizontal: t.spacing.lg,
+      gap: t.spacing.sm + 2,
     },
-    // Breeze notice pill over the map.
+    searchRow: { flexDirection: 'row', gap: t.spacing.sm },
+    search: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: t.spacing.sm + 2,
+      height: 48,
+      paddingLeft: t.spacing.lg,
+      paddingRight: t.spacing.xs,
+      borderRadius: 24,
+      backgroundColor: t.colors.surface,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      shadowColor: t.colors.shadow,
+      ...SHADOW,
+    },
+    searchInput: {
+      flex: 1,
+      minHeight: 44,
+      color: t.colors.text,
+      fontFamily: fontFamilies['400'],
+      fontSize: 15,
+    },
+    roundButton: {
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      backgroundColor: t.colors.surface,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      shadowColor: t.colors.shadow,
+      ...SHADOW,
+    },
+    chips: { gap: 6 },
+    chip: {
+      height: 34,
+      paddingHorizontal: t.spacing.md,
+      borderRadius: 17,
+      justifyContent: 'center',
+      backgroundColor: t.colors.surface,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+    },
+    chipOn: { backgroundColor: t.colors.inverseSurface, borderColor: t.colors.inverseSurface },
     notice: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: t.spacing.sm,
+      minHeight: 44,
       paddingLeft: t.spacing.lg,
       paddingRight: t.spacing.xs,
-      borderRadius: t.radius.xl,
-      backgroundColor: t.colors.surfaceMuted,
+      borderRadius: t.radius.lg,
+      backgroundColor: t.colors.surface,
       borderWidth: 1,
       borderColor: t.colors.border,
     },
@@ -229,18 +381,7 @@ const makeStyles = (t: Theme) =>
       right: 0,
       bottom: 0,
       paddingHorizontal: t.spacing.lg,
-      // Clear the floating "Add Visit" button above the tab bar.
-      paddingBottom: t.spacing.sm,
+      paddingBottom: t.spacing.lg,
       gap: t.spacing.md,
-    },
-    centreButton: {
-      alignSelf: 'flex-end',
-      width: 44,
-      height: 44,
-      elevation: 3,
-      shadowColor: t.colors.shadow,
-      shadowOpacity: 0.15,
-      shadowRadius: 4,
-      shadowOffset: { width: 0, height: 2 },
     },
   }) as const;

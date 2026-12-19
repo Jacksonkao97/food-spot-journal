@@ -1,5 +1,4 @@
 import type { SpotSummary } from '@/features/spots/spot.schema';
-import type { ColorToken } from '@/theme';
 
 /** Spots whose name or address contains `query`, ignoring case and accents. */
 export function searchSpots(spots: SpotSummary[], query: string): SpotSummary[] {
@@ -18,30 +17,34 @@ function normalize(text: string): string {
     .trim();
 }
 
-export type SpotBadge = { label: string; color: ColorToken };
+export type MapFilter = 'all' | 'regulars' | 'topRated' | 'notBackLately';
 
-const NEW_SPOT_DAYS = 7;
-const TOP_RATED_MIN = 4.5;
+export const MAP_FILTERS: readonly { value: MapFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'regulars', label: 'Regulars' },
+  { value: 'topRated', label: 'Top rated' },
+  { value: 'notBackLately', label: 'Not back lately' },
+];
+
 const REGULAR_MIN_VISITS = 3;
+const TOP_RATED_MIN = 4.5;
+const NOT_BACK_LATELY_DAYS = 30;
 
 /**
- * The corner badge of an Explore card, derived from the spot's own figures:
- * "Top Rated" (average 4.5+), "Regular" (3+ visits), "New" (logged this week), else none.
+ * The Map tab's filter chips: regulars (3+ visits), top rated (average 4.5+) and spots you
+ * haven't been back to for 30 days or more.
  */
-export function spotBadge(spot: SpotSummary, now: Date): SpotBadge | null {
-  if (spot.averageRating !== null && spot.averageRating >= TOP_RATED_MIN) {
-    return { label: 'Top Rated', color: 'tertiary' };
+export function filterSpots(spots: SpotSummary[], filter: MapFilter, now: Date): SpotSummary[] {
+  switch (filter) {
+    case 'all':
+      return spots;
+    case 'regulars':
+      return spots.filter((spot) => spot.visitCount >= REGULAR_MIN_VISITS);
+    case 'topRated':
+      return spots.filter((spot) => (spot.averageRating ?? 0) >= TOP_RATED_MIN);
+    case 'notBackLately': {
+      const cutoff = now.getTime() - NOT_BACK_LATELY_DAYS * 24 * 60 * 60 * 1000;
+      return spots.filter((spot) => (spot.lastVisitedAt?.getTime() ?? 0) <= cutoff);
+    }
   }
-  if (spot.visitCount >= REGULAR_MIN_VISITS) return { label: 'Regular', color: 'secondary' };
-  const ageMs = now.getTime() - spot.createdAt.getTime();
-  if (ageMs >= 0 && ageMs < NEW_SPOT_DAYS * 24 * 60 * 60 * 1000) {
-    return { label: 'New', color: 'text' };
-  }
-  return null;
 }
-
-/**
- * Cuisine filters from the design. Spots have no categories yet, so only "All Spots" filters;
- * the rest are placeholders.
- */
-export const CATEGORY_PLACEHOLDERS = ['Coffee', 'Bakery', 'Noodles', 'Pizza', 'Cocktails'] as const;

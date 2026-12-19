@@ -41,7 +41,12 @@ export function MonthCalendar({
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <IconButton icon="chevron-left" aria-label="Previous month" variant="outlined" onPress={onPrevious} />
+        <IconButton
+          icon="chevron-left"
+          aria-label="Previous month"
+          variant="outlined"
+          onPress={onPrevious}
+        />
         <View style={styles.titleBox}>
           <Text variant="headline" role="heading" align="center">
             {title}
@@ -51,11 +56,22 @@ export function MonthCalendar({
             {spots === 1 ? '1 spot' : `${spots} spots`}
           </Text>
         </View>
-        <IconButton icon="chevron-right" aria-label="Next month" variant="outlined" onPress={onNext} />
+        <IconButton
+          icon="chevron-right"
+          aria-label="Next month"
+          variant="outlined"
+          onPress={onNext}
+        />
       </View>
       <View style={styles.week}>
         {weekdayInitials().map((initial, index) => (
-          <Text key={index} variant="labelSmall" color="textMuted" align="center" style={styles.cell}>
+          <Text
+            key={index}
+            variant="labelSmall"
+            color="textMuted"
+            align="center"
+            style={styles.cell}
+          >
             {initial}
           </Text>
         ))}
@@ -81,16 +97,14 @@ export function MonthCalendar({
                 onPress={() => onSelect(cell.key)}
                 style={styles.cell}
               >
-                <View
-                  style={[
-                    styles.day,
-                    today && styles.today,
-                    selected && styles.selected,
-                  ]}
-                >
+                <View style={[styles.day, today && styles.today, selected && styles.selected]}>
                   {photo ? (
                     <>
-                      <Image source={{ uri: photoUri(photo) }} style={styles.photo} contentFit="cover" />
+                      <Image
+                        source={{ uri: photoUri(photo) }}
+                        style={styles.photo}
+                        contentFit="cover"
+                      />
                       <View style={styles.tag}>
                         <Text variant="labelSmall" color="onPrimary" style={styles.tagText}>
                           {day}
@@ -123,7 +137,12 @@ const makeStyles = (t: Theme) =>
       borderColor: t.colors.border,
       backgroundColor: t.colors.surface,
     },
-    header: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm, marginBottom: t.spacing.sm },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: t.spacing.sm,
+      marginBottom: t.spacing.sm,
+    },
     titleBox: { flex: 1 },
     week: { flexDirection: 'row', justifyContent: 'space-between' },
     cell: { width: CELL + 4, height: CELL + 8, alignItems: 'center', justifyContent: 'center' },

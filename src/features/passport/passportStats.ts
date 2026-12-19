@@ -69,7 +69,8 @@ export function bestStreak(entries: readonly { visitedAt: Date }[]): number {
   for (const key of days) {
     const [y, m, d] = key.split('-').map(Number) as [number, number, number];
     const day = new Date(y, m - 1, d);
-    const next = previous && new Date(previous.getFullYear(), previous.getMonth(), previous.getDate() + 1);
+    const next =
+      previous && new Date(previous.getFullYear(), previous.getMonth(), previous.getDate() + 1);
     run = next && next.getTime() === day.getTime() ? run + 1 : 1;
     best = Math.max(best, run);
     previous = day;

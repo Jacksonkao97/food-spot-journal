@@ -14,7 +14,7 @@ export function TabsLayout() {
 
   return (
     <Tabs
-      tabBar={(props) => <TabBar {...props} onAddPress={() => router.push('/add')} />}
+      tabBar={(props) => <TabBar {...props} onAddPress={() => router.push('/capture')} />}
       screenOptions={{
         header: ({ options, route }) => (
           <AppBar

@@ -10,5 +10,5 @@ appId: io.github.jacksonkao97.foodspotjournal
     permissions:
       all: allow
 - extendedWaitUntil:
-    visible: 'Map of your food spots'
+    visible: 'Your passport is empty'
     timeout: 20000

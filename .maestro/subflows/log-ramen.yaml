@@ -1,21 +1,20 @@
-# Logs ramen.jpg (which has GPS in its EXIF) as the first visit to a new spot,
-# ending on that spot's page.
+# Logs ramen.jpg (which has GPS in its EXIF) as the first visit to a new spot
+# from the + button's drawer, ending on that spot's page.
 appId: io.github.jacksonkao97.foodspotjournal
 ---
-- tapOn: 'Add Visit'
+- tapOn: 'Add a meal'
 - runFlow:
     file: pick-photo.yaml
     env:
       PHOTO: ramen.jpg
-- assertVisible: 'Location from photo.*'
-- tapOn: 'Continue'
+- assertVisible: 'Location from photo'
 - tapOn: 'Spot Name'
 - inputText: 'Ichiran Shibuya'
 - tapOn: 'Dish'
 - inputText: 'Tonkotsu ramen'
 - hideKeyboard
 - tapOn: '4 stars'
-- tapOn: 'Save Visit'
+- tapOn: 'Save to journal'
 - extendedWaitUntil:
-    visible: 'Add Another Visit'
+    visible: 'Add another visit'
     timeout: 10000

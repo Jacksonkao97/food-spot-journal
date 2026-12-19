@@ -36,6 +36,8 @@ describe('profileStats', () => {
 
 describe('passportCode', () => {
   it('spells out the totals', () => {
-    expect(passportCode({ spots: 23, meals: 41 })).toBe('P<FSJ<<FOOD<<PASSPORT<<<23SPOTS<<41MEALS<<');
+    expect(passportCode({ spots: 23, meals: 41 })).toBe(
+      'P<FSJ<<FOOD<<PASSPORT<<<23SPOTS<<41MEALS<<',
+    );
   });
 });

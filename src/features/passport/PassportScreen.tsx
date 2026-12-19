@@ -56,7 +56,13 @@ export function PassportScreen() {
           icon="badge"
           title="Your passport is empty"
           message="Every spot you log goes in here, and going back adds to its visit count."
-          action={<Button label="Add your first meal" icon="add" onPress={() => router.push('/add')} />}
+          action={
+            <Button
+              label="Add your first meal"
+              icon="add"
+              onPress={() => router.push('/capture')}
+            />
+          }
         />
       </Screen>
     );
@@ -76,7 +82,8 @@ export function PassportScreen() {
               <DayHeading date={first.visitedAt} now={now} meals={day.data.length} />
               <View style={styles.grid}>
                 {day.data.map((entry, index) => {
-                  const fullWidth = day.data.length === 1 || (index === day.data.length - 1 && index % 2 === 0);
+                  const fullWidth =
+                    day.data.length === 1 || (index === day.data.length - 1 && index % 2 === 0);
                   const n = numbers.get(entry.id) ?? 1;
                   const badge = visitLabel(n);
                   return (

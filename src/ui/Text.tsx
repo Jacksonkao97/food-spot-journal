@@ -46,5 +46,10 @@ export function Text({
   // `fontWeight`, which Android would otherwise apply again as a synthetic bold.
   const { fontWeight, ...resolved } = flat;
 
-  return <RNText style={[resolved, { fontFamily: fontFamilyFor(fontWeight, displayVariants.has(variant)) }]} {...rest} />;
+  return (
+    <RNText
+      style={[resolved, { fontFamily: fontFamilyFor(fontWeight, displayVariants.has(variant)) }]}
+      {...rest}
+    />
+  );
 }

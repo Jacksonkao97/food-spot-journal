@@ -47,7 +47,13 @@ describe('visitNumbers', () => {
 
 describe('bestStreak', () => {
   it('finds the longest run of consecutive days, across months', () => {
-    const visits = [at(2026, 11, 30), at(2026, 12, 1), at(2026, 12, 1, 19), at(2026, 12, 2), at(2026, 12, 9)];
+    const visits = [
+      at(2026, 11, 30),
+      at(2026, 12, 1),
+      at(2026, 12, 1, 19),
+      at(2026, 12, 2),
+      at(2026, 12, 9),
+    ];
 
     expect(bestStreak(visits.map((visitedAt) => ({ visitedAt })))).toBe(3);
   });

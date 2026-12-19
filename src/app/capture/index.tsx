@@ -1,1 +1,1 @@
-export { CaptureScreen as default } from '@/features/capture/CaptureScreen';
+export { AddSheetScreen as default } from '@/features/capture/AddSheetScreen';

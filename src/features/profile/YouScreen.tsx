@@ -187,7 +187,11 @@ const makeStyles = (t: Theme) =>
     card: { borderRadius: t.radius.xxl - 4, backgroundColor: t.colors.primary, overflow: 'hidden' },
     cardBody: { padding: t.spacing.lg + 2, gap: t.spacing.xs },
     kicker: { letterSpacing: 1.6 },
-    code: { paddingHorizontal: t.spacing.lg + 2, paddingVertical: t.spacing.md - 2, backgroundColor: t.colors.primaryRaised },
+    code: {
+      paddingHorizontal: t.spacing.lg + 2,
+      paddingVertical: t.spacing.md - 2,
+      backgroundColor: t.colors.primaryRaised,
+    },
     codeText: { letterSpacing: 1.4 },
     totals: { flexDirection: 'row', gap: t.spacing.sm },
     total: {

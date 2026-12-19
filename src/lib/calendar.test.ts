@@ -1,4 +1,11 @@
-import { addMonths, isSameMonth, monthGrid, startOfMonth, weekdayInitials, weeks } from './calendar';
+import {
+  addMonths,
+  isSameMonth,
+  monthGrid,
+  startOfMonth,
+  weekdayInitials,
+  weeks,
+} from './calendar';
 
 describe('monthGrid', () => {
   it('pads December 2026 so it starts on Tuesday and ends on a full week', () => {

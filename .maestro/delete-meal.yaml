@@ -1,4 +1,5 @@
 # Issue #19, flow 3: delete a meal → it disappears from the Journal (and can come back).
+# The Journal opens on this month, with today's meals under the calendar.
 appId: io.github.jacksonkao97.foodspotjournal
 name: Delete a meal from the Journal
 tags: [core]
@@ -15,7 +16,7 @@ tags: [core]
 - tapOn: 'Delete'
 
 - assertVisible: 'Meal deleted'
-- assertVisible: 'No Food Spots Logged Yet'
+- assertVisible: 'No meals yet'
 
 # Undo brings it back.
 - tapOn: 'Undo'

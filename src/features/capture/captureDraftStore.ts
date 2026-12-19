@@ -54,6 +54,8 @@ type CaptureDraftState = {
    * `null` from the capture button. Outlives retakes; `reset` clears it.
    */
   targetSpotId: string | null;
+  /** True once the user chose "New spot" in the add drawer, before taking the photo. */
+  newSpotChosen: boolean;
   /** Starts a draft for a photo just taken, replacing any old one. Returns its id. */
   startCameraDraft: (photo: CapturedPhoto, capturedAt: Date) => number;
   /** Starts a draft for a photo picked from the gallery, replacing any old one. Returns its id. */
@@ -69,7 +71,10 @@ type CaptureDraftState = {
   setManualLocation: (draftId: number, coords: Coordinates) => void;
   /** Throws the photo away (retake). Keeps the target spot. */
   clearDraft: () => void;
+  /** Adds the meal to an existing spot (`newSpotChosen` turns off). */
   setTargetSpotId: (spotId: string | null) => void;
+  /** Adds the meal to a new spot, placed where the photo was taken. */
+  chooseNewSpot: () => void;
   /** Ends the capture flow: forgets the draft and the target spot. */
   reset: () => void;
 };
@@ -79,6 +84,7 @@ let nextDraftId = 1;
 export const useCaptureDraftStore = create<CaptureDraftState>()((set) => ({
   draft: null,
   targetSpotId: null,
+  newSpotChosen: false,
   startCameraDraft: (photo, capturedAt) => {
     const id = nextDraftId++;
     set({
@@ -126,8 +132,9 @@ export const useCaptureDraftStore = create<CaptureDraftState>()((set) => ({
       draft?.id === draftId ? { draft: { ...draft, manualLocation: coords } } : {},
     ),
   clearDraft: () => set({ draft: null }),
-  setTargetSpotId: (targetSpotId) => set({ targetSpotId }),
-  reset: () => set({ draft: null, targetSpotId: null }),
+  setTargetSpotId: (targetSpotId) => set({ targetSpotId, newSpotChosen: false }),
+  chooseNewSpot: () => set({ targetSpotId: null, newSpotChosen: true }),
+  reset: () => set({ draft: null, targetSpotId: null, newSpotChosen: false }),
 }));
 
 /**

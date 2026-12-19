@@ -96,21 +96,21 @@ const makeStyles = (t: Theme) =>
     labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     helperRow: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.sm },
     helper: { flex: 1 },
-    // Breeze inset field: surface-2 fill with a hairline, primary outline on focus.
+    // White field with a hairline, cobalt outline on focus.
     input: {
       ...t.typography.bodyLarge,
       fontFamily: fontFamilyFor(t.typography.bodyLarge.fontWeight),
       fontWeight: undefined,
       color: t.colors.text,
-      backgroundColor: t.colors.surfaceMuted,
-      minHeight: t.minTouchTarget,
-      paddingHorizontal: t.spacing.lg,
+      backgroundColor: t.colors.surface,
+      minHeight: 50,
+      paddingHorizontal: t.spacing.md + 2,
       paddingVertical: t.spacing.md,
-      borderRadius: t.radius.md,
+      borderRadius: t.radius.lg,
       borderWidth: 1,
       borderColor: t.colors.border,
     },
-    multiline: { minHeight: 96, textAlignVertical: 'top' },
+    multiline: { minHeight: 72, textAlignVertical: 'top' },
     focused: { borderColor: t.colors.primary },
     invalid: { borderColor: t.colors.danger },
   }) as const;

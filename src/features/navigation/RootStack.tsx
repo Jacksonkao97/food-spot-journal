@@ -6,7 +6,8 @@ import { StackHeader } from './components/StackHeader';
 
 /**
  * The app's top-level stack: the tabs at the bottom, with detail screens pushed
- * over them and the capture flow as a full-screen modal.
+ * over them and the add flow as a see-through modal, so its drawer sits over the screen
+ * it was opened from.
  */
 export function RootStack() {
   const theme = useTheme();
@@ -21,13 +22,17 @@ export function RootStack() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen
         name="capture"
-        options={{ presentation: 'fullScreenModal', headerShown: false }}
+        options={{
+          presentation: 'transparentModal',
+          animation: 'fade',
+          headerShown: false,
+          contentStyle: { backgroundColor: 'transparent' },
+        }}
       />
-      <Stack.Screen name="spot/[id]/index" options={{ title: 'Spot Details' }} />
+      <Stack.Screen name="spot/[id]/index" options={{ headerShown: false }} />
       <Stack.Screen name="spot/[id]/edit" options={{ title: 'Edit Spot' }} />
       <Stack.Screen name="entry/[id]/index" options={{ title: 'Meal Details' }} />
       <Stack.Screen name="entry/[id]/edit" options={{ title: 'Edit Meal' }} />
-      <Stack.Screen name="settings" options={{ title: 'Settings' }} />
     </Stack>
   );
 }

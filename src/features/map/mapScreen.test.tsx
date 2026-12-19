@@ -227,8 +227,80 @@ describe('preview card', () => {
 
     await fireEvent.press(screen.getByLabelText('Ramen Spot, 0 visits'));
 
-    expect(screen.getByText('No ratings yet')).toBeOnTheScreen();
+    expect(screen.getByText('0 visits')).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Rated/)).not.toBeOnTheScreen();
     expect(screen.queryByLabelText('Latest meal at Ramen Spot')).not.toBeOnTheScreen();
+  });
+
+  it('opens directions to the spot in the maps app', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+    const { user } = await openPreview();
+
+    await user.press(screen.getByRole('button', { name: 'Directions' }));
+
+    expect(openURL).toHaveBeenCalledWith(expect.stringContaining(`${taipei.lat},${taipei.lng}`));
+  });
+});
+
+describe('search and filters', () => {
+  beforeEach(() => {
+    logVisit('Ramen Spot', taipei, { rating: 5 });
+    logVisit('Ramen Spot', taipei, { rating: 5 });
+    logVisit('Ramen Spot', taipei, { rating: 4 });
+    logVisit('Sushi Bar', tokyo, { rating: 3 });
+  });
+
+  it('shows only the spots whose name matches the search', async () => {
+    const { user } = await renderMap();
+    expect(markers()).toHaveLength(2);
+
+    await user.type(screen.getByLabelText('Find a spot or a street'), 'sushi');
+
+    expect(markers()).toHaveLength(1);
+    expect(screen.getByLabelText('Sushi Bar, 1 visit')).toBeOnTheScreen();
+
+    await user.press(screen.getByRole('button', { name: 'Clear search' }));
+    expect(markers()).toHaveLength(2);
+  });
+
+  it('says so when nothing matches', async () => {
+    const { user } = await renderMap();
+
+    await user.type(screen.getByLabelText('Find a spot or a street'), 'pizza');
+
+    expect(markers()).toHaveLength(0);
+    expect(screen.getByText('No spots match. Try another name or filter.')).toBeOnTheScreen();
+  });
+
+  it('filters to regulars and top-rated spots', async () => {
+    const { user } = await renderMap();
+    expect(screen.getByRole('button', { name: 'All' })).toBeSelected();
+
+    await user.press(screen.getByRole('button', { name: 'Regulars' }));
+    expect(screen.getByRole('button', { name: 'Regulars' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'All' })).not.toBeSelected();
+    expect(markers()).toHaveLength(1);
+    expect(screen.getByLabelText('Ramen Spot, 3 visits')).toBeOnTheScreen();
+
+    await user.press(screen.getByRole('button', { name: 'Top rated' }));
+    expect(markers()).toHaveLength(1);
+    expect(screen.getByLabelText('Ramen Spot, 3 visits')).toBeOnTheScreen();
+
+    await user.press(screen.getByRole('button', { name: 'All' }));
+    expect(markers()).toHaveLength(2);
+  });
+});
+
+describe('opened from a spot page', () => {
+  it('picks the spot and centres the map on it', async () => {
+    const spotId = logVisit('Ramen Spot', taipei);
+    logVisit('Sushi Bar', tokyo);
+
+    await renderRouter(routes, { initialUrl: `/?spotId=${spotId}`, wrapper: DataProviders });
+    await screen.findByTestId('map-view');
+
+    expect(screen.getByRole('heading', { name: 'Ramen Spot' })).toBeOnTheScreen();
+    expect(screen.getByTestId('map-view').props.initialRegion).toEqual(regionAround(taipei));
   });
 });
 

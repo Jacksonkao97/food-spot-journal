@@ -38,17 +38,14 @@ export function JournalScreen() {
   const [picked, setPicked] = useState<string | null>(null);
   // Until a day is tapped, show the newest day with meals in the month, else today.
   const selectedKey =
-    picked ??
-    days.find((day) => isSameMonth(day.data[0]!.visitedAt, month))?.key ??
-    dayKey(now);
+    picked ?? days.find((day) => isSameMonth(day.data[0]!.visitedAt, month))?.key ?? dayKey(now);
 
   useLayoutEffect(() => {
     navigation.setOptions({ headerRight: () => <ModeToggle mode={mode} onChange={setMode} /> });
   }, [navigation, mode]);
 
   const openEntry = useCallback(
-    (entry: EntryWithDetails) =>
-      router.push({ pathname: '/entry/[id]', params: { id: entry.id } }),
+    (entry: EntryWithDetails) => router.push({ pathname: '/entry/[id]', params: { id: entry.id } }),
     [router],
   );
   const renderCard = useCallback(
@@ -84,7 +81,13 @@ export function JournalScreen() {
           icon="ramen-dining"
           title="No meals yet"
           message="Each meal you log shows up here, day by day."
-          action={<Button label="Add a meal" icon="add" onPress={() => router.push('/add')} />}
+          action={
+            <Button
+              label="Add your first meal"
+              icon="add"
+              onPress={() => router.push('/capture')}
+            />
+          }
         />
       </Screen>
     );
@@ -136,9 +139,7 @@ export function JournalScreen() {
             No meals logged this day.
           </Text>
         ) : (
-          selectedMeals.map((entry) => (
-            <View key={entry.id}>{renderCard({ item: entry })}</View>
-          ))
+          selectedMeals.map((entry) => <View key={entry.id}>{renderCard({ item: entry })}</View>)
         )}
       </ScrollView>
     </Screen>

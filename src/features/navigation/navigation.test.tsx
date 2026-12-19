@@ -7,20 +7,25 @@ import { createQueryClient } from '@/data/queryClient';
 import { RepositoryProvider } from '@/data/RepositoryProvider';
 import { createTestRepositories, type TestRepositories } from '@/data/testing';
 
+import { AddSheetScreen } from '@/features/capture/AddSheetScreen';
 import { CaptureLayout } from '@/features/capture/CaptureLayout';
-import { CaptureReviewScreen } from '@/features/capture/CaptureReviewScreen';
+import { CaptureLocationScreen } from '@/features/capture/CaptureLocationScreen';
 import { CaptureScreen } from '@/features/capture/CaptureScreen';
 import { EditEntryScreen } from '@/features/entries/EditEntryScreen';
 import { EntryDetailScreen } from '@/features/entries/EntryDetailScreen';
 import { JournalScreen } from '@/features/journal/JournalScreen';
 import { MapScreen } from '@/features/map/MapScreen';
-import { SettingsScreen } from '@/features/settings/SettingsScreen';
+import { PassportScreen } from '@/features/passport/PassportScreen';
+import { YouScreen } from '@/features/profile/YouScreen';
 import { EditSpotScreen } from '@/features/spots/EditSpotScreen';
 import { SpotDetailScreen } from '@/features/spots/SpotDetailScreen';
 
 import { RootStack } from './RootStack';
 import { TabsLayout } from './TabsLayout';
 
+jest.mock('@/features/capture/deviceLocation', () => ({
+  getDeviceLocation: jest.fn().mockResolvedValue(null),
+}));
 jest.mock('@/features/map/locateMe', () => ({
   locateMe: jest.fn(),
   hasLocationPermission: jest.fn().mockResolvedValue(false),
@@ -47,16 +52,18 @@ function DataProviders({ children }: { children: ReactNode }) {
 const routes = {
   _layout: RootStack,
   '(tabs)/_layout': TabsLayout,
-  '(tabs)/index': MapScreen,
+  '(tabs)/index': PassportScreen,
+  '(tabs)/map': MapScreen,
   '(tabs)/journal': JournalScreen,
+  '(tabs)/you': YouScreen,
   'capture/_layout': CaptureLayout,
-  'capture/index': CaptureScreen,
-  'capture/review': CaptureReviewScreen,
+  'capture/index': AddSheetScreen,
+  'capture/camera': CaptureScreen,
+  'capture/location': CaptureLocationScreen,
   'spot/[id]/index': SpotDetailScreen,
   'spot/[id]/edit': EditSpotScreen,
   'entry/[id]/index': EntryDetailScreen,
   'entry/[id]/edit': EditEntryScreen,
-  settings: SettingsScreen,
 };
 
 async function renderApp(initialUrl = '/') {
@@ -65,47 +72,55 @@ async function renderApp(initialUrl = '/') {
 }
 
 describe('navigation shell', () => {
-  it('opens on the Map tab', async () => {
+  it('opens on the Passport tab', async () => {
     await renderApp();
 
     expect(screen).toHavePathname('/');
-    expect(await screen.findByLabelText('Map of your food spots')).toBeOnTheScreen();
-    expect(screen.getByRole('tab', { name: 'Map' })).toBeSelected();
-    expect(screen.getByRole('tab', { name: 'Journal' })).not.toBeSelected();
-  });
-
-  it('switches to the Journal tab', async () => {
-    const user = await renderApp();
-
-    await user.press(screen.getByRole('tab', { name: 'Journal' }));
-
-    expect(screen).toHavePathname('/journal');
     expect(
-      await screen.findByRole('heading', { name: 'No Food Spots Logged Yet' }),
+      await screen.findByRole('heading', { name: 'Your passport is empty' }),
     ).toBeOnTheScreen();
-    expect(screen.getByRole('tab', { name: 'Journal' })).toBeSelected();
+    expect(screen.getByRole('tab', { name: 'Passport' })).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Map' })).not.toBeSelected();
   });
 
-  it('opens the capture flow from the capture button and closes it again', async () => {
+  it.each([
+    ['Map', '/map'],
+    ['Journal', '/journal'],
+    ['You', '/you'],
+  ])('switches to the %s tab', async (tab, path) => {
+    const user = await renderApp();
+
+    await user.press(screen.getByRole('tab', { name: tab }));
+
+    expect(screen).toHavePathname(path);
+    expect(screen.getByRole('tab', { name: tab })).toBeSelected();
+    expect(screen.getByRole('tab', { name: 'Passport' })).not.toBeSelected();
+  });
+
+  it('opens the add drawer from the + button and closes it with a tap outside', async () => {
     const user = await renderApp('/journal');
 
-    await user.press(screen.getByRole('button', { name: 'Add Visit' }));
+    await user.press(screen.getByRole('button', { name: 'Add a meal' }));
 
     expect(screen).toHavePathname('/capture');
+    expect(await screen.findByRole('heading', { name: 'Add a meal' })).toBeOnTheScreen();
 
     await user.press(screen.getByRole('button', { name: 'Close' }));
 
     expect(screen).toHavePathname('/journal');
   });
 
-  it('opens settings from the header', async () => {
-    const user = await renderApp();
+  it('opens the camera from the drawer and goes back to it', async () => {
+    const user = await renderApp('/journal');
+    await user.press(screen.getByRole('button', { name: 'Add a meal' }));
 
-    await user.press(screen.getByRole('button', { name: 'Settings' }));
+    await user.press(await screen.findByRole('button', { name: 'Take a photo' }));
 
-    expect(screen).toHavePathname('/settings');
-    expect(screen.getByText('Nothing to configure yet.')).toBeOnTheScreen();
+    expect(screen).toHavePathname('/capture/camera');
+
+    await user.press(await screen.findByRole('button', { name: 'Close' }));
+
+    expect(screen).toHavePathname('/capture');
   });
 
   it.each([
