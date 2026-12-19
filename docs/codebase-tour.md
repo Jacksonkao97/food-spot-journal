@@ -27,23 +27,26 @@ The data layer is plain TypeScript, the part that will feel most familiar.
 ## 4. App shell and UI kit (1 h)
 
 1. `src/app/`: every route is one line. `src/features/navigation/routeFiles.test.ts` enforces it. (ADR 0008)
-2. `src/features/navigation/RootLayout.tsx` (providers, snackbar host, error boundary), `RootStack.tsx` (which screens are modals), `TabsLayout.tsx` + `TabBar.tsx` (the floating Add Visit button).
+2. `src/features/navigation/RootLayout.tsx` (providers, snackbar host, error boundary), `RootStack.tsx` (which screens are modals), `TabsLayout.tsx` + `TabBar.tsx` (Passport, Map, the raised + button, Journal, You).
 3. `src/theme/`: colour tokens for light and dark, spacing and type scales, `useThemedStyles`, and the two guard tests (`theme.test.ts` for contrast, `darkMode.test.ts` for stray colours). (ADR 0007)
-4. `src/ui/`: `Screen`, `Text`, `Button`, `Card`, `TextField`, `RatingStars`, `EmptyState`, the snackbar. Every screen is built from these.
+4. `src/ui/`: `Screen`, `Text`, `Button`, `Card`, `TextField`, `RatingStars`, `StarPicker`, `BottomSheet`, `Menu`, `EmptyState`, the snackbar. Every screen is built from these.
 
 ## 5. Features, in the order a user meets them (half a day)
 
-1. **Map** (`src/features/map/MapScreen.tsx`, `hooks/useSpotMarkers.ts`, `components/SpotPreviewCard.tsx`, `locateMe.ts`). Test: `mapScreen.test.tsx`.
-2. **Capture**, the biggest feature. Read in flow order:
-   - `captureDraftStore.ts`: the Zustand store holding the photo and locations while you go through the screens.
-   - `CaptureScreen.tsx` + `components/CameraViewfinder.tsx` + `hooks/useCapturePermissions.ts`: camera, permissions, gallery.
+1. **Passport** (`src/features/passport/PassportScreen.tsx`, `passportStats.ts`): the home screen.
+2. **Adding a meal**, the biggest feature. Read in flow order:
+   - `captureDraftStore.ts`: the Zustand store holding the photo, locations and the picked spot while the drawer is open.
+   - `AddSheetScreen.tsx` + `components/AddChooseStep.tsx` (`addSheetSpots.ts`): the drawer, spot picker, camera or gallery.
+   - `CaptureScreen.tsx` + `components/CameraViewfinder.tsx` + `hooks/useCapturePermissions.ts`: camera and permissions.
    - `galleryPhoto.ts`: why Android needs `ACCESS_MEDIA_LOCATION` and the legacy picker.
-   - `CaptureReviewScreen.tsx` → `CaptureDetailsScreen.tsx` (react-hook-form + `entryForm.schema.ts`, nearby spot suggestions) → `CaptureLocationScreen.tsx`.
+   - `components/AddDetailsStep.tsx` (react-hook-form + `entryForm.schema.ts`, nearby spot suggestions) → `CaptureLocationScreen.tsx` for the pin.
    - `saveEntry.ts` + `src/features/photos/photoStorage.ts`: store the photo, write the rows in one transaction, clean up on failure. (ADR 0010)
-   - Tests: `captureFlow.test.tsx` (camera and gallery with mocked native modules), `captureDetails.test.tsx` (the form against a real database).
-3. **Journal** (`src/features/journal/JournalScreen.tsx`): `SectionList` with sticky day headings.
-4. **Spot and meal pages** (`src/features/spots/SpotDetailScreen.tsx`, `src/features/entries/EntryDetailScreen.tsx`): header actions, delete with undo.
-5. **Editing** (`EditEntryScreen.tsx`, `EditSpotScreen.tsx`): the same form fields as capture, reused with a different `useForm`, and `LocationPickerModal`.
+   - Test: `addFlow.test.tsx` (mocked native modules, real database).
+3. **Map** (`src/features/map/MapScreen.tsx`, `hooks/useSpotMarkers.ts`, `components/SpotMarker.tsx`, `components/SpotPreviewCard.tsx`, `locateMe.ts`). Test: `mapScreen.test.tsx`.
+4. **Journal** (`src/features/journal/JournalScreen.tsx`, `components/MonthCalendar.tsx`): month calendar or a `SectionList` with sticky day headings.
+5. **Spot and meal pages** (`src/features/spots/SpotDetailScreen.tsx`, `src/features/entries/EntryDetailScreen.tsx`): the ⋯ menu and header actions, delete with undo.
+6. **You** (`src/features/profile/YouScreen.tsx`, `profileStats.ts`).
+7. **Editing** (`EditEntryScreen.tsx`, `EditSpotScreen.tsx`): the same form fields as capture, reused with a different `useForm`, and `LocationPickerModal`.
 
 ## 6. Quality and shipping (1 h)
 

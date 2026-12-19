@@ -56,7 +56,7 @@ export function SpotPreviewCard({
           )}
         </View>
         <View style={styles.details}>
-          <Text variant="headline" numberOfLines={1} role="heading" style={styles.name}>
+          <Text variant="headline" numberOfLines={2} role="heading" style={styles.name}>
             {spot.name}
           </Text>
           <Text variant="caption" color="textMuted" numberOfLines={1}>

@@ -70,7 +70,7 @@ export function MonthCalendar({
             variant="labelSmall"
             color="textMuted"
             align="center"
-            style={styles.cell}
+            style={[styles.cell, styles.initial]}
           >
             {initial}
           </Text>
@@ -146,6 +146,7 @@ const makeStyles = (t: Theme) =>
     titleBox: { flex: 1 },
     week: { flexDirection: 'row', justifyContent: 'space-between' },
     cell: { width: CELL + 4, height: CELL + 8, alignItems: 'center', justifyContent: 'center' },
+    initial: { height: 24 },
     day: {
       width: CELL,
       height: CELL,

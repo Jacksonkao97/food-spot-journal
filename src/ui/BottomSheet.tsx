@@ -80,7 +80,7 @@ export function BottomSheet({
         aria-label={label}
         style={[
           styles.sheet,
-          expanded && { top: insets.top + 16 },
+          expanded && { top: insets.top + 16, maxHeight: '100%' },
           { paddingBottom: insets.bottom + 16, transform: [{ translateY }] },
         ]}
       >
