@@ -1,8 +1,11 @@
-import { Pressable, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { View } from 'react-native';
+import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 
-import { useTheme, useThemedStyles, type Theme } from '@/theme';
+import { motion, useTheme, useThemedStyles, type Theme } from '@/theme';
 
 import { Icon } from './Icon';
+import { PressableScale } from './PressableScale';
 import { MAX_RATING } from './RatingStars';
 
 export type StarPickerProps = {
@@ -12,27 +15,53 @@ export type StarPickerProps = {
   'aria-label'?: string;
 };
 
+/** The picked star swells a little and settles, so the rating reads as "stamped". */
+const STAR_POP = {
+  '0%': { transform: [{ scale: 1 }] },
+  '45%': { transform: [{ scale: 1.28 }] },
+  '100%': { transform: [{ scale: 1 }] },
+};
+
 /** Five big star buttons, filled up to the rating, for rating a meal in one tap. */
 export function StarPicker({ value, onChange, 'aria-label': label = 'Rating' }: StarPickerProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const reducedMotion = useReducedMotion();
 
   return (
     <View role="radiogroup" aria-label={label} style={styles.row}>
       {Array.from({ length: MAX_RATING }, (_, i) => {
         const star = i + 1;
         const on = star <= value;
+        const picked = star === value;
         return (
-          <Pressable
+          <PressableScale
             key={star}
             role="radio"
             aria-label={`${star} ${star === 1 ? 'star' : 'stars'}`}
-            aria-checked={value === star}
-            onPress={() => onChange(star)}
+            aria-checked={picked}
+            onPress={() => {
+              if (star !== value) void Haptics.selectionAsync().catch(() => {});
+              onChange(star);
+            }}
             style={({ pressed }) => [styles.star, on && styles.on, pressed && styles.pressed]}
           >
-            <Icon name="star" size={22} color={on ? theme.colors.star : theme.colors.starEmpty} />
-          </Pressable>
+            {/* Re-keyed whenever the rating changes, so the newly picked star plays its pop. */}
+            <Animated.View
+              key={picked ? `picked-${value}` : 'still'}
+              style={
+                picked && !reducedMotion
+                  ? {
+                      animationName: STAR_POP,
+                      animationDuration: motion.enter,
+                      animationTimingFunction: cubicBezier(...motion.easeOut),
+                    }
+                  : undefined
+              }
+            >
+              <Icon name="star" size={22} color={on ? theme.colors.star : theme.colors.starEmpty} />
+            </Animated.View>
+          </PressableScale>
         );
       })}
     </View>

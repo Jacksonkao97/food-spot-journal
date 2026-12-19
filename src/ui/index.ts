@@ -18,3 +18,5 @@ export * from './comingSoon';
 export * from './StarPicker';
 export * from './BottomSheet';
 export * from './Menu';
+export * from './PressableScale';
+export * from './motion';

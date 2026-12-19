@@ -1,8 +1,8 @@
 import { Image } from 'expo-image';
-import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
-import { Icon, Text } from '@/ui';
+import { Icon, PressableScale, Text } from '@/ui';
 
 import { photoUri } from '../photoStorage';
 
@@ -37,8 +37,9 @@ export function PhotoTile({
   const styles = useThemedStyles(makeStyles);
 
   return (
-    <Pressable
+    <PressableScale
       role="button"
+      pressedScale={0.98}
       aria-label={label}
       onPress={onPress}
       style={({ pressed }) => [styles.tile, { height }, pressed && styles.pressed, style]}
@@ -72,7 +73,7 @@ export function PhotoTile({
           {subtitle}
         </Text>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 

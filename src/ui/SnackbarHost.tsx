@@ -1,10 +1,13 @@
 import { useEffect } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useThemedStyles, type Theme } from '@/theme';
 
-import { useSnackbarStore } from './snackbarStore';
+import { layoutMotion } from './motion';
+import { PressableScale } from './PressableScale';
+import { useSnackbarStore, type Snackbar } from './snackbarStore';
 import { Text } from './Text';
 
 /** Long enough to read the message and reach "Undo" (Material suggests 4 to 10 s). */
@@ -30,41 +33,53 @@ export function SnackbarHost() {
     return () => clearTimeout(timer);
   }, [id, hide]);
 
-  if (!snackbar) return null;
-  const { action } = snackbar;
-
+  // The container stays mounted so a leaving snackbar can play its exit.
   return (
     <View
       pointerEvents="box-none"
       style={[styles.container, { bottom: insets.bottom + TAB_BAR_CLEARANCE }]}
     >
-      <View style={styles.snackbar}>
-        <Text
-          role="alert"
-          accessibilityLiveRegion="polite"
-          color="onInverseSurface"
-          style={styles.message}
-        >
-          {snackbar.message}
-        </Text>
-        {action ? (
-          <Pressable
-            role="button"
-            aria-label={action.label}
-            hitSlop={8}
-            onPress={() => {
-              hide(snackbar.id);
-              action.onPress();
-            }}
-            style={({ pressed }) => [styles.action, pressed && styles.pressed]}
-          >
-            <Text variant="label" color="inversePrimary">
-              {action.label}
-            </Text>
-          </Pressable>
-        ) : null}
-      </View>
+      {/* Keyed, so a new snackbar replaces the old one with its own entrance. */}
+      {snackbar ? <SnackbarCard key={snackbar.id} snackbar={snackbar} onHide={hide} /> : null}
     </View>
+  );
+}
+
+function SnackbarCard({ snackbar, onHide }: { snackbar: Snackbar; onHide: (id: number) => void }) {
+  const styles = useThemedStyles(makeStyles);
+  const { action } = snackbar;
+
+  return (
+    <Animated.View
+      entering={layoutMotion.riseIn}
+      exiting={layoutMotion.sinkOut}
+      style={styles.snackbar}
+    >
+      <Text
+        role="alert"
+        accessibilityLiveRegion="polite"
+        color="onInverseSurface"
+        style={styles.message}
+      >
+        {snackbar.message}
+      </Text>
+      {action ? (
+        <PressableScale
+          role="button"
+          aria-label={action.label}
+          hitSlop={8}
+          onPress={() => {
+            onHide(snackbar.id);
+            action.onPress();
+          }}
+          style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+        >
+          <Text variant="label" color="inversePrimary">
+            {action.label}
+          </Text>
+        </PressableScale>
+      ) : null}
+    </Animated.View>
   );
 }
 

@@ -1,8 +1,9 @@
-import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme, useThemedStyles, type ColorToken, type Theme } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
+import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 
 export type ChipProps = Omit<PressableProps, 'children' | 'style'> & {
@@ -29,7 +30,7 @@ export function Chip({
   const content: ColorToken = selected ? 'onPrimarySoft' : 'textMuted';
 
   return (
-    <Pressable
+    <PressableScale
       role="button"
       aria-label={label}
       aria-pressed={selected}
@@ -48,7 +49,7 @@ export function Chip({
       <Text variant="labelMedium" color={content} numberOfLines={1}>
         {label}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 

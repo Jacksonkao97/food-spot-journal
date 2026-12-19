@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
+import { layoutMotion } from './motion';
 import { Text } from './Text';
 
 export type EmptyStateProps = {
@@ -20,10 +21,10 @@ export function EmptyState({ icon, title, message, action }: EmptyStateProps) {
   const styles = useThemedStyles(makeStyles);
 
   return (
-    <View style={styles.root}>
-      <View style={styles.badge}>
+    <Animated.View entering={layoutMotion.fadeIn} style={styles.root}>
+      <Animated.View style={styles.badge}>
         <Icon name={icon} size={56} color={theme.colors.primary} />
-      </View>
+      </Animated.View>
       <Text variant="title" align="center" role="heading">
         {title}
       </Text>
@@ -32,8 +33,8 @@ export function EmptyState({ icon, title, message, action }: EmptyStateProps) {
           {message}
         </Text>
       ) : null}
-      {action ? <View style={styles.action}>{action}</View> : null}
-    </View>
+      {action ? <Animated.View style={styles.action}>{action}</Animated.View> : null}
+    </Animated.View>
   );
 }
 

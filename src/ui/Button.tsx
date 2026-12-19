@@ -1,6 +1,5 @@
 import {
   ActivityIndicator,
-  Pressable,
   View,
   type PressableProps,
   type StyleProp,
@@ -10,6 +9,7 @@ import {
 import { useTheme, useThemedStyles, type ColorToken, type Theme } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
+import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -61,7 +61,7 @@ export function Button({
   const compact = size === 'compact';
 
   return (
-    <Pressable
+    <PressableScale
       role="button"
       aria-label={label}
       aria-disabled={isDisabled}
@@ -90,7 +90,7 @@ export function Button({
         </Text>
       </View>
       {loading && <ActivityIndicator color={contentColor} style={styles.spinner} />}
-    </Pressable>
+    </PressableScale>
   );
 }
 

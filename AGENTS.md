@@ -141,6 +141,14 @@ Docs: https://docs.expo.dev/eas/index.md
 - New colour pairs that draw text or meaningful graphics get a row in the contrast test (`src/theme/theme.test.ts`).
 - Controls drawn over the camera preview use `camera`, `onCamera` and `cameraScrim` (the same in light and dark), and `IconButton variant="overlay"`.
 
+## Motion
+
+- `react-native-reanimated` 4 (with `react-native-worklets`) and `expo-haptics`, both in Expo Go. Not core `Animated` for new work (`BottomSheet` still uses it).
+- Durations and the ease-out curve are the `motion` tokens in `src/theme/tokens.ts`; shared `entering` / `exiting` builders are `layoutMotion` in `src/ui/motion.ts` (`riseIn`, `sinkOut`, `fadeIn`). They follow the system Reduce Motion setting.
+- Press feedback: `PressableScale` from `@/ui` shrinks a control while held (0.97, or 0.98 for cards, 0.92 for icon buttons and the + button) with a Reanimated CSS transition. `Button`, `IconButton`, `Card`, `Chip`, `PhotoTile`, the star buttons and the + button use it. Tabs don't: they switch too often for motion.
+- Where things move: the picked star pops (`StarPicker`), the map's spot card and the snackbar rise in and sink out, empty states fade in. Haptics: a selection tick on a new rating, a success buzz when a meal is saved. Haptics are never the only feedback.
+- Jest loads Reanimated's web build through `jest.resolver.js` and calls `setUpTests()` in `jest.setup.ts`, so animations jump to their end state in tests.
+
 ## Testing
 
 - Jest with the `jest-expo` preset, run with `npm test`. Tests sit next to the code they cover as `*.test.ts(x)`.
