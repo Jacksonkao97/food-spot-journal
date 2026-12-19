@@ -62,12 +62,14 @@ function IdCard({ stats }: { stats: ProfileStats }) {
         <Text variant="labelSmall" color="onPrimary" style={styles.kicker}>
           FOOD PASSPORT
         </Text>
-        <Text variant="headline" color="onPrimary" role="heading">
-          Your passport
-        </Text>
-        <Text variant="caption" color="onPrimary">
-          {favourite ? `${since} · ${favourite.name} regular` : since}
-        </Text>
+        <View style={styles.holder}>
+          <Text variant="headline" color="onPrimary" role="heading">
+            Your passport
+          </Text>
+          <Text variant="caption" color="onPrimary">
+            {favourite ? `${since} · ${favourite.name} regular` : since}
+          </Text>
+        </View>
       </View>
       <View style={styles.code} aria-hidden>
         <Text variant="labelSmall" color="onPrimary" numberOfLines={1} style={styles.codeText}>
@@ -189,7 +191,15 @@ const makeStyles = (t: Theme) =>
   ({
     content: { padding: t.spacing.lg, paddingTop: 0, gap: t.spacing.md },
     card: { borderRadius: t.radius.xxl - 4, backgroundColor: t.colors.primary, overflow: 'hidden' },
-    cardBody: { padding: t.spacing.lg + 2, gap: t.spacing.xs },
+    // Tall enough to read as a passport even before the first stamp: the kicker sits at
+    // the top and the holder's name at the bottom.
+    cardBody: {
+      minHeight: 150,
+      justifyContent: 'space-between',
+      gap: t.spacing.lg,
+      padding: t.spacing.lg + 2,
+    },
+    holder: { gap: t.spacing.xs },
     kicker: { letterSpacing: 1.6 },
     code: {
       paddingHorizontal: t.spacing.lg + 2,
