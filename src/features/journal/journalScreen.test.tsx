@@ -98,11 +98,12 @@ beforeEach(() => {
 
 afterEach(() => repos.close());
 
-it('offers to add the first meal when the journal is empty', async () => {
+it('says there are no meals yet when the journal is empty', async () => {
   await renderJournal();
 
   expect(await screen.findByRole('heading', { name: 'No meals yet' })).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Add your first meal' })).toBeOnTheScreen();
+  // The + in the tab bar is the way to add one, so the empty state has no button of its own.
+  expect(screen.queryByRole('button', { name: 'Add your first meal' })).toBeNull();
 });
 
 it('opens on this month, with the newest day with meals picked', async () => {

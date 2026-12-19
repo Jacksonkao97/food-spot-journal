@@ -46,18 +46,8 @@ const makeStyles = (t: Theme) =>
       gap: t.spacing.md,
       paddingHorizontal: t.spacing.xl,
     },
-    // Breeze "Start Journal": a framed tile where the design puts its illustration.
-    badge: {
-      width: 144,
-      height: 144,
-      borderRadius: t.radius.xl,
-      backgroundColor: t.colors.surface,
-      borderWidth: 1,
-      borderColor: t.colors.border,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: t.spacing.md,
-    },
+    // The icon sits straight on the screen background, like the text below it: no tile.
+    badge: { marginBottom: t.spacing.sm },
     message: { maxWidth: 320 },
     action: { marginTop: t.spacing.md, alignSelf: 'stretch', alignItems: 'center' },
   }) as const;

@@ -120,7 +120,7 @@ Docs: https://docs.expo.dev/eas/index.md
 - Query errors don't throw: each screen shows its own "Couldn't load…" `EmptyState`. A failed migration shows the `DatabaseProvider` error screen.
 - Permissions: camera (prompt, or "Open settings" once denied for good), location (the viewfinder's "Location off" chip asks again or opens Settings; the Map's "Centre on me" notice does the same), and photo locations on Android (a gallery draft records `photoLocationBlocked`, and the drawer offers "Open settings").
 - No location: the drawer's location row offers "Place pin"; saving without one shows "Place a pin where you ate".
-- Empty states: Passport ("Your passport is empty"), Map ("No spots yet" card, "No spots match" for a search), Journal ("No meals yet"), spot page (`NoVisits` card).
+- Empty states: Passport ("Your passport is empty"), Map ("No spots yet" card, "No spots match" for a search), Journal ("No meals yet"), spot page (`NoVisits` card). `EmptyState` draws its icon straight on the background (no tile), and the Passport and Journal empty states have no button: the tab bar's + is how you add a meal (Jackson's call, 2026-12-19).
 - Dark mode: every colour comes from the theme (`src/theme/darkMode.test.ts` fails on a hex or `rgb()` colour outside `src/theme`). Maps take `mapAppearance(theme)`: `userInterfaceStyle` for Apple Maps and a dark `customMapStyle` for Google Maps on Android, which has no dark mode of its own.
 
 ## Photo storage
