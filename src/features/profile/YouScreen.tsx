@@ -8,6 +8,7 @@ import { useSpots } from '@/features/spots/hooks/useSpots';
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
 import { EmptyState, Icon, Screen, showComingSoon, Text } from '@/ui';
 
+import { AppearancePicker } from './components/AppearancePicker';
 import { passportCode, profileStats, type ProfileStats } from './profileStats';
 
 const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
@@ -148,13 +149,16 @@ function Settings() {
   const styles = useThemedStyles(makeStyles);
   const rows = [
     { label: 'Account & sync', value: 'Coming soon', highlight: true, feature: 'Account sync' },
-    { label: 'Appearance', value: 'System', feature: 'Choosing light or dark' },
     { label: 'Export my journal', value: 'CSV', feature: 'Export' },
     { label: 'About', value: `v${APP_VERSION}` },
   ];
   return (
     <View style={styles.settings}>
-      {rows.map((row, index) => (
+      <View style={styles.appearance}>
+        <Text variant="heading">Appearance</Text>
+        <AppearancePicker />
+      </View>
+      {rows.map((row) => (
         <Pressable
           key={row.label}
           role="button"
@@ -162,7 +166,7 @@ function Settings() {
           onPress={row.feature ? () => showComingSoon(row.feature) : undefined}
           style={({ pressed }) => [
             styles.settingRow,
-            index > 0 && styles.settingDivider,
+            styles.settingDivider,
             pressed && row.feature && styles.pressed,
           ]}
         >
@@ -234,6 +238,7 @@ const makeStyles = (t: Theme) =>
       minHeight: 52,
       paddingHorizontal: t.spacing.lg,
     },
+    appearance: { gap: t.spacing.md, padding: t.spacing.lg },
     settingDivider: { borderTopWidth: 1, borderTopColor: t.colors.border },
     settingLabel: { flex: 1 },
     pressed: { backgroundColor: t.colors.surfaceMuted },

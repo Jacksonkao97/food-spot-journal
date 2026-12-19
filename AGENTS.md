@@ -93,7 +93,7 @@ Docs: https://docs.expo.dev/eas/index.md
 ## Passport and You tabs
 
 - `PassportScreen` (`/`): the passport card (spots, "+N this month", meals, regulars, average rating from `passportStats`) and the three latest days as photo tiles (`PhotoTile`, badge from `visitNumbers` / `visitLabel`).
-- `YouScreen` (`/you`): the passport ID card (`profileStats`, `passportCode`), totals with the best streak, "Your regulars" bars, and settings rows (placeholders via `showComingSoon`).
+- `YouScreen` (`/you`): the passport ID card (`profileStats`, `passportCode`), totals with the best streak, "Your regulars" bars, the Appearance picker (System / Light / Dark, `AppearancePicker`) and settings rows (placeholders via `showComingSoon`).
 
 ## Spot and entry detail
 
@@ -121,6 +121,7 @@ Docs: https://docs.expo.dev/eas/index.md
 - Permissions: camera (prompt, or "Open settings" once denied for good), location (the viewfinder's "Location off" chip asks again or opens Settings; the Map's "Centre on me" notice does the same), and photo locations on Android (a gallery draft records `photoLocationBlocked`, and the drawer offers "Open settings").
 - No location: the drawer's location row offers "Place pin"; saving without one shows "Place a pin where you ate".
 - Empty states: Passport ("Your passport is empty"), Map ("No spots yet" card, "No spots match" for a search), Journal ("No meals yet"), spot page (`NoVisits` card). `EmptyState` draws its icon straight on the background (no tile), and the Passport and Journal empty states have no button: the tab bar's + is how you add a meal (Jackson's call, 2026-12-19).
+- Light and dark: `useTheme()` follows the phone unless the user picked Light or Dark under You → Appearance (`useAppearanceStore` in `src/theme/appearance.ts`, which also calls `Appearance.setColorScheme` so alerts and other native UI match). The choice is saved with `expo-sqlite/kv-store` by `useAppearancePersistence` in `RootLayout` (Jest mocks the kv-store in `jest.setup.ts`).
 - Dark mode: every colour comes from the theme (`src/theme/darkMode.test.ts` fails on a hex or `rgb()` colour outside `src/theme`). Maps take `mapAppearance(theme)`: `userInterfaceStyle` for Apple Maps and a dark `customMapStyle` for Google Maps on Android, which has no dark mode of its own.
 
 ## Photo storage
@@ -136,7 +137,7 @@ Docs: https://docs.expo.dev/eas/index.md
 - The look is Direction 3, "Food Passport", from the canvas artifact "Food Spot Journal UI concepts" (Jackson picked it on 2026-12-19): cobalt `primary` with coral `accent`, Unbounded for display text and DM Sans for the rest, rounded-rectangle buttons, radii up to 28 for sheets.
 - `Text` maps `fontWeight` to the matching font file (`fontFamilyFor` in `src/theme/tokens.ts`; the `displayVariants` display, figure, title, headline and section use Unbounded) and drops `fontWeight`, so Android never fakes bold. `RootLayout` waits for `useAppFonts()`.
 - Build screens from the `@/ui` primitives (`Screen`, `Text`, `Button`, `Card`, `IconButton`, `RatingStars`, `StarPicker`, `BottomSheet`, `Menu`, `Icon`, `AppBar`, `Chip`, `Badge`).
-- Features the design shows that the app doesn't have yet (account sync, appearance setting, CSV export) are placeholders that call `showComingSoon(feature)` from `@/ui`. Grep for it when building one of them. Colour-dependent styles go through `useThemedStyles(makeStyles)` with `makeStyles` declared at module level.
+- Features the design shows that the app doesn't have yet (account sync, CSV export) are placeholders that call `showComingSoon(feature)` from `@/ui`. Grep for it when building one of them. Colour-dependent styles go through `useThemedStyles(makeStyles)` with `makeStyles` declared at module level.
 - Icons come from `@expo/vector-icons` MaterialIcons via `Icon`. Icon-only controls need an `aria-label`.
 - New colour pairs that draw text or meaningful graphics get a row in the contrast test (`src/theme/theme.test.ts`).
 - Controls drawn over the camera preview use `camera`, `onCamera` and `cameraScrim` (the same in light and dark), and `IconButton variant="overlay"`.

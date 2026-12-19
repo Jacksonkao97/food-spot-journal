@@ -1,3 +1,4 @@
+export * from './appearance';
 export * from './colors';
 export * from './fonts';
 export * from './mapStyle';

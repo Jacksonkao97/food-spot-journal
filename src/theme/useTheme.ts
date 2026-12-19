@@ -7,11 +7,17 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { useAppearanceStore } from './appearance';
 import { themes, type Theme } from './theme';
 
-/** The current theme. Follows the system colour scheme and re-renders when it changes. */
+/**
+ * The current theme: the one picked under You → Appearance, or the system colour scheme
+ * when that's "System". Re-renders when either changes.
+ */
 export function useTheme(): Theme {
-  const scheme = useColorScheme();
+  const preference = useAppearanceStore((state) => state.preference);
+  const system = useColorScheme();
+  const scheme = preference === 'system' ? system : preference;
   return scheme === 'dark' ? themes.dark : themes.light;
 }
 
