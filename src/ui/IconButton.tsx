@@ -1,8 +1,9 @@
-import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme, useThemedStyles, type ColorToken, type Theme } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
+import { PressableScale } from './PressableScale';
 
 /**
  * - `outlined`: Breeze's round icon button, a 40dp surface circle with a hairline (app bars, cards).
@@ -43,8 +44,9 @@ export function IconButton({
   const outlined = variant === 'outlined';
 
   return (
-    <Pressable
+    <PressableScale
       role="button"
+      pressedScale={0.92}
       aria-disabled={disabled}
       disabled={disabled}
       // The outlined circle is drawn smaller than the touch target; hitSlop keeps 48dp.
@@ -62,7 +64,7 @@ export function IconButton({
       {...rest}
     >
       <Icon name={icon} size={outlined ? 20 : 24} color={iconColor} />
-    </Pressable>
+    </PressableScale>
   );
 }
 

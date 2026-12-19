@@ -8,7 +8,7 @@ import { PhotoTile } from '@/features/photos/components/PhotoTile';
 import { useSpots } from '@/features/spots/hooks/useSpots';
 import { dayKey, formatDayTitle, formatVisitTime, groupByDay } from '@/lib/timeline';
 import { useThemedStyles, type Theme } from '@/theme';
-import { Button, EmptyState, Screen, Text } from '@/ui';
+import { EmptyState, Screen, Text } from '@/ui';
 
 import { passportStats, visitLabel, visitNumbers, type PassportStats } from './passportStats';
 
@@ -56,13 +56,6 @@ export function PassportScreen() {
           icon="badge"
           title="Your passport is empty"
           message="Every spot you log goes in here, and going back adds to its visit count."
-          action={
-            <Button
-              label="Add your first meal"
-              icon="add"
-              onPress={() => router.push('/capture')}
-            />
-          }
         />
       </Screen>
     );

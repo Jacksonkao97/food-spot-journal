@@ -8,6 +8,7 @@ import { useSpots } from '@/features/spots/hooks/useSpots';
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
 import { EmptyState, Icon, Screen, showComingSoon, Text } from '@/ui';
 
+import { AppearancePicker } from './components/AppearancePicker';
 import { passportCode, profileStats, type ProfileStats } from './profileStats';
 
 const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
@@ -61,12 +62,14 @@ function IdCard({ stats }: { stats: ProfileStats }) {
         <Text variant="labelSmall" color="onPrimary" style={styles.kicker}>
           FOOD PASSPORT
         </Text>
-        <Text variant="headline" color="onPrimary" role="heading">
-          Your passport
-        </Text>
-        <Text variant="caption" color="onPrimary">
-          {favourite ? `${since} · ${favourite.name} regular` : since}
-        </Text>
+        <View style={styles.holder}>
+          <Text variant="headline" color="onPrimary" role="heading">
+            Your passport
+          </Text>
+          <Text variant="caption" color="onPrimary">
+            {favourite ? `${since} · ${favourite.name} regular` : since}
+          </Text>
+        </View>
       </View>
       <View style={styles.code} aria-hidden>
         <Text variant="labelSmall" color="onPrimary" numberOfLines={1} style={styles.codeText}>
@@ -148,13 +151,16 @@ function Settings() {
   const styles = useThemedStyles(makeStyles);
   const rows = [
     { label: 'Account & sync', value: 'Coming soon', highlight: true, feature: 'Account sync' },
-    { label: 'Appearance', value: 'System', feature: 'Choosing light or dark' },
     { label: 'Export my journal', value: 'CSV', feature: 'Export' },
     { label: 'About', value: `v${APP_VERSION}` },
   ];
   return (
     <View style={styles.settings}>
-      {rows.map((row, index) => (
+      <View style={styles.appearance}>
+        <Text variant="heading">Appearance</Text>
+        <AppearancePicker />
+      </View>
+      {rows.map((row) => (
         <Pressable
           key={row.label}
           role="button"
@@ -162,7 +168,7 @@ function Settings() {
           onPress={row.feature ? () => showComingSoon(row.feature) : undefined}
           style={({ pressed }) => [
             styles.settingRow,
-            index > 0 && styles.settingDivider,
+            styles.settingDivider,
             pressed && row.feature && styles.pressed,
           ]}
         >
@@ -185,7 +191,9 @@ const makeStyles = (t: Theme) =>
   ({
     content: { padding: t.spacing.lg, paddingTop: 0, gap: t.spacing.md },
     card: { borderRadius: t.radius.xxl - 4, backgroundColor: t.colors.primary, overflow: 'hidden' },
-    cardBody: { padding: t.spacing.lg + 2, gap: t.spacing.xs },
+    // Tall enough to read as a passport even before the first stamp; the text stays at the top.
+    cardBody: { minHeight: 150, gap: t.spacing.xs, padding: t.spacing.lg + 2 },
+    holder: { gap: t.spacing.xs },
     kicker: { letterSpacing: 1.6 },
     code: {
       paddingHorizontal: t.spacing.lg + 2,
@@ -234,6 +242,7 @@ const makeStyles = (t: Theme) =>
       minHeight: 52,
       paddingHorizontal: t.spacing.lg,
     },
+    appearance: { gap: t.spacing.md, padding: t.spacing.lg },
     settingDivider: { borderTopWidth: 1, borderTopColor: t.colors.border },
     settingLabel: { flex: 1 },
     pressed: { backgroundColor: t.colors.surfaceMuted },

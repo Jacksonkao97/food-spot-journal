@@ -109,3 +109,18 @@ export function fontFamilyFor(weight: TextStyle['fontWeight'], display = false):
 
 /** Smallest touch target, per Android (48dp) and iOS (44pt) guidance. */
 export const minTouchTarget = 48;
+
+/**
+ * Motion tokens. Durations in ms; curves are cubic-bezier control points, for
+ * `cubicBezier(...)` (CSS transitions) or `Easing.bezier(...)` (layout animations).
+ */
+export const motion = {
+  /** Press feedback: the shrink when a finger lands. */
+  press: 120,
+  /** Small state changes: a star filling, a chip toggling. */
+  quick: 180,
+  /** Cards and snackbars sliding in or out. */
+  enter: 260,
+  /** Strong ease-out: fast start, gentle landing. Use for anything entering or reacting. */
+  easeOut: [0.23, 1, 0.32, 1] as const,
+} as const;

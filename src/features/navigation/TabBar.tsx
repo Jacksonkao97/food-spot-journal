@@ -2,7 +2,7 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Pressable, View } from 'react-native';
 
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
-import { Icon, Text } from '@/ui';
+import { Icon, PressableScale, Text } from '@/ui';
 
 export type TabBarProps = BottomTabBarProps & {
   /** Opens the "Add a meal" drawer. */
@@ -78,14 +78,16 @@ function AddButton({ onPress }: { onPress: () => void }) {
   const styles = useThemedStyles(makeStyles);
 
   return (
-    <Pressable
+    <PressableScale
       role="button"
       aria-label="Add a meal"
       onPress={onPress}
-      style={({ pressed }) => [styles.add, pressed && styles.addPressed]}
+      rotate="-6deg"
+      pressedScale={0.92}
+      style={styles.add}
     >
       <Icon name="add" size={30} color={theme.colors.onPrimary} />
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -116,12 +118,10 @@ const makeStyles = (t: Theme) =>
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: t.colors.primary,
-      transform: [{ rotate: '-6deg' }],
       elevation: 6,
       shadowColor: t.colors.primary,
       shadowOpacity: 0.35,
       shadowRadius: 10,
       shadowOffset: { width: 0, height: 8 },
     },
-    addPressed: { transform: [{ rotate: '-6deg' }, { scale: 0.94 }] },
   }) as const;

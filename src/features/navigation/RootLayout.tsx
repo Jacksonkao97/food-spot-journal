@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { DataProvider } from '@/data/DataProvider';
 import { DatabaseProvider } from '@/db';
+import { useAppearancePersistence } from '@/features/profile/appearanceStorage';
 import { toNavigationTheme, useAppFonts, useTheme } from '@/theme';
 import { SnackbarHost } from '@/ui';
 
@@ -16,6 +17,7 @@ import { RootStack } from './RootStack';
  * The snackbar host sits over every screen, so a message can outlive the screen that showed it.
  */
 export function RootLayout() {
+  useAppearancePersistence();
   const theme = useTheme();
   const navigationTheme = useMemo(() => toNavigationTheme(theme), [theme]);
   const fontsReady = useAppFonts();
@@ -36,7 +38,7 @@ export function RootLayout() {
         </DataProvider>
       </DatabaseProvider>
       <SnackbarHost />
-      <StatusBar style="auto" />
+      <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
     </ThemeProvider>
   );
 }

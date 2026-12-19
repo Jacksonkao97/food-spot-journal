@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo } from 'react';
 
@@ -66,6 +67,10 @@ export function AddSheetScreen() {
           photoError={gallery.error}
           onPlacePin={() => router.push('/capture/location')}
           onSaved={(entry) => {
+            // The one moment worth a "done" buzz: a meal is in the journal.
+            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
+              () => {},
+            );
             if (locked) router.back();
             else router.replace({ pathname: '/spot/[id]', params: { id: entry.spotId } });
           }}

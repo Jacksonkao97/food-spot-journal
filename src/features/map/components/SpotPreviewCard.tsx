@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { useLatestSpotPhoto } from '@/features/entries/hooks/useEntries';
 import { photoUri } from '@/features/photos/photoStorage';
@@ -7,7 +8,7 @@ import type { SpotSummary } from '@/features/spots/spot.schema';
 import { formatVisitCount } from '@/features/spots/spotFormat';
 import { distanceM, formatDistance, type Coordinates } from '@/lib/geo';
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
-import { Button, Icon, IconButton, Text } from '@/ui';
+import { Button, Icon, IconButton, layoutMotion, Text } from '@/ui';
 
 export type SpotPreviewCardProps = {
   spot: SpotSummary;
@@ -41,7 +42,13 @@ export function SpotPreviewCard({
     .join(' · ');
 
   return (
-    <View role="region" aria-label="Selected spot" style={styles.card}>
+    <Animated.View
+      role="region"
+      aria-label="Selected spot"
+      entering={layoutMotion.riseIn}
+      exiting={layoutMotion.sinkOut}
+      style={styles.card}
+    >
       <View style={styles.row}>
         <View style={styles.photoRing}>
           {photo ? (
@@ -87,7 +94,7 @@ export function SpotPreviewCard({
           />
         </View>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 

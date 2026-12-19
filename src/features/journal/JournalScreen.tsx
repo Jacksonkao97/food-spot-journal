@@ -9,7 +9,7 @@ import { visitLabel, visitNumbers } from '@/features/passport/passportStats';
 import { addMonths, isSameMonth, startOfMonth } from '@/lib/calendar';
 import { dayKey, formatDayTitle, groupByDay } from '@/lib/timeline';
 import { useThemedStyles, type Theme } from '@/theme';
-import { Button, EmptyState, Screen, Text } from '@/ui';
+import { EmptyState, Screen, Text } from '@/ui';
 
 import { MonthCalendar } from './components/MonthCalendar';
 
@@ -81,13 +81,6 @@ export function JournalScreen() {
           icon="ramen-dining"
           title="No meals yet"
           message="Each meal you log shows up here, day by day."
-          action={
-            <Button
-              label="Add your first meal"
-              icon="add"
-              onPress={() => router.push('/capture')}
-            />
-          }
         />
       </Screen>
     );

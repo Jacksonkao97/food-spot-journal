@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
-import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useThemedStyles, type Theme } from '@/theme';
+
+import { PressableScale } from './PressableScale';
 
 export type CardProps = {
   children: ReactNode;
@@ -24,14 +26,16 @@ export function Card({ children, onPress, padded = true, style, ...rest }: CardP
   }
 
   return (
-    <Pressable
+    <PressableScale
       role="button"
+      // Cards are big, so they shrink less than buttons do.
+      pressedScale={0.98}
       onPress={onPress}
       style={({ pressed }) => [cardStyle, pressed && styles.pressed]}
       {...rest}
     >
       {children}
-    </Pressable>
+    </PressableScale>
   );
 }
 
