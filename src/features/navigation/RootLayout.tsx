@@ -12,7 +12,7 @@ import { RootStack } from './RootStack';
 
 /**
  * Root layout: the first component Expo Router renders, wrapping every route.
- * Waits for the Figtree fonts, then app-wide providers: theme, database (runs migrations first), then TanStack Query + repositories.
+ * Waits for the DM Sans and Unbounded fonts, then app-wide providers: theme, database (runs migrations first), then TanStack Query + repositories.
  * The snackbar host sits over every screen, so a message can outlive the screen that showed it.
  */
 export function RootLayout() {

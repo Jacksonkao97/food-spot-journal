@@ -42,6 +42,14 @@ const pairs: [fg: ColorToken, bg: ColorToken, min: number][] = [
   ['onPrimarySoft', 'primarySoft', 4.5], // cluster counts, selected chips
   ['primary', 'primarySoft', 3], // icons on selected rows and badges
   ['secondary', 'background', 4.5], // "Regular" badge
+  ['secondary', 'surface', 4.5],
+  ['onAccent', 'accent', 4.5], // badges on photos
+  ['onAccentSoft', 'accentSoft', 4.5], // "Regular" stat card
+  ['secondary', 'accentSoft', 4.5], // "Regular" stat card value
+  ['star', 'accentSoft', 3], // selected rating stars
+  ['primary', 'background', 4.5], // links on the screen background
+  ['onPrimarySoft', 'primarySoft', 4.5],
+  ['onInverseSurface', 'inverseSurface', 4.5], // navy rating card
   ['tertiary', 'background', 4.5], // "Top Rated" badge
   ['success', 'surface', 3], // location found icon
   ['warning', 'surface', 3], // location off icon
