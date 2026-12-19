@@ -1,6 +1,6 @@
 import type { SpotSummary } from '@/features/spots/spot.schema';
 
-import { searchSpots, spotBadge } from './exploreFilters';
+import { searchSpots, spotBadge } from './spotSearch';
 
 const NOW = new Date('2026-12-18T12:00:00Z');
 const DAY = 24 * 60 * 60 * 1000;

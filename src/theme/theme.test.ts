@@ -27,6 +27,7 @@ const pairs: [fg: ColorToken, bg: ColorToken, min: number][] = [
   ['textMuted', 'background', 4.5],
   ['textMuted', 'surface', 4.5],
   ['onPrimary', 'primary', 4.5],
+  ['onPrimary', 'primaryRaised', 4.5], // stat boxes on the passport card
   ['onDanger', 'danger', 4.5],
   ['danger', 'background', 4.5], // error text
   ['danger', 'surface', 4.5], // error text in cards

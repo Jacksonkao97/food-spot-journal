@@ -14,7 +14,6 @@ import {
   type Region,
 } from '@/lib/mapRegion';
 import { mapAppearance, useTheme, useThemedStyles, type Theme } from '@/theme';
-import { ADD_VISIT_CLEARANCE } from '@/features/navigation/TabBar';
 import { Button, Card, EmptyState, Icon, IconButton, Screen, Text } from '@/ui';
 
 import { ClusterMarker } from './components/ClusterMarker';
@@ -231,7 +230,7 @@ const makeStyles = (t: Theme) =>
       bottom: 0,
       paddingHorizontal: t.spacing.lg,
       // Clear the floating "Add Visit" button above the tab bar.
-      paddingBottom: ADD_VISIT_CLEARANCE + t.spacing.sm,
+      paddingBottom: t.spacing.sm,
       gap: t.spacing.md,
     },
     centreButton: {

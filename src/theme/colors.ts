@@ -19,6 +19,8 @@ export type ColorPalette = {
   primary: string;
   /** Text and icons drawn on top of `primary`. */
   onPrimary: string;
+  /** A lighter step of `primary` for boxes drawn on a `primary` card. */
+  primaryRaised: string;
   /** Tinted fill for selected chips and rows, icon badges. */
   primarySoft: string;
   /** Text and icons drawn on top of `primarySoft`. */
@@ -82,6 +84,7 @@ export const lightColors: ColorPalette = {
   textMuted: '#5A6280',
   primary: '#2D4BE0',
   onPrimary: '#FFFFFF',
+  primaryRaised: '#4562E6',
   primarySoft: '#DFE5FB',
   onPrimarySoft: '#1B2C8F',
   secondary: '#B8361C',
@@ -116,6 +119,7 @@ export const darkColors: ColorPalette = {
   textMuted: '#A3AAC4',
   primary: '#8FA2FF',
   onPrimary: '#0B1020',
+  primaryRaised: '#A6B5FF',
   primarySoft: '#26306A',
   onPrimarySoft: '#E4E8FF',
   secondary: '#FF9B80',
