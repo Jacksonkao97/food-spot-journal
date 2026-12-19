@@ -1,59 +1,37 @@
 import { useRouter } from 'expo-router';
 import { Tabs, type TabsScreenOptions } from 'expo-router/js-tabs';
 
-import { AppBar, HeaderActions, Icon, IconButton, type IconName } from '@/ui';
+import { AppBar, Icon, type IconName } from '@/ui';
 
-import { SavedButton } from './components/SavedButton';
 import { TabBar } from './TabBar';
 
-/** The three home tabs, Journal, Map and Explore, with the floating "Add Visit" button. */
+/**
+ * The four home tabs, Passport, Map, Journal and You, around the add button that opens the
+ * "Add a meal" drawer. A screen adds header buttons with `headerRight` in its own options.
+ */
 export function TabsLayout() {
   const router = useRouter();
 
   return (
     <Tabs
-      tabBar={(props) => <TabBar {...props} onCapturePress={() => router.push('/capture')} />}
+      tabBar={(props) => <TabBar {...props} onAddPress={() => router.push('/capture')} />}
       screenOptions={{
         header: ({ options, route }) => (
           <AppBar
             size="large"
             title={options.title ?? route.name}
-            actions={
-              <HeaderActions>
-                <SavedButton />
-                <IconButton
-                  icon="settings"
-                  aria-label="Settings"
-                  variant="outlined"
-                  onPress={() => router.push('/settings')}
-                />
-              </HeaderActions>
-            }
+            actions={options.headerRight?.({ canGoBack: false })}
           />
         ),
       }}
     >
+      <Tabs.Screen name="index" options={{ title: 'Passport', tabBarIcon: tabIcon('badge') }} />
       <Tabs.Screen
-        name="journal"
-        options={{
-          title: 'Journal',
-          tabBarIcon: tabIcon('menu-book'),
-        }}
+        name="map"
+        options={{ title: 'Map', tabBarIcon: tabIcon('map'), headerShown: false }}
       />
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Map',
-          tabBarIcon: tabIcon('map'),
-        }}
-      />
-      <Tabs.Screen
-        name="explore"
-        options={{
-          title: 'Explore',
-          tabBarIcon: tabIcon('explore'),
-        }}
-      />
+      <Tabs.Screen name="journal" options={{ title: 'Journal', tabBarIcon: tabIcon('article') }} />
+      <Tabs.Screen name="you" options={{ title: 'You', tabBarIcon: tabIcon('person-outline') }} />
     </Tabs>
   );
 }

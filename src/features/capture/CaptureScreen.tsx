@@ -1,5 +1,5 @@
 import { PermissionStatus } from 'expo';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,31 +7,25 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemedStyles, type Theme } from '@/theme';
 import { IconButton } from '@/ui';
 
-import { useCaptureDraftStore } from './captureDraftStore';
 import { CameraViewfinder } from './components/CameraViewfinder';
 import { PermissionPrompt } from './components/PermissionPrompt';
 import { useCapturePermissions } from './hooks/useCapturePermissions';
 import { useGalleryImport } from './hooks/useGalleryImport';
 
 /**
- * First screen of the capture flow. Asks for the camera permission, then shows
+ * The camera of the add flow. Asks for the camera permission, then shows
  * the viewfinder. Location is optional: it's requested once the camera is on,
  * and when it's off the photo is still taken and the pin is placed by hand later.
  * Picking from the gallery needs neither, so it's offered even without the camera.
- * Opened as `/capture?spotId=…` ("Add another visit"), the meal goes to that spot.
+ * Pushed from the add drawer: once there's a photo it goes back there for the details.
  */
 export function CaptureScreen() {
   const router = useRouter();
   const styles = useThemedStyles(makeStyles);
-  const { spotId } = useLocalSearchParams<{ spotId?: string }>();
-  const setTargetSpotId = useCaptureDraftStore((s) => s.setTargetSpotId);
-  useEffect(() => {
-    if (spotId) setTargetSpotId(spotId);
-  }, [spotId, setTargetSpotId]);
   const { camera, requestCamera, location, requestLocation } = useCapturePermissions();
   const askedForLocation = useRef(false);
-  const openReview = () => router.push('/capture/review');
-  const gallery = useGalleryImport(openReview);
+  const backToDrawer = () => router.back();
+  const gallery = useGalleryImport(backToDrawer);
 
   const cameraGranted = camera?.granted ?? false;
   const locationUndetermined = location?.status === PermissionStatus.UNDETERMINED;
@@ -95,7 +89,7 @@ export function CaptureScreen() {
   return (
     <CameraViewfinder
       onClose={close}
-      onCaptured={openReview}
+      onCaptured={backToDrawer}
       locationOff={location != null && !location.granted}
       onFixLocation={fixLocation}
     />

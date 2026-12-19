@@ -86,6 +86,11 @@ const dayHeadings = () =>
     .getAllByRole('heading')
     .map((heading) => heading.props.children);
 
+async function showList(user: ReturnType<typeof userEvent.setup>) {
+  await user.press(await screen.findByRole('tab', { name: 'List view' }));
+  return screen.findByLabelText('Your meals');
+}
+
 beforeEach(() => {
   repos = createTestRepositories();
   queryClient = createQueryClient({ gcTime: Infinity });
@@ -93,24 +98,64 @@ beforeEach(() => {
 
 afterEach(() => repos.close());
 
-it('offers to log the first visit when the journal is empty', async () => {
+it('offers to add the first meal when the journal is empty', async () => {
   await renderJournal();
 
-  expect(
-    await screen.findByRole('heading', { name: 'No Food Spots Logged Yet' }),
-  ).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: 'Log First Visit' })).toBeOnTheScreen();
+  expect(await screen.findByRole('heading', { name: 'No meals yet' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Add your first meal' })).toBeOnTheScreen();
 });
 
-it('groups meals by day, newest first', async () => {
+it('opens on this month, with the newest day with meals picked', async () => {
+  logMeal('Xiao long bao', 'Din Tai Fung', today(12, 15));
+  logMeal('Gua bao', 'Lan Jia', today(19, 45));
+
+  await renderJournal();
+
+  const now = new Date();
+  expect(
+    await screen.findByRole('heading', {
+      name: now.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
+    }),
+  ).toBeOnTheScreen();
+  expect(screen.getByRole('tab', { name: 'Month view' })).toBeSelected();
+  expect(screen.getByRole('heading', { name: 'Today' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: /^Gua bao at Lan Jia/ })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: /^Xiao long bao at Din Tai Fung/ })).toBeOnTheScreen();
+});
+
+it('shows another day when its calendar cell is tapped', async () => {
+  const lastMonth = new Date();
+  lastMonth.setDate(1);
+  lastMonth.setMonth(lastMonth.getMonth() - 1);
+  lastMonth.setHours(13, 0, 0, 0);
+  logMeal('Gua bao', 'Lan Jia', today(19));
+  logMeal('Bubble tea', 'Chun Shui Tang', lastMonth);
+  const user = await renderJournal();
+
+  await screen.findByRole('button', { name: /^Gua bao/ });
+  await user.press(screen.getByRole('button', { name: 'Previous month' }));
+
+  // The newest day with meals in that month is picked.
+  expect(await screen.findByRole('button', { name: /^Bubble tea/ })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /^Gua bao/ })).not.toBeOnTheScreen();
+
+  const firstDay = lastMonth.toLocaleDateString(undefined, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+  expect(screen.getByRole('button', { name: `${firstDay}, 1 meal` })).toBeSelected();
+});
+
+it('groups meals by day, newest first, in the list view', async () => {
   const older = new Date(2025, 2, 14, 19, 30);
   logMeal('Beef noodle soup', 'Lin Dong Fang', older);
   logMeal('Xiao long bao', 'Din Tai Fung', today(12, 15));
   logMeal('Bubble tea', 'Chun Shui Tang', daysBefore(today(16), 1));
   logMeal('Gua bao', 'Lan Jia', today(19, 45));
 
-  await renderJournal();
-  await screen.findByLabelText('Your meals');
+  const user = await renderJournal();
+  await showList(user);
 
   expect(dayHeadings()).toEqual(['Today', 'Yesterday', formatDayTitle(older, new Date())]);
 
@@ -131,9 +176,9 @@ it('shows the photo, dish, spot, rating and time on each card', async () => {
     name: `Xiao long bao at Din Tai Fung, rated 5 out of 5, ${formatVisitTime(visitedAt)}`,
   });
   expect(within(card).getByText('Xiao long bao')).toBeOnTheScreen();
-  expect(within(card).getByText('Din Tai Fung')).toBeOnTheScreen();
-  expect(within(card).getByLabelText('Rated 5 out of 5')).toBeOnTheScreen();
-  expect(within(card).getByText(formatVisitTime(visitedAt))).toBeOnTheScreen();
+  expect(within(card).getByText(`Din Tai Fung · ${formatVisitTime(visitedAt)}`)).toBeOnTheScreen();
+  expect(within(card).getByText('★ 5')).toBeOnTheScreen();
+  expect(within(card).getByText('New spot')).toBeOnTheScreen();
   expect(within(card).getByLabelText('Xiao long bao').props.source).toEqual([
     { uri: 'file:///documents/photos/Xiao long bao.jpg' },
   ]);
@@ -162,7 +207,7 @@ it('leaves out deleted meals', async () => {
 
 it('shows a meal as soon as it is saved', async () => {
   await renderJournal();
-  await screen.findByRole('heading', { name: 'No Food Spots Logged Yet' });
+  await screen.findByRole('heading', { name: 'No meals yet' });
 
   logMeal('Xiao long bao', 'Din Tai Fung', today(12));
   await act(() => queryClient.invalidateQueries({ queryKey: queryKeys.entries.all }));
@@ -170,7 +215,7 @@ it('shows a meal as soon as it is saved', async () => {
   await waitFor(() =>
     expect(screen.getByRole('button', { name: /^Xiao long bao/ })).toBeOnTheScreen(),
   );
-  expect(screen.queryByRole('heading', { name: 'No Food Spots Logged Yet' })).not.toBeOnTheScreen();
+  expect(screen.queryByRole('heading', { name: 'No meals yet' })).not.toBeOnTheScreen();
 });
 
 it('says so when the journal cannot be read', async () => {

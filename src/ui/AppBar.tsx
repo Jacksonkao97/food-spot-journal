@@ -10,7 +10,7 @@ import { Text } from './Text';
 export type AppBarProps = {
   title: string;
   /**
-   * `large` is Breeze's tab-root bar: a big bold title and no back button ("Journal", "Explore").
+   * `large` is the tab-root bar: a big Unbounded title and no back button ("Passport", "Journal").
    * `regular` is for pushed screens: round back button and a smaller title ("Spot Details").
    */
   size?: 'large' | 'regular';
@@ -18,13 +18,13 @@ export type AppBarProps = {
   onBack?: () => void;
   /** Label of the back button. Defaults to "Back". */
   backLabel?: string;
-  /** Trailing controls, such as `IconButton`s or the Saved pill. */
+  /** Trailing controls, such as `IconButton`s. */
   actions?: ReactNode;
   /** Pad for the status bar. Off when the bar sits under a native header or inside a modal. */
   insetTop?: boolean;
 };
 
-/** Breeze's sticky top bar: title, optional back button and actions, with a bottom hairline. */
+/** The sticky top bar: title, optional back button and actions, with a bottom hairline. */
 export function AppBar({
   title,
   size = 'regular',
@@ -77,7 +77,7 @@ const makeStyles = (t: Theme) =>
       borderBottomWidth: 1,
       borderBottomColor: t.colors.border,
     },
-    large: { paddingBottom: t.spacing.md },
+    large: { paddingBottom: t.spacing.md, borderBottomWidth: 0 },
     leading: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, flexShrink: 1 },
     title: { flexShrink: 1 },
     actions: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },

@@ -1,6 +1,6 @@
 import type { SpotSummary } from '@/features/spots/spot.schema';
 
-import { searchSpots, spotBadge } from './exploreFilters';
+import { filterSpots, searchSpots } from './spotSearch';
 
 const NOW = new Date('2026-12-18T12:00:00Z');
 const DAY = 24 * 60 * 60 * 1000;
@@ -47,21 +47,28 @@ describe('searchSpots', () => {
   });
 });
 
-describe('spotBadge', () => {
-  it('calls a spot averaging 4.5 or more Top Rated, ahead of other badges', () => {
-    expect(spotBadge(spot({ averageRating: 4.5, visitCount: 5 }), NOW)?.label).toBe('Top Rated');
+describe('filterSpots', () => {
+  const spots = [
+    spot({ name: 'Regular', visitCount: 3, averageRating: 4 }),
+    spot({ name: 'Top', visitCount: 1, averageRating: 4.5 }),
+    spot({ name: 'Old', visitCount: 1, lastVisitedAt: new Date(NOW.getTime() - 30 * DAY) }),
+  ];
+  const names = (filter: Parameters<typeof filterSpots>[1]) =>
+    filterSpots(spots, filter, NOW).map((s) => s.name);
+
+  it('keeps every spot for All', () => {
+    expect(names('all')).toEqual(['Regular', 'Top', 'Old']);
   });
 
-  it('calls a spot with 3 or more visits a Regular', () => {
-    expect(spotBadge(spot({ averageRating: 4.4, visitCount: 3 }), NOW)?.label).toBe('Regular');
+  it('keeps spots with 3 or more visits for Regulars', () => {
+    expect(names('regulars')).toEqual(['Regular']);
   });
 
-  it('calls a spot logged in the last 7 days New', () => {
-    const createdAt = new Date(NOW.getTime() - 6 * DAY);
-    expect(spotBadge(spot({ createdAt, averageRating: null }), NOW)?.label).toBe('New');
+  it('keeps spots averaging 4.5 or more for Top rated', () => {
+    expect(names('topRated')).toEqual(['Top']);
   });
 
-  it('gives no badge to an older, less-visited spot', () => {
-    expect(spotBadge(spot({ createdAt: new Date(NOW.getTime() - 7 * DAY) }), NOW)).toBeNull();
+  it('keeps spots last visited 30 or more days ago for Not back lately', () => {
+    expect(names('notBackLately')).toEqual(['Old']);
   });
 });

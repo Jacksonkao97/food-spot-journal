@@ -7,9 +7,9 @@ import { useTheme } from '@/theme';
 import { useCaptureDraftStore } from './captureDraftStore';
 
 /**
- * Stack for the full-screen capture flow: camera → review → details (→ location pin).
- * The camera draws its own controls; later screens get a header with a back button.
- * Leaving the flow throws the draft and the target spot away.
+ * Stack for the add flow: the add drawer (over the screen it was opened from), with the
+ * camera and the pin screen pushed on top of it. Leaving the flow throws the draft and the
+ * target spot away.
  */
 export function CaptureLayout() {
   const theme = useTheme();
@@ -24,9 +24,11 @@ export function CaptureLayout() {
         header: (props) => <StackHeader {...props} />,
       }}
     >
-      <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="review" options={{ title: 'Review Photo' }} />
-      <Stack.Screen name="details" options={{ title: 'Log New Spot' }} />
+      <Stack.Screen
+        name="index"
+        options={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}
+      />
+      <Stack.Screen name="camera" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="location" options={{ title: 'Place Pin' }} />
     </Stack>
   );

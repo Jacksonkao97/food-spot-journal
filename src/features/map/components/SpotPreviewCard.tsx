@@ -1,72 +1,92 @@
+import { Image } from 'expo-image';
 import { View } from 'react-native';
 
 import { useLatestSpotPhoto } from '@/features/entries/hooks/useEntries';
-import { PhotoThumbnail } from '@/features/photos/components/PhotoThumbnail';
+import { photoUri } from '@/features/photos/photoStorage';
 import type { SpotSummary } from '@/features/spots/spot.schema';
 import { formatVisitCount } from '@/features/spots/spotFormat';
+import { distanceM, formatDistance, type Coordinates } from '@/lib/geo';
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
-import { Card, Icon, IconButton, Text } from '@/ui';
+import { Button, Icon, IconButton, Text } from '@/ui';
 
 export type SpotPreviewCardProps = {
   spot: SpotSummary;
-  /** Opens the spot's detail screen. */
+  /** Where the phone is, for the distance; `null` hides it. */
+  here: Coordinates | null;
+  /** Opens the spot's page. */
   onOpen: () => void;
+  /** Opens directions in the maps app. */
+  onDirections: () => void;
   onClose: () => void;
 };
 
-const PHOTO_SIZE = 64;
+const PHOTO_SIZE = 60;
 
-/** The card that slides up when a spot marker is tapped. Tapping it opens the spot. */
-export function SpotPreviewCard({ spot, onOpen, onClose }: SpotPreviewCardProps) {
+/** The card over the map for the picked spot: photo, name, figures, Directions and "See the spot". */
+export function SpotPreviewCard({
+  spot,
+  here,
+  onOpen,
+  onDirections,
+  onClose,
+}: SpotPreviewCardProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { data: photo } = useLatestSpotPhoto(spot.id);
+  const details = [
+    here ? formatDistance(distanceM(here, spot)) : null,
+    formatVisitCount(spot.visitCount),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
-    <View>
-      <Card onPress={onOpen} aria-label={`Open ${spot.name}`} style={styles.card}>
-        <View style={styles.row}>
-          <PhotoThumbnail
-            localPath={photo?.localPath ?? null}
-            size={PHOTO_SIZE}
-            aria-label={`Latest meal at ${spot.name}`}
-          />
-          <View style={styles.details}>
-            <Text variant="heading" numberOfLines={1} role="heading">
-              {spot.name}
-            </Text>
-            <View style={styles.figures}>
-              <Text variant="labelSmall" color="textMuted" tabular>
-                {formatVisitCount(spot.visitCount)}
-              </Text>
-              {spot.averageRating === null ? (
-                <>
-                  <Text variant="labelSmall" color="textMuted" aria-hidden>
-                    ·
-                  </Text>
-                  <Text variant="labelSmall" color="textMuted">
-                    No ratings yet
-                  </Text>
-                </>
-              ) : (
-                <View
-                  accessible
-                  role="img"
-                  aria-label={`Rated ${spot.averageRating.toFixed(1)} out of 5`}
-                  style={styles.rating}
-                >
-                  <Text variant="labelSmall" color="textMuted" tabular>
-                    · {spot.averageRating.toFixed(1)}
-                  </Text>
-                  <Icon name="star" size={14} color={theme.colors.star} />
-                </View>
-              )}
-            </View>
-          </View>
-          <Icon name="chevron-right" size={24} color={theme.colors.textMuted} />
+    <View role="region" aria-label="Selected spot" style={styles.card}>
+      <View style={styles.row}>
+        <View style={styles.photoRing}>
+          {photo ? (
+            <Image
+              source={{ uri: photoUri(photo.localPath) }}
+              style={styles.photo}
+              contentFit="cover"
+              accessibilityLabel={`Latest meal at ${spot.name}`}
+            />
+          ) : (
+            <Icon name="restaurant" size={24} color={theme.colors.primary} />
+          )}
         </View>
-      </Card>
-      <IconButton icon="close" aria-label="Close preview" onPress={onClose} style={styles.close} />
+        <View style={styles.details}>
+          <Text variant="headline" numberOfLines={2} role="heading" style={styles.name}>
+            {spot.name}
+          </Text>
+          <Text variant="caption" color="textMuted" numberOfLines={1}>
+            {details}
+          </Text>
+        </View>
+        {spot.averageRating === null ? null : (
+          <View
+            style={styles.rating}
+            accessible
+            aria-label={`Rated ${spot.averageRating.toFixed(1)} out of 5`}
+          >
+            <Text variant="labelMedium" color="onInverseSurface" tabular>
+              ★ {spot.averageRating.toFixed(1)}
+            </Text>
+          </View>
+        )}
+        <IconButton icon="close" aria-label="Close preview" onPress={onClose} />
+      </View>
+      <View style={styles.actions}>
+        <Button label="Directions" icon="directions" variant="secondary" onPress={onDirections} />
+        <View style={styles.fill}>
+          <Button
+            label="See the spot"
+            aria-label={`Open ${spot.name}`}
+            fullWidth
+            onPress={onOpen}
+          />
+        </View>
+      </View>
     </View>
   );
 }
@@ -74,18 +94,38 @@ export function SpotPreviewCard({ spot, onOpen, onClose }: SpotPreviewCardProps)
 const makeStyles = (t: Theme) =>
   ({
     card: {
-      padding: t.spacing.md,
-      // Leave room for the close button in the top-right corner.
-      paddingRight: t.minTouchTarget,
-      elevation: 4,
+      gap: t.spacing.md,
+      padding: t.spacing.md + 2,
+      borderRadius: t.radius.xl + 4,
+      backgroundColor: t.colors.surface,
+      elevation: 6,
       shadowColor: t.colors.shadow,
-      shadowOpacity: 0.15,
-      shadowRadius: 8,
-      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.16,
+      shadowRadius: 15,
+      shadowOffset: { width: 0, height: 10 },
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md },
-    details: { flex: 1, gap: t.spacing.xs },
-    figures: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.xs },
-    rating: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-    close: { position: 'absolute', top: 0, right: 0 },
+    photoRing: {
+      width: PHOTO_SIZE,
+      height: PHOTO_SIZE,
+      borderRadius: PHOTO_SIZE / 2,
+      borderWidth: 2,
+      borderStyle: 'dashed',
+      borderColor: t.colors.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      transform: [{ rotate: '-5deg' }],
+    },
+    photo: { width: PHOTO_SIZE - 10, height: PHOTO_SIZE - 10, borderRadius: (PHOTO_SIZE - 10) / 2 },
+    details: { flex: 1, minWidth: 0, gap: 2 },
+    name: { fontSize: 17, lineHeight: 22 },
+    rating: {
+      height: 30,
+      paddingHorizontal: t.spacing.sm + 2,
+      borderRadius: 15,
+      justifyContent: 'center',
+      backgroundColor: t.colors.inverseSurface,
+    },
+    actions: { flexDirection: 'row', gap: t.spacing.sm },
+    fill: { flex: 1 },
   }) as const;

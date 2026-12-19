@@ -1,192 +1,174 @@
 import { Image } from 'expo-image';
-import { Share, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import type { EntryWithDetails } from '@/features/entries/entry.schema';
 import { StaticMap } from '@/features/map/components/StaticMap';
 import { photoUri } from '@/features/photos/photoStorage';
-import { formatVisitDate } from '@/lib/timeline';
-import { useTheme, useThemedStyles, type ColorToken, type Theme } from '@/theme';
-import { Button, Card, IconButton, Text, showComingSoon } from '@/ui';
+import { distanceM, formatDistance, type Coordinates } from '@/lib/geo';
+import { useThemedStyles, type ColorToken, type Theme } from '@/theme';
+import { Text } from '@/ui';
 
 import type { SpotSummary } from '../spot.schema';
-import { formatVisitCount } from '../spotFormat';
-import { spotHighlights } from '../spotHighlights';
+import { formatSinceLastVisit, formatVisitCount, visitTier } from '../spotFormat';
 
 export type SpotHeaderProps = {
   spot: SpotSummary;
   /** The spot's visits, newest first. */
   visits: EntryWithDetails[];
-  /** Opens the capture flow with this spot picked. */
-  onAddVisit: () => void;
+  /** Where the phone is, for the distance; `null` hides it. */
+  here: Coordinates | null;
 };
 
-const HERO_HEIGHT = 224;
+export const SPOT_HERO_HEIGHT = 280;
+/** How far the page's rounded sheet rises over the hero photo. */
+const SHEET_OVERLAP = 28;
 
 /**
- * The top of a spot's page, after Breeze "Spot Details": hero photo, name and address,
- * three figures, a visit summary, the latest tasting notes and "Add Another Visit".
+ * The top of a spot's page: its meal photos to swipe through (or its map when there are none),
+ * then its name, address and distance, and three stat cards: average rating, days since the
+ * last visit and the visit count.
  */
-export function SpotHeader({ spot, visits, onAddVisit }: SpotHeaderProps) {
+export function SpotHeader({ spot, visits, here }: SpotHeaderProps) {
   const styles = useThemedStyles(makeStyles);
-  const highlights = spotHighlights(visits);
-  const share = () =>
-    void Share.share({
-      message: spot.address ? `${spot.name}, ${spot.address}` : spot.name,
-    }).catch(() => undefined);
+  const photos = visits.filter((visit) => visit.photo);
+  const where = [spot.address, here ? formatDistance(distanceM(here, spot)) : null]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
-    <View style={styles.root}>
-      <View style={styles.hero}>
-        {highlights.heroPhotoPath ? (
-          <Image
-            source={{ uri: photoUri(highlights.heroPhotoPath) }}
-            style={styles.heroImage}
-            contentFit="cover"
-            accessibilityLabel={`Latest meal at ${spot.name}`}
-          />
-        ) : (
-          <StaticMap coordinates={spot} height={HERO_HEIGHT} />
-        )}
-        <View style={styles.heroActions}>
-          <IconButton
-            icon="favorite-border"
-            aria-label="Favourite spot"
-            variant="outlined"
-            color="danger"
-            onPress={() => showComingSoon('Favourites')}
-          />
-          <IconButton icon="share" aria-label="Share spot" variant="outlined" onPress={share} />
-        </View>
-      </View>
+    <View>
+      {photos.length > 0 ? (
+        <PhotoPager spot={spot} photos={photos} />
+      ) : (
+        <StaticMap coordinates={spot} height={SPOT_HERO_HEIGHT} />
+      )}
 
-      <View style={styles.titleRow}>
-        <View style={styles.fill}>
-          <Text variant="display" role="heading">
+      <View style={styles.sheet}>
+        <View style={styles.titleBlock}>
+          <Text variant="title" role="heading">
             {spot.name}
           </Text>
-          {spot.address ? <Text color="textMuted">{spot.address}</Text> : null}
+          {where ? <Text color="textMuted">{where}</Text> : null}
         </View>
-        <IconButton
-          icon="bookmark-border"
-          aria-label="Save spot"
-          variant="outlined"
-          onPress={() => showComingSoon('Saved spots')}
-        />
-      </View>
 
-      <View style={styles.figures}>
-        <Figure
-          value={String(spot.visitCount)}
-          label="Visits"
-          aria-label={formatVisitCount(spot.visitCount)}
-          color="primary"
-        />
-        <Figure
-          value={String(highlights.photoCount)}
-          label="Photos"
-          aria-label={highlights.photoCount === 1 ? '1 photo' : `${highlights.photoCount} photos`}
-        />
-        <Figure
-          value={spot.averageRating === null ? '–' : spot.averageRating.toFixed(1)}
-          label="Rating"
-          aria-label={
-            spot.averageRating === null
-              ? 'No ratings yet'
-              : `Rated ${Math.round(spot.averageRating * 10) / 10} out of 5`
-          }
-          color="secondary"
-        />
-      </View>
+        <View style={styles.stats}>
+          <StatCard
+            value={spot.averageRating === null ? '–' : `★ ${spot.averageRating.toFixed(1)}`}
+            label="avg rating"
+            aria-label={
+              spot.averageRating === null
+                ? 'No ratings yet'
+                : `Rated ${Math.round(spot.averageRating * 10) / 10} out of 5 on average`
+            }
+            tone="inverse"
+          />
+          <StatCard
+            value={spot.lastVisitedAt ? formatSinceLastVisit(spot.lastVisitedAt) : '–'}
+            label="since last visit"
+            aria-label={
+              spot.lastVisitedAt
+                ? `Last visit: ${formatSinceLastVisit(spot.lastVisitedAt)}`
+                : 'Not visited yet'
+            }
+            tone="plain"
+          />
+          <StatCard
+            value={String(spot.visitCount)}
+            unit={spot.visitCount === 1 ? 'visit' : 'visits'}
+            label={visitTier(spot.visitCount)}
+            aria-label={`${formatVisitCount(spot.visitCount)}, ${visitTier(spot.visitCount)}`}
+            tone="accent"
+          />
+        </View>
 
-      <Text variant="headline" role="heading">
-        Visit Summary
-      </Text>
-      <Card padded={false}>
-        <SummaryRow label="Price Tier" value="Coming soon" muted />
-        <SummaryRow
-          label="Last Visited"
-          value={spot.lastVisitedAt ? formatVisitDate(spot.lastVisitedAt) : 'Not yet'}
-        />
-        <SummaryRow label="Favorite Dish" value={highlights.favoriteDish ?? 'None yet'} last />
-      </Card>
-
-      {highlights.latestNotes ? (
-        <>
-          <Text variant="headline" role="heading">
-            Personal Tasting Notes
+        <View style={styles.sectionRow}>
+          <Text variant="section" role="heading">
+            Your visits
           </Text>
-          <Card>
-            <Text variant="labelMedium" color="textMuted">
-              {highlights.latestNotes.dishName}
-            </Text>
-            <Text>{highlights.latestNotes.notes}</Text>
-          </Card>
-        </>
-      ) : null}
-
-      {highlights.heroPhotoPath ? (
-        <Card padded={false}>
-          <StaticMap coordinates={spot} height={140} />
-        </Card>
-      ) : null}
-
-      <Button label="Add Another Visit" icon="add" fullWidth onPress={onAddVisit} />
-      <Text variant="headline" role="heading">
-        Visits
-      </Text>
+          <Text variant="caption" color="textMuted">
+            Newest first
+          </Text>
+        </View>
+      </View>
     </View>
   );
 }
 
-function Figure({
+function PhotoPager({ spot, photos }: { spot: SpotSummary; photos: EntryWithDetails[] }) {
+  const styles = useThemedStyles(makeStyles);
+  const { width } = useWindowDimensions();
+  const [page, setPage] = useState(0);
+
+  return (
+    <View style={styles.hero}>
+      <ScrollView
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
+      >
+        {photos.map((visit) => (
+          <Image
+            key={visit.id}
+            source={{ uri: photoUri(visit.photo!.localPath) }}
+            style={{ width, height: SPOT_HERO_HEIGHT }}
+            contentFit="cover"
+            accessibilityLabel={`${visit.dishName} at ${spot.name}`}
+          />
+        ))}
+      </ScrollView>
+      {photos.length > 1 ? (
+        <View style={styles.photoCount} pointerEvents="none">
+          <Text variant="labelSmall" color="onCamera">
+            {page + 1} / {photos.length} photos
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+type Tone = 'inverse' | 'plain' | 'accent';
+
+const toneColors: Record<Tone, { value: ColorToken; label: ColorToken }> = {
+  inverse: { value: 'onInverseSurface', label: 'onInverseSurface' },
+  plain: { value: 'text', label: 'textMuted' },
+  accent: { value: 'secondary', label: 'onAccentSoft' },
+};
+
+function StatCard({
   value,
+  unit,
   label,
-  color = 'text',
+  tone,
   'aria-label': ariaLabel,
 }: {
   value: string;
+  /** Small text after the value ("visits"). */
+  unit?: string;
   label: string;
-  color?: ColorToken;
+  tone: Tone;
   'aria-label': string;
 }) {
   const styles = useThemedStyles(makeStyles);
   return (
-    <View style={styles.figure} accessible aria-label={ariaLabel}>
-      <Text variant="headline" color={color} tabular>
+    <View style={[styles.stat, styles[tone]]} accessible aria-label={ariaLabel}>
+      <Text
+        variant="headline"
+        color={toneColors[tone].value}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
         {value}
+        {unit ? (
+          <Text variant="labelMedium" color={toneColors[tone].value}>
+            {` ${unit}`}
+          </Text>
+        ) : null}
       </Text>
-      <Text variant="labelSmall" color="textMuted">
+      <Text variant="labelSmall" color={toneColors[tone].label} numberOfLines={2}>
         {label}
-      </Text>
-    </View>
-  );
-}
-
-function SummaryRow({
-  label,
-  value,
-  muted = false,
-  last = false,
-}: {
-  label: string;
-  value: string;
-  muted?: boolean;
-  last?: boolean;
-}) {
-  const theme = useTheme();
-  const styles = useThemedStyles(makeStyles);
-  return (
-    <View
-      accessible
-      aria-label={`${label}: ${value}`}
-      style={[
-        styles.summaryRow,
-        !last && { borderBottomColor: theme.colors.border, borderBottomWidth: 1 },
-      ]}
-    >
-      <Text color="textMuted">{label}</Text>
-      <Text variant="label" color={muted ? 'textMuted' : 'text'} align="right" style={styles.fill}>
-        {value}
       </Text>
     </View>
   );
@@ -194,42 +176,46 @@ function SummaryRow({
 
 const makeStyles = (t: Theme) =>
   ({
-    root: { gap: t.spacing.lg },
-    hero: {
-      height: HERO_HEIGHT,
-      borderRadius: t.radius.xl,
-      overflow: 'hidden',
-      borderWidth: 1,
-      borderColor: t.colors.border,
-      backgroundColor: t.colors.surface,
-    },
-    heroImage: { width: '100%', height: '100%' },
-    heroActions: {
+    hero: { height: SPOT_HERO_HEIGHT },
+    photoCount: {
       position: 'absolute',
-      top: t.spacing.md,
-      right: t.spacing.md,
-      flexDirection: 'row',
-      gap: t.spacing.sm,
+      left: t.spacing.lg,
+      bottom: SHEET_OVERLAP + t.spacing.md,
+      paddingHorizontal: t.spacing.sm + 2,
+      paddingVertical: 5,
+      borderRadius: t.radius.pill,
+      backgroundColor: t.colors.photoScrim,
     },
-    titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing.md },
-    fill: { flex: 1, gap: t.spacing.xs },
-    figures: { flexDirection: 'row', gap: 10 },
-    figure: {
+    sheet: {
+      marginTop: -SHEET_OVERLAP,
+      paddingTop: t.spacing.lg + t.spacing.xs,
+      paddingHorizontal: t.spacing.lg,
+      gap: t.spacing.md + 2,
+      borderTopLeftRadius: t.radius.xxl,
+      borderTopRightRadius: t.radius.xxl,
+      backgroundColor: t.colors.background,
+    },
+    titleBlock: { gap: t.spacing.xs },
+    stats: { flexDirection: 'row', gap: t.spacing.sm },
+    stat: {
       flex: 1,
-      alignItems: 'center',
+      minWidth: 0,
       gap: 2,
-      padding: t.spacing.md,
+      paddingVertical: t.spacing.sm + 2,
+      paddingHorizontal: t.spacing.md,
       borderRadius: t.radius.lg,
+    },
+    inverse: { backgroundColor: t.colors.inverseSurface },
+    plain: {
       backgroundColor: t.colors.surface,
       borderWidth: 1,
       borderColor: t.colors.border,
     },
-    summaryRow: {
+    accent: { backgroundColor: t.colors.accentSoft },
+    sectionRow: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'baseline',
       justifyContent: 'space-between',
-      gap: t.spacing.lg,
-      paddingHorizontal: t.spacing.lg,
-      paddingVertical: t.spacing.md,
+      marginTop: t.spacing.xs,
     },
   }) as const;

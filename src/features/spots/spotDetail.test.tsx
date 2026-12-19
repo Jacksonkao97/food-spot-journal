@@ -38,6 +38,11 @@ function CaptureProbe() {
   return <Text>Capture for {spotId}</Text>;
 }
 
+function MapProbe() {
+  const { spotId } = useLocalSearchParams<{ spotId: string }>();
+  return <Text>Map showing {spotId}</Text>;
+}
+
 function EditProbe() {
   const { id } = useLocalSearchParams<{ id: string }>();
   return <Text>Editing {id}</Text>;
@@ -55,6 +60,7 @@ const routes = {
   'spot/[id]/edit': EditProbe,
   'entry/[id]': EntryProbe,
   capture: CaptureProbe,
+  map: MapProbe,
 };
 
 async function renderSpot(id: string) {
@@ -107,23 +113,37 @@ it('shows the spot with its address, visit count and average rating', async () =
 
   expect(await screen.findByRole('heading', { name: 'Din Tai Fung' })).toBeOnTheScreen();
   expect(screen.getByText('194 Xinyi Rd, Taipei')).toBeOnTheScreen();
-  expect(screen.getByLabelText('2 visits')).toBeOnTheScreen();
-  expect(screen.getByLabelText('Rated 4.5 out of 5')).toBeOnTheScreen();
+  expect(screen.getByLabelText('2 visits, Returning')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Rated 4.5 out of 5 on average')).toBeOnTheScreen();
 });
 
-it('sums up the visits: photos, last visit, favourite dish and latest notes', async () => {
+it('says how long since the last visit and calls a spot with 3 visits a regular', async () => {
   const spot = repos.spots.create(dinTaiFung);
-  logVisit(spot.id, 'Xiao long bao', 5, new Date(2026, 10, 20, 12, 15));
-  const latest = new Date(2026, 10, 22, 19, 0);
-  logVisit(spot.id, 'Shrimp fried rice', 4, latest);
+  const lastVisit = new Date();
+  lastVisit.setDate(lastVisit.getDate() - 2);
+  logVisit(spot.id, 'Xiao long bao', 5, new Date(2026, 9, 20, 12, 15));
+  logVisit(spot.id, 'Wonton soup', 4, new Date(2026, 9, 21, 12, 15));
+  logVisit(spot.id, 'Shrimp fried rice', 4, lastVisit);
 
   await renderSpot(spot.id);
 
-  expect(await screen.findByRole('heading', { name: 'Visit Summary' })).toBeOnTheScreen();
-  expect(screen.getByLabelText('2 photos')).toBeOnTheScreen();
-  expect(screen.getByLabelText(`Last Visited: ${formatVisitDate(latest)}`)).toBeOnTheScreen();
-  expect(screen.getByLabelText('Favorite Dish: Xiao long bao')).toBeOnTheScreen();
-  expect(screen.getByRole('heading', { name: 'Personal Tasting Notes' })).toBeOnTheScreen();
+  expect(await screen.findByLabelText('Last visit: 2d')).toBeOnTheScreen();
+  expect(screen.getByLabelText('3 visits, Regular')).toBeOnTheScreen();
+});
+
+it('shows the meal photos to swipe through, newest first', async () => {
+  const spot = repos.spots.create(dinTaiFung);
+  logVisit(spot.id, 'Xiao long bao', 5, new Date(2026, 10, 20, 12, 15));
+  logVisit(spot.id, 'Shrimp fried rice', 4, new Date(2026, 10, 22, 19, 0));
+
+  await renderSpot(spot.id);
+
+  const newest = await screen.findByLabelText('Shrimp fried rice at Din Tai Fung');
+  expect(newest.props.source).toEqual([
+    expect.objectContaining({ uri: 'file:///documents/photos/Shrimp fried rice.jpg' }),
+  ]);
+  expect(screen.getByLabelText('Xiao long bao at Din Tai Fung')).toBeOnTheScreen();
+  expect(screen.getByText('1 / 2 photos')).toBeOnTheScreen();
 });
 
 it('lists every visit, newest first, with its date', async () => {
@@ -138,7 +158,10 @@ it('lists every visit, newest first, with its date', async () => {
   const newest = await screen.findByRole('button', {
     name: `Shrimp fried rice, rated 4 out of 5, ${formatVisitDate(newer)}, ${formatVisitTime(newer)}`,
   });
-  expect(within(newest).getByText(formatVisitDate(newer))).toBeOnTheScreen();
+  expect(
+    within(newest).getByText(`${formatVisitDate(newer)} · ${formatVisitTime(newer)}`),
+  ).toBeOnTheScreen();
+  expect(within(newest).getByText('Notes on Shrimp fried rice')).toBeOnTheScreen();
   // The spot's own name isn't repeated on each card.
   expect(within(newest).queryByText('Din Tai Fung')).not.toBeOnTheScreen();
 
@@ -161,7 +184,7 @@ it('leaves out visits at other spots and deleted visits', async () => {
   expect(await screen.findByRole('button', { name: /^Xiao long bao/ })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^Gua bao/ })).not.toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^Wonton soup/ })).not.toBeOnTheScreen();
-  expect(screen.getByLabelText('1 visit')).toBeOnTheScreen();
+  expect(screen.getByLabelText('1 visit, First visit')).toBeOnTheScreen();
 });
 
 it('opens a visit when its card is tapped', async () => {
@@ -175,12 +198,22 @@ it('opens a visit when its card is tapped', async () => {
   expect(screen.getByText(`Entry ${entry.id}`)).toBeOnTheScreen();
 });
 
-it('opens the capture flow for this spot from "Add Another Visit"', async () => {
+it('opens the Map tab with this spot picked from "Map"', async () => {
+  const spot = repos.spots.create(dinTaiFung);
+  const user = await renderSpot(spot.id);
+
+  await user.press(await screen.findByRole('button', { name: 'Map' }));
+
+  expect(screen).toHavePathname('/map');
+  expect(screen.getByText(`Map showing ${spot.id}`)).toBeOnTheScreen();
+});
+
+it('opens the add drawer for this spot from "Add another visit"', async () => {
   const spot = repos.spots.create(dinTaiFung);
   logVisit(spot.id, 'Xiao long bao', 5, new Date(2026, 10, 20, 12));
   const user = await renderSpot(spot.id);
 
-  await user.press(await screen.findByRole('button', { name: 'Add Another Visit' }));
+  await user.press(await screen.findByRole('button', { name: 'Add another visit' }));
 
   expect(screen).toHavePathname('/capture');
   expect(screen).toHaveSearchParams({ spotId: spot.id });
@@ -193,8 +226,9 @@ it('handles a spot with no visits and no address', async () => {
   await renderSpot(spot.id);
 
   expect(await screen.findByRole('heading', { name: 'Lan Jia' })).toBeOnTheScreen();
-  expect(screen.getByLabelText('0 visits')).toBeOnTheScreen();
+  expect(screen.getByLabelText('0 visits, First visit')).toBeOnTheScreen();
   expect(screen.getByLabelText('No ratings yet')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Not visited yet')).toBeOnTheScreen();
   expect(screen.getByText(/No visits here yet/)).toBeOnTheScreen();
 });
 
@@ -218,7 +252,18 @@ it('says so when the spot cannot be read', async () => {
   expect(await screen.findByRole('heading', { name: "Couldn't load this spot" })).toBeOnTheScreen();
 });
 
-describe('header actions', () => {
+it('goes back with the Back button', async () => {
+  const spot = repos.spots.create(dinTaiFung);
+  await renderRouter(routes, { initialUrl: '/', wrapper: DataProviders });
+  await act(() => router.push(`/spot/${spot.id}`));
+  const user = userEvent.setup();
+
+  await user.press(await screen.findByRole('button', { name: 'Back' }));
+
+  expect(screen).toHavePathname('/');
+});
+
+describe('the ⋯ menu', () => {
   async function renderFromMap(id: string) {
     await renderRouter(routes, { initialUrl: '/', wrapper: DataProviders });
     await act(() => router.push(`/spot/${id}`));
@@ -229,7 +274,8 @@ describe('header actions', () => {
     const spot = repos.spots.create(dinTaiFung);
     const user = await renderFromMap(spot.id);
 
-    await user.press(await screen.findByRole('button', { name: 'Edit spot' }));
+    await user.press(await screen.findByRole('button', { name: 'More actions' }));
+    await user.press(screen.getByRole('menuitem', { name: 'Edit spot' }));
 
     expect(screen).toHavePathname(`/spot/${spot.id}/edit`);
   });
@@ -241,7 +287,8 @@ describe('header actions', () => {
     const user = await renderFromMap(spot.id);
     answerAlert('Delete');
 
-    await user.press(await screen.findByRole('button', { name: 'Delete spot' }));
+    await user.press(await screen.findByRole('button', { name: 'More actions' }));
+    await user.press(screen.getByRole('menuitem', { name: 'Delete spot' }));
 
     expect(Alert.alert).toHaveBeenCalledWith(
       'Delete Din Tai Fung?',
@@ -264,7 +311,8 @@ describe('header actions', () => {
     const user = await renderFromMap(spot.id);
     answerAlert('Cancel');
 
-    await user.press(await screen.findByRole('button', { name: 'Delete spot' }));
+    await user.press(await screen.findByRole('button', { name: 'More actions' }));
+    await user.press(screen.getByRole('menuitem', { name: 'Delete spot' }));
 
     expect(Alert.alert).toHaveBeenCalledWith(
       'Delete Din Tai Fung?',
@@ -283,7 +331,8 @@ describe('header actions', () => {
     const user = await renderFromMap(spot.id);
     answerAlert('Delete');
 
-    await user.press(await screen.findByRole('button', { name: 'Delete spot' }));
+    await user.press(await screen.findByRole('button', { name: 'More actions' }));
+    await user.press(screen.getByRole('menuitem', { name: 'Delete spot' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "Couldn't delete this spot. Please try again.",

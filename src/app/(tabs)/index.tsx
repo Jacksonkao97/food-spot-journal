@@ -1,1 +1,1 @@
-export { MapScreen as default } from '@/features/map/MapScreen';
+export { PassportScreen as default } from '@/features/passport/PassportScreen';

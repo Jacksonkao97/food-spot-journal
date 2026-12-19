@@ -15,3 +15,6 @@ export * from './Badge';
 export * from './Chip';
 export * from './AppBar';
 export * from './comingSoon';
+export * from './StarPicker';
+export * from './BottomSheet';
+export * from './Menu';

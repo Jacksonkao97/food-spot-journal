@@ -12,15 +12,16 @@ A local-first React Native (Expo) app built as a mobile development portfolio pr
 
 ## Features
 
-- **Capture**: a custom in-app camera, or a photo from the gallery with its GPS and date read from EXIF (Android needs `ACCESS_MEDIA_LOCATION` and the legacy picker for that).
-- **Location**: tagged automatically (photo EXIF, else the phone), with a draggable pin to fix it, and straight to the pin when there's none.
-- **Spots**: every meal belongs to a spot. Saving suggests logged spots within 50 m, or names a new one with its address looked up for you.
-- **Map**: every spot as a clustered marker, with a preview card (visits, average rating, latest photo).
-- **Journal**: a timeline of meals with sticky day headings.
-- **Explore**: every spot as a photo grid with search and Top Rated / Regular / New badges.
-- **Spot and meal pages**: static map, figures, every visit; edit anything, move a meal to another spot, delete with **Undo**.
+- **Passport**: your food passport on the home screen (spots, meals, regulars, average rating) and the last few days as photo tiles.
+- **Add a meal**: the + button opens a drawer. Pick one of your spots (nearest first) or a new one, take a photo with the in-app camera or pick one from the gallery (GPS and date read from EXIF; Android needs `ACCESS_MEDIA_LOCATION` and the legacy picker for that), then add the dish, a rating and notes right in the drawer.
+- **Location**: tagged automatically (photo EXIF, else the phone), with a draggable pin to fix it.
+- **Spots**: every meal belongs to a spot. Saving suggests logged spots within 50 m, or names a new one with its address looked up for you. A spot's page has its photos, average rating, days since your last visit, every visit, and "Add another visit".
+- **Map**: every spot as a photo pin with its visit count, clustered when zoomed out, with search, filters (regulars, top rated, not back lately) and directions.
+- **Journal**: a month calendar of meal photos, or a list with day headings.
+- **You**: your passport card, totals, best streak and regulars.
+- **Edit and delete**: edit anything, move a meal to another spot, delete with **Undo**.
 - **Offline-first**: SQLite on the device (Drizzle ORM) is the source of truth, so everything works without a network.
-- **Polish**: a Stitch-designed look (Figtree, the Breeze palette), light and dark themes (including the maps), accessible labels on every control, and clear states for empty lists, denied permissions and crashes.
+- **Polish**: the "Food Passport" look (Unbounded and DM Sans, cobalt and coral), light and dark themes (including the maps), accessible labels on every control, and clear states for empty lists, denied permissions and crashes.
 
 ## Architecture
 

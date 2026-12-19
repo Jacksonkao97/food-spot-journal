@@ -18,7 +18,7 @@ const FIXTURE_TEXT = ['Ichiran Shibuya', 'Tonkotsu ramen', 'Gyoza', '.jpg', '${P
 const GENERATED_TEXT: [RegExp, string][] = [
   [/^\d stars?$/, "'stars'"], // RatingStars
   [/^\d+ visits?$/, '`${count} visits`'], // formatVisitCount
-  [/^\d\.\d average$/, ' average`'], // formatAverageRating
+  [/^Rated \d\.\d out of 5 on average$/, ' out of 5 on average`'], // spot page stat card
 ];
 
 function yamlFiles(dir: string): string[] {

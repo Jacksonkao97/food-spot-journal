@@ -35,13 +35,13 @@ const variantColors: Record<
   { background: ColorToken | null; content: ColorToken; icon?: ColorToken; outlined?: boolean }
 > = {
   primary: { background: 'primary', content: 'onPrimary' },
-  // Breeze secondary pill: inset surface with a hairline, as on "Discard".
-  secondary: { background: 'surfaceMuted', content: 'text', icon: 'primary', outlined: true },
+  // White button with a hairline, as on the spot page's "Map".
+  secondary: { background: 'surface', content: 'text', outlined: true },
   ghost: { background: null, content: 'primary' },
   danger: { background: 'danger', content: 'onDanger' },
 };
 
-/** Breeze pill button. */
+/** Food Passport button: a rounded rectangle, or a pill when compact. */
 export function Button({
   label,
   variant = 'primary',
@@ -97,14 +97,14 @@ export function Button({
 const makeStyles = (t: Theme) =>
   ({
     base: {
-      minHeight: t.minTouchTarget,
-      paddingHorizontal: t.spacing.xl,
-      borderRadius: t.radius.pill,
+      minHeight: 52,
+      paddingHorizontal: t.spacing.lg,
+      borderRadius: t.radius.lg + 2,
       alignItems: 'center',
       justifyContent: 'center',
       alignSelf: 'flex-start',
     },
-    compact: { minHeight: 36, paddingHorizontal: t.spacing.lg },
+    compact: { minHeight: 36, paddingHorizontal: t.spacing.lg, borderRadius: t.radius.pill },
     outlined: { borderWidth: 1, borderColor: t.colors.border },
     fullWidth: { alignSelf: 'stretch' },
     content: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },

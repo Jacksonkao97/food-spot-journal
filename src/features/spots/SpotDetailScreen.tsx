@@ -1,18 +1,21 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback } from 'react';
-import { FlatList, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { FlatList, Share, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useCurrentLocation } from '@/features/capture/hooks/useCurrentLocation';
 import { EntryCard } from '@/features/entries/components/EntryCard';
 import type { EntryWithDetails } from '@/features/entries/entry.schema';
 import { useSpotEntries } from '@/features/entries/hooks/useEntries';
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
 import {
+  Button,
   Card,
   confirmDestructive,
   EmptyState,
-  HeaderActions,
   Icon,
   IconButton,
+  Menu,
   Screen,
   showSnackbar,
   Text,
@@ -24,31 +27,38 @@ import type { SpotSummary } from './spot.schema';
 import { formatVisitCount } from './spotFormat';
 
 /**
- * A spot's page: a small map, its address, visit count and average rating, a
- * button to log another visit there, and every meal you've had there, newest first.
- * The header edits the spot or deletes it with its visits (undo from the snackbar).
+ * A spot's page: its photos, name and stats, every meal you've had there (newest first),
+ * and at the bottom "Map" (the Map tab with this spot picked) and "Add another visit"
+ * (the add drawer with this spot fixed). The ⋯ menu edits, shares or deletes the spot.
  */
 export function SpotDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const styles = useThemedStyles(makeStyles);
+  const insets = useSafeAreaInsets();
   const spot = useSpot(id);
   const visits = useSpotEntries(id);
+  const here = useCurrentLocation();
 
   const renderItem = useCallback(
     ({ item }: { item: EntryWithDetails }) => (
-      <EntryCard
-        entry={item}
-        variant="spot"
-        onPress={() => router.push({ pathname: '/entry/[id]', params: { id: item.id } })}
-      />
+      <View style={styles.item}>
+        <EntryCard
+          entry={item}
+          variant="spot"
+          onPress={() => router.push({ pathname: '/entry/[id]', params: { id: item.id } })}
+        />
+      </View>
     ),
-    [router],
+    [router, styles.item],
   );
+
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   if (spot.isError || visits.isError) {
     return (
       <Screen>
+        <BackButton onPress={back} />
         <EmptyState
           icon="error-outline"
           title="Couldn't load this spot"
@@ -66,6 +76,7 @@ export function SpotDetailScreen() {
   if (spot.data === null) {
     return (
       <Screen>
+        <BackButton onPress={back} />
         <EmptyState icon="storefront" title="Spot not found" message="It may have been deleted." />
       </Screen>
     );
@@ -73,31 +84,65 @@ export function SpotDetailScreen() {
 
   const spotId = spot.data.id;
   return (
-    <Screen padded={false}>
-      <SpotActions spot={spot.data} />
+    <View style={styles.root}>
       <FlatList
         data={visits.data}
         keyExtractor={(entry) => entry.id}
         renderItem={renderItem}
-        ListHeaderComponent={
-          <SpotHeader
-            spot={spot.data}
-            visits={visits.data}
-            onAddVisit={() => router.push({ pathname: '/capture', params: { spotId } })}
-          />
-        }
+        ListHeaderComponent={<SpotHeader spot={spot.data} visits={visits.data} here={here} />}
         ListHeaderComponentStyle={styles.header}
         ListEmptyComponent={<NoVisits />}
-        ItemSeparatorComponent={Separator}
         contentContainerStyle={styles.content}
       />
-    </Screen>
+
+      <View style={[styles.topBar, { top: insets.top + 12 }]} pointerEvents="box-none">
+        <BackButton onPress={back} />
+        <SpotMenu spot={spot.data} onDeleted={back} />
+      </View>
+
+      <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 12 }]}>
+        <Button
+          label="Map"
+          icon="place"
+          variant="secondary"
+          onPress={() => router.navigate({ pathname: '/map', params: { spotId } })}
+        />
+        <View style={styles.fill}>
+          <Button
+            label="Add another visit"
+            icon="add"
+            fullWidth
+            onPress={() => router.push({ pathname: '/capture', params: { spotId } })}
+          />
+        </View>
+      </View>
+    </View>
   );
 }
 
-function SpotActions({ spot }: { spot: SpotSummary }) {
+function BackButton({ onPress }: { onPress: () => void }) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <IconButton
+      icon="arrow-back"
+      aria-label="Back"
+      variant="tonal"
+      style={styles.roundButton}
+      onPress={onPress}
+    />
+  );
+}
+
+function SpotMenu({ spot, onDeleted }: { spot: SpotSummary; onDeleted: () => void }) {
   const router = useRouter();
+  const styles = useThemedStyles(makeStyles);
   const remove = useDeleteSpot();
+  const [open, setOpen] = useState(false);
+
+  const share = () =>
+    void Share.share({
+      message: spot.address ? `${spot.name}, ${spot.address}` : spot.name,
+    }).catch(() => undefined);
 
   const onDelete = () =>
     confirmDestructive({
@@ -109,8 +154,7 @@ function SpotActions({ spot }: { spot: SpotSummary }) {
       confirmLabel: 'Delete',
       onConfirm: () => {
         // Leave first, so the page doesn't flash "Spot not found" on the way out.
-        if (router.canGoBack()) router.back();
-        else router.replace('/');
+        onDeleted();
         remove.mutateAsync(spot.id).then(
           ({ undo }) =>
             showSnackbar({
@@ -127,27 +171,29 @@ function SpotActions({ spot }: { spot: SpotSummary }) {
     });
 
   return (
-    <Stack.Screen
-      options={{
-        headerRight: () => (
-          <HeaderActions>
-            <IconButton
-              icon="edit"
-              aria-label="Edit spot"
-              variant="outlined"
-              onPress={() => router.push({ pathname: '/spot/[id]/edit', params: { id: spot.id } })}
-            />
-            <IconButton
-              icon="delete-outline"
-              aria-label="Delete spot"
-              variant="outlined"
-              color="danger"
-              onPress={onDelete}
-            />
-          </HeaderActions>
-        ),
-      }}
-    />
+    <>
+      <IconButton
+        icon="more-horiz"
+        aria-label="More actions"
+        variant="tonal"
+        style={styles.roundButton}
+        onPress={() => setOpen(true)}
+      />
+      <Menu
+        visible={open}
+        onClose={() => setOpen(false)}
+        aria-label="Spot actions"
+        items={[
+          {
+            label: 'Edit spot',
+            icon: 'edit',
+            onPress: () => router.push({ pathname: '/spot/[id]/edit', params: { id: spot.id } }),
+          },
+          { label: 'Share spot', icon: 'share', onPress: share },
+          { label: 'Delete spot', icon: 'delete-outline', onPress: onDelete, destructive: true },
+        ]}
+      />
+    </>
   );
 }
 
@@ -160,21 +206,44 @@ function NoVisits() {
       <Icon name="no-meals" size={32} color={theme.colors.textMuted} />
       <Text variant="heading">No visits here yet</Text>
       <Text color="textMuted" align="center">
-        Add one with the button above, or delete this spot from the menu at the top.
+        Add one with the button below, or delete this spot from the ⋯ menu.
       </Text>
     </Card>
   );
 }
 
-function Separator() {
-  const styles = useThemedStyles(makeStyles);
-  return <View style={styles.separator} />;
-}
-
 const makeStyles = (t: Theme) =>
   ({
-    content: { padding: t.spacing.lg, paddingBottom: t.spacing.xl },
-    header: { marginBottom: t.spacing.md },
-    separator: { height: t.spacing.md },
-    empty: { alignItems: 'center', gap: t.spacing.sm, padding: t.spacing.xl },
+    root: { flex: 1, backgroundColor: t.colors.background },
+    fill: { flex: 1 },
+    content: { paddingBottom: 120 },
+    header: { marginBottom: t.spacing.sm },
+    item: { paddingHorizontal: t.spacing.lg, paddingBottom: t.spacing.sm },
+    empty: {
+      alignItems: 'center',
+      gap: t.spacing.sm,
+      padding: t.spacing.xl,
+      marginHorizontal: t.spacing.lg,
+    },
+    topBar: {
+      position: 'absolute',
+      left: t.spacing.lg,
+      right: t.spacing.lg,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+    },
+    roundButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: t.colors.surface },
+    bottomBar: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      flexDirection: 'row',
+      gap: t.spacing.sm + 2,
+      paddingTop: t.spacing.md,
+      paddingHorizontal: t.spacing.lg,
+      backgroundColor: t.colors.background,
+      borderTopWidth: 1,
+      borderTopColor: t.colors.border,
+    },
   }) as const;

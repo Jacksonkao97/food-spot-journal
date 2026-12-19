@@ -19,13 +19,23 @@ export type ColorPalette = {
   primary: string;
   /** Text and icons drawn on top of `primary`. */
   onPrimary: string;
+  /** A lighter step of `primary` for boxes drawn on a `primary` card. */
+  primaryRaised: string;
   /** Tinted fill for selected chips and rows, icon badges. */
   primarySoft: string;
   /** Text and icons drawn on top of `primarySoft`. */
   onPrimarySoft: string;
-  /** Warm accent (terracotta): badges and highlights. */
+  /** Warm accent text (coral): "Regular" and "New" labels, highlighted figures. */
   secondary: string;
-  /** Fresh accent (sage): badges and highlights. */
+  /** Coral fill for badges drawn over photos ("New spot", "Visit ×3"). */
+  accent: string;
+  /** Text drawn on top of `accent`. */
+  onAccent: string;
+  /** Soft coral fill: the "Regular" stat card, selected stars. */
+  accentSoft: string;
+  /** Text drawn on top of `accentSoft`. */
+  onAccentSoft: string;
+  /** Fresh accent (green): badges and highlights. */
   tertiary: string;
   /** Positive status, such as a location that was found. */
   success: string;
@@ -47,7 +57,11 @@ export type ColorPalette = {
   onCamera: string;
   /** Translucent fill behind controls over the camera preview (#RRGGBBAA). */
   cameraScrim: string;
-  /** Snackbars: a surface that stands out from the screen behind it. */
+  /** Translucent fill behind sheets and dialogs (#RRGGBBAA). */
+  sheetScrim: string;
+  /** Translucent dark fill behind labels drawn on photos (#RRGGBBAA). */
+  photoScrim: string;
+  /** Snackbars and the navy rating card: a surface that stands out from the screen behind it. */
   inverseSurface: string;
   /** Text drawn on `inverseSurface`. */
   onInverseSurface: string;
@@ -58,61 +72,75 @@ export type ColorPalette = {
 export type ColorToken = keyof ColorPalette;
 
 /**
- * Breeze, the BiteJournal design system from Stitch. The design is dark-first;
- * the light palette keeps the same roles and accents, darkened where needed for contrast.
+ * Food Passport (design direction 3): cool paper background, navy ink, cobalt for actions
+ * and coral for the "you keep coming back" moments. Dark mode keeps the same roles.
  */
 export const lightColors: ColorPalette = {
-  background: '#F5F6F8',
+  background: '#EEF1F7',
   surface: '#FFFFFF',
-  surfaceMuted: '#ECEEF1',
-  border: '#DADDE2',
-  text: '#101112',
-  textMuted: '#5B5F66',
-  primary: '#1F66D9',
+  surfaceMuted: '#E4E8F2',
+  border: '#D5DAE6',
+  text: '#101733',
+  textMuted: '#5A6280',
+  primary: '#2D4BE0',
   onPrimary: '#FFFFFF',
-  primarySoft: '#DCE8FD',
-  onPrimarySoft: '#0F2C5C',
-  secondary: '#B04E22',
-  tertiary: '#2E7D46',
+  primaryRaised: '#4562E6',
+  primarySoft: '#DFE5FB',
+  onPrimarySoft: '#1B2C8F',
+  secondary: '#B8361C',
+  accent: '#FF6B4A',
+  onAccent: '#1A0A05',
+  accentSoft: '#FFE3DB',
+  onAccentSoft: '#8A2A14',
+  tertiary: '#276B3C',
   success: '#23803F',
   warning: '#9A5B00',
   danger: '#C2312B',
   onDanger: '#FFFFFF',
-  star: '#C25A28',
-  starEmpty: '#8C9097',
-  shadow: '#000000',
+  star: '#E2492A',
+  starEmpty: '#868DA8',
+  shadow: '#101733',
   camera: '#000000',
   onCamera: '#FFFFFF',
   cameraScrim: '#00000073',
-  inverseSurface: '#252628',
-  onInverseSurface: '#F5F6F8',
-  inversePrimary: '#8AB6FF',
+  sheetScrim: '#1017338C',
+  photoScrim: '#101733B8',
+  inverseSurface: '#101733',
+  onInverseSurface: '#FFFFFF',
+  inversePrimary: '#A9B8FF',
 };
 
 export const darkColors: ColorPalette = {
-  background: '#101112',
-  surface: '#1C1D1E',
-  surfaceMuted: '#252628',
-  border: '#313336',
-  text: '#F5F6F8',
-  textMuted: '#A9ABAF',
-  primary: '#3B86FF',
-  onPrimary: '#101112',
-  primarySoft: '#1E304F',
-  onPrimarySoft: '#F5F6F8',
-  secondary: '#E99366',
+  background: '#0B1020',
+  surface: '#161C33',
+  surfaceMuted: '#222A45',
+  border: '#2E3756',
+  text: '#EEF1F7',
+  textMuted: '#A3AAC4',
+  primary: '#8FA2FF',
+  onPrimary: '#0B1020',
+  primaryRaised: '#A6B5FF',
+  primarySoft: '#26306A',
+  onPrimarySoft: '#E4E8FF',
+  secondary: '#FF9B80',
+  accent: '#FF7A5C',
+  onAccent: '#1A0A05',
+  accentSoft: '#4A2219',
+  onAccentSoft: '#FFD3C7',
   tertiary: '#77CC90',
   success: '#60CB7C',
   warning: '#F5B34C',
   danger: '#F86F69',
-  onDanger: '#101112',
-  star: '#E99366',
-  starEmpty: '#7E8186',
+  onDanger: '#0B1020',
+  star: '#FF8A6B',
+  starEmpty: '#6C7391',
   shadow: '#000000',
   camera: '#000000',
   onCamera: '#FFFFFF',
   cameraScrim: '#00000073',
-  inverseSurface: '#E7E8EB',
-  onInverseSurface: '#101112',
-  inversePrimary: '#1F5FCC',
+  sheetScrim: '#000000A6',
+  photoScrim: '#0B1020B8',
+  inverseSurface: '#EEF1F7',
+  onInverseSurface: '#101733',
+  inversePrimary: '#2D4BE0',
 };
