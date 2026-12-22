@@ -205,7 +205,7 @@ export { SpotDetailScreen as default } from '@/features/spots/SpotDetailScreen';
 **CI/CD**
 
 - GitHub Actions on every pull request: typecheck, lint, test.
-- EAS Build profiles: `development` (dev client), `preview` (APK, attached to GitHub Releases), `production` (AAB, for the Play Store later).
+- EAS Build profiles: `development` (dev client), `preview` (APK that follows pull requests), `production-apk` (APK that follows `main`, attached to GitHub Releases), `production` (AAB, for the Play Store later).
 - Maestro on EAS Workflows once E2E tests exist.
 
 **Git workflow**: short-lived feature branches → pull request → squash merge into `main`. Conventional Commits (`feat:`, `fix:`, `docs:`, ...). The backlog is tracked as GitHub issues.

@@ -1,0 +1,42 @@
+# Pull requests: publish the PR's JavaScript as an update on the preview channel, to
+# open in the development build on a phone. See docs/continuous-deployment.md.
+name: Preview update
+
+on:
+  pull_request:
+    branches: ['main']
+    # Only what ends up in the app, so docs and test changes don't use CI minutes.
+    paths:
+      - 'src/**'
+      - 'assets/*.png'
+      - 'app.config.ts'
+      - 'babel.config.js'
+      - 'metro.config.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - '!**/*.test.ts'
+      - '!**/*.test.tsx'
+
+# A newer push to the same PR replaces the run in progress.
+concurrency:
+  group: preview-update-${{ github.event.pull_request.number || github.ref }}
+  cancel_in_progress: true
+
+jobs:
+  publish:
+    name: Publish to preview
+    type: update
+    # Same environment as the development build, so the fingerprints match.
+    environment: development
+    params:
+      channel: preview
+      platform: android
+      message: 'PR #${{ github.event.pull_request.number }}: ${{ github.event.pull_request.title }}'
+
+  comment:
+    name: Comment with the QR code
+    needs: [publish]
+    type: github-comment
+    params:
+      message: 'Preview ready. Scan the QR code with your phone to open it in the development build.'

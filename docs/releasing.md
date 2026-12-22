@@ -1,12 +1,13 @@
 # Building and releasing
 
-The app builds in the cloud with [EAS Build](https://docs.expo.dev/build/introduction/), so no Android Studio or Xcode is needed. `eas.json` has three profiles:
+The app builds in the cloud with [EAS Build](https://docs.expo.dev/build/introduction/), so no Android Studio or Xcode is needed. `eas.json` has these profiles. Most days you don't build at all: merging to `main` ships the JavaScript over the air ([continuous-deployment.md](./continuous-deployment.md)).
 
-| Profile       | What it makes                                            | Use it for                                                 |
-| ------------- | -------------------------------------------------------- | ---------------------------------------------------------- |
-| `development` | Android APK / iOS simulator build with `expo-dev-client` | Day-to-day work with `npm start` once Expo Go isn't enough |
-| `preview`     | Release-mode Android APK, installable from a link        | Trying the real app on a phone; the APK on GitHub Releases |
-| `production`  | Android App Bundle (AAB), version code bumped by EAS     | The Play Store, later                                      |
+| Profile          | What it makes                                                                      | Use it for                                                 |
+| ---------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `development`    | Android APK / iOS simulator build with `expo-dev-client`                           | Day-to-day work with `npm start` once Expo Go isn't enough |
+| `preview`        | Release-mode Android APK, installable from a link; gets updates from pull requests | Trying unmerged work in the real app                       |
+| `production-apk` | `production` as an installable APK; gets updates from `main`                       | Your phone; the APK on GitHub Releases                     |
+| `production`     | Android App Bundle (AAB), version code bumped by EAS                               | The Play Store, later                                      |
 
 Each profile reads EAS environment variables from the environment of the same name, which is where the Google Maps key lives.
 
@@ -27,7 +28,7 @@ Each profile reads EAS environment variables from the environment of the same na
 4. **First build, by hand.** The first Android build creates the signing keystore on EAS, which needs one interactive answer:
 
    ```bash
-   npx eas-cli@latest build --platform android --profile preview
+   npx eas-cli@latest build --platform android --profile production-apk
    ```
 
    Then add the keystore's SHA-1 to the Maps key restrictions (google-maps-key.md step 2).
@@ -47,6 +48,6 @@ Each profile reads EAS environment variables from the environment of the same na
    git push origin v1.0.0
    ```
 
-3. The **Release** workflow (`.github/workflows/release.yml`) builds the preview APK on EAS, then publishes a GitHub Release named after the tag with `food-spot-journal-v1.0.0.apk` attached and notes generated from the merged PRs. It takes about 15 minutes. To retry a failed run for an existing tag, run the workflow by hand from the Actions tab and enter the tag.
+3. The **Release** workflow (`.github/workflows/release.yml`) builds the `production-apk` profile on EAS, then publishes a GitHub Release named after the tag with `food-spot-journal-v1.0.0.apk` attached and notes generated from the merged PRs. It takes about 15 minutes. To retry a failed run for an existing tag, run the workflow by hand from the Actions tab and enter the tag.
 
 Installing the APK on Android needs "Install unknown apps" allowed for the browser or file manager that opens it.

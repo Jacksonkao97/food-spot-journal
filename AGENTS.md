@@ -38,6 +38,10 @@ Run lint and typecheck before declaring any task done.
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
 Docs: https://docs.expo.dev/eas/index.md
 
+- Merging to `main` ships to installed apps: `.eas/workflows/` publishes an EAS Update (`production` channel) and builds a new APK when the fingerprint changed. Pull requests go to the `preview` channel. See `docs/continuous-deployment.md`.
+- The runtime version is the fingerprint, so anything native (packages with native code, `app.config.ts`, icons) means a new build from a small monthly allowance. Keep native changes in their own PR where you can.
+- Any environment variable `app.config.ts` reads needs the same value in every EAS environment, or updates won't match builds.
+
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.

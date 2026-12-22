@@ -1,0 +1,32 @@
+# Pushes to main: publish an update to the production channel, which installed release
+# builds download by themselves. See docs/continuous-deployment.md.
+name: Production update
+
+on:
+  push:
+    branches: ['main']
+    # Only what ends up in the app, so docs and test changes don't use CI minutes.
+    paths:
+      - 'src/**'
+      - 'assets/*.png'
+      - 'app.config.ts'
+      - 'babel.config.js'
+      - 'metro.config.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - '!**/*.test.ts'
+      - '!**/*.test.tsx'
+
+# One at a time, never cancelled halfway. Only the newest push waits.
+concurrency:
+  group: production-update
+
+jobs:
+  publish:
+    name: Publish to production
+    type: update
+    environment: production
+    params:
+      channel: production
+      platform: android
