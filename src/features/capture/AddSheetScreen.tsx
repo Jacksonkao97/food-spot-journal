@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useSpots } from '@/features/spots/hooks/useSpots';
-import { BottomSheet } from '@/ui';
+import { BottomSheet, type BottomSheetHandle } from '@/ui';
 
 import { sheetSpots } from './addSheetSpots';
 import { useCaptureDraftStore } from './captureDraftStore';
@@ -59,11 +59,17 @@ export function AddSheetScreen() {
     cameraRefused && camera && !camera.granted ? { canAskAgain: camera.canAskAgain } : null;
 
   const gallery = useGalleryImport();
-  const close = () => router.back();
+  const sheet = useRef<BottomSheetHandle>(null);
+  const leave = useCallback(() => router.back(), [router]);
 
   if (draft) {
     return (
-      <BottomSheet aria-label={locked ? 'Add a visit' : 'Add a meal'} onClose={close} expanded>
+      <BottomSheet
+        aria-label={locked ? 'Add a visit' : 'Add a meal'}
+        ref={sheet}
+        onClose={leave}
+        expanded
+      >
         <AddDetailsStep
           draft={draft}
           spotLocked={locked}
@@ -85,7 +91,7 @@ export function AddSheetScreen() {
             void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
               () => {},
             );
-            if (locked) router.back();
+            if (locked) sheet.current?.close();
             else router.replace({ pathname: '/spot/[id]', params: { id: entry.spotId } });
           }}
         />
@@ -94,7 +100,7 @@ export function AddSheetScreen() {
   }
 
   return (
-    <BottomSheet aria-label={locked ? 'Add a visit' : 'Add a meal'} onClose={close}>
+    <BottomSheet aria-label={locked ? 'Add a visit' : 'Add a meal'} ref={sheet} onClose={leave}>
       <AddChooseStep
         locked={locked}
         lockedSpot={locked ? targetSpot : null}

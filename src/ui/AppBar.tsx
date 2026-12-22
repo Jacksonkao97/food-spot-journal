@@ -57,7 +57,9 @@ export function AppBar({
           {title}
         </Text>
       </View>
-      {actions ? <View style={styles.actions}>{actions}</View> : null}
+      {actions ? (
+        <View style={[styles.actions, large && styles.largeActions]}>{actions}</View>
+      ) : null}
     </View>
   );
 }
@@ -81,4 +83,7 @@ const makeStyles = (t: Theme) =>
     leading: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.md, flexShrink: 1 },
     title: { flexShrink: 1 },
     actions: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
+    // Controls taller than the title reach into the bar's padding instead of making the bar
+    // taller, so the title sits at the same height on every tab.
+    largeActions: { marginVertical: -t.spacing.sm },
   }) as const;
