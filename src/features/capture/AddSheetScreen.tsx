@@ -1,22 +1,24 @@
+import { useQuery } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useSpots } from '@/features/spots/hooks/useSpots';
 import { BottomSheet } from '@/ui';
 
-import { defaultSheetSpot, sheetSpots } from './addSheetSpots';
+import { sheetSpots } from './addSheetSpots';
 import { useCaptureDraftStore } from './captureDraftStore';
 import { AddChooseStep } from './components/AddChooseStep';
 import { AddDetailsStep } from './components/AddDetailsStep';
-import { useCurrentLocation } from './hooks/useCurrentLocation';
+import { useCapturePermissions } from './hooks/useCapturePermissions';
+import { currentLocationQuery } from './hooks/useCurrentLocation';
 import { useGalleryImport } from './hooks/useGalleryImport';
 import { useTargetSpot } from './hooks/useTargetSpot';
 
 /**
- * The drawer the + button opens. First it asks where you ate and for a photo (camera or
- * gallery); once there is a photo it grows into the meal form. Opened as `/capture?spotId=…`
- * ("Add another visit"), the spot is fixed.
+ * The drawer the + button opens. First it asks for a photo (camera or gallery); once there
+ * is one it grows into the meal form, with the place, the dish and the rating. Opened as
+ * `/capture?spotId=…` ("Add another visit"), the spot is fixed.
  */
 export function AddSheetScreen() {
   const router = useRouter();
@@ -24,32 +26,40 @@ export function AddSheetScreen() {
   const locked = Boolean(spotId);
 
   const draft = useCaptureDraftStore((s) => s.draft);
-  const targetSpotId = useCaptureDraftStore((s) => s.targetSpotId);
-  const newSpotChosen = useCaptureDraftStore((s) => s.newSpotChosen);
   const setTargetSpotId = useCaptureDraftStore((s) => s.setTargetSpotId);
-  const chooseNewSpot = useCaptureDraftStore((s) => s.chooseNewSpot);
   const targetSpot = useTargetSpot();
 
   useEffect(() => {
     if (spotId) setTargetSpotId(spotId);
   }, [spotId, setTargetSpotId]);
 
-  // Where the phone is now, to put the nearest spots first. Without location permission
-  // the spots are listed by last visit instead.
-  const here = useCurrentLocation(!locked);
+  // Where the phone is now: puts the nearest spots first, and starts the pin for a photo
+  // without a location. Null without location permission.
+  const { data: here = null, isLoading: findingHere } = useQuery(currentLocationQuery);
 
   const spots = useSpots();
   const choices = useMemo(() => sheetSpots(spots.data ?? [], here), [spots.data, here]);
-  const suggested = defaultSheetSpot(choices);
-  const selected = newSpotChosen ? 'new' : (targetSpotId ?? suggested?.id ?? null);
 
-  const gallery = useGalleryImport(() => undefined);
-  const close = () => router.back();
-
-  const beforePhoto = () => {
-    // A spot only highlighted as the nearest becomes the pick once the user moves on.
-    if (!locked && !newSpotChosen && !targetSpotId && suggested) setTargetSpotId(suggested.id);
+  // The camera opens only once it's allowed; a refusal is explained here in the drawer.
+  const { camera, requestCamera } = useCapturePermissions();
+  const [cameraRefused, setCameraRefused] = useState(false);
+  const askingForCamera = useRef(false);
+  const openCamera = async () => {
+    if (askingForCamera.current) return;
+    askingForCamera.current = true;
+    try {
+      const { granted } = camera?.granted ? camera : await requestCamera();
+      setCameraRefused(!granted);
+      if (granted) router.push('/capture/camera');
+    } finally {
+      askingForCamera.current = false;
+    }
   };
+  const cameraOff =
+    cameraRefused && camera && !camera.granted ? { canAskAgain: camera.canAskAgain } : null;
+
+  const gallery = useGalleryImport();
+  const close = () => router.back();
 
   if (draft) {
     return (
@@ -57,15 +67,19 @@ export function AddSheetScreen() {
         <AddDetailsStep
           draft={draft}
           spotLocked={locked}
-          newSpotChosen={newSpotChosen}
+          here={here}
+          findingHere={findingHere}
+          spots={choices}
+          onSelectSpot={setTargetSpotId}
           onRetake={() => {
             // The photo stays until there's a new one, so backing out of the camera keeps it.
-            if (draft.source === 'camera') router.push('/capture/camera');
+            if (draft.source === 'camera') void openCamera();
             else void gallery.importPhoto();
           }}
           retaking={gallery.busy}
           photoError={gallery.error}
-          onPlacePin={() => router.push('/capture/location')}
+          cameraOff={cameraOff}
+          photosOff={gallery.refused}
           onSaved={(entry) => {
             // The one moment worth a "done" buzz: a meal is in the journal.
             void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
@@ -84,20 +98,12 @@ export function AddSheetScreen() {
       <AddChooseStep
         locked={locked}
         lockedSpot={locked ? targetSpot : null}
-        spots={choices}
-        selected={selected}
-        onSelectSpot={setTargetSpotId}
-        onSelectNewSpot={chooseNewSpot}
-        onTakePhoto={() => {
-          beforePhoto();
-          router.push('/capture/camera');
-        }}
-        onPickPhoto={() => {
-          beforePhoto();
-          void gallery.importPhoto();
-        }}
+        onTakePhoto={() => void openCamera()}
+        onPickPhoto={() => void gallery.importPhoto()}
         pickingPhoto={gallery.busy}
         galleryError={gallery.error}
+        cameraOff={cameraOff}
+        photosOff={gallery.refused}
       />
     </BottomSheet>
   );

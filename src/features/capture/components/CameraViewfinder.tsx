@@ -10,6 +10,7 @@ import { Icon, IconButton, Text, type IconName } from '@/ui';
 import { useCaptureDraftStore } from '../captureDraftStore';
 import { getDeviceLocation } from '../deviceLocation';
 import { useGalleryImport } from '../hooks/useGalleryImport';
+import { accessOffMessage } from './AccessOffNotice';
 import { ShutterButton } from './ShutterButton';
 
 type FlashSetting = Extract<FlashMode, 'off' | 'auto' | 'on'>;
@@ -83,7 +84,10 @@ export function CameraViewfinder({
   const flip = () => setFacing((current) => (current === 'back' ? 'front' : 'back'));
 
   const flashInfo = flashCycle[flash];
-  const message = error ?? gallery.error;
+  const message =
+    error ??
+    gallery.error ??
+    (gallery.refused && accessOffMessage({ what: 'photos', ...gallery.refused }));
 
   return (
     <View style={styles.root}>

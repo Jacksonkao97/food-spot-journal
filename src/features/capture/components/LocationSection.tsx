@@ -12,6 +12,7 @@ const sourceLabel: Record<CaptureLocationSource, string> = {
   exif: 'Location from photo',
   device: 'Where you took the photo',
   spot: "The spot's location",
+  here: 'Where you are now',
 };
 
 export type LocationSectionProps = {

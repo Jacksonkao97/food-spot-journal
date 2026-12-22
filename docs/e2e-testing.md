@@ -4,11 +4,11 @@ Unit and screen tests (Jest + React Native Testing Library) cover almost everyth
 
 ## The flows
 
-| Flow                             | What it proves                                                                                                         |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `.maestro/add-first-meal.yaml`   | Gallery photo with GPS → review shows "Location from photo" → new spot saved → its marker is on the map                |
-| `.maestro/add-second-visit.yaml` | "Add another visit" with a photo that has no GPS → the spot's location fills in → the spot shows 2 visits, 4.5 average |
-| `.maestro/delete-meal.yaml`      | Delete a meal from its page → "Meal deleted" → the Journal is empty → Undo brings it back                              |
+| Flow                             | What it proves                                                                                                          |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `.maestro/add-first-meal.yaml`   | Gallery photo with GPS → the small map starts there ("Location from photo") → new spot saved → its marker is on the map |
+| `.maestro/add-second-visit.yaml` | "Add another visit" with a photo that has no GPS → the spot's location fills in → the spot shows 2 visits, 4.5 average  |
+| `.maestro/delete-meal.yaml`      | Delete a meal from its page → "Meal deleted" → the Journal is empty → Undo brings it back                               |
 
 `subflows/` holds the shared steps (fresh start with permissions granted, picking a photo, logging the first ramen). `media/` has the two test photos: `ramen.jpg` carries Shibuya GPS and a date in its EXIF, `gyoza.jpg` only a date.
 

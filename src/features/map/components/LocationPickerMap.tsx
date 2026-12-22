@@ -24,7 +24,7 @@ export type LocationPickerMapProps = {
 /**
  * A full-size map for placing a pin: drag it or tap the map to move it, then
  * confirm. With no starting pin, the map centres on the phone when it can.
- * Used by the capture flow's location screen and the edit screens.
+ * Used by the edit screens; the add drawer has its own small map, `MealMap`.
  */
 export function LocationPickerMap({
   initial,

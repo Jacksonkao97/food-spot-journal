@@ -24,7 +24,7 @@ describe('capture draft store', () => {
       exifLocation: null,
       deviceLocation: { status: 'locating' },
       manualLocation: null,
-      photoLocationBlocked: false,
+      placeName: null,
     });
   });
 
@@ -39,14 +39,8 @@ describe('capture draft store', () => {
       exifLocation: coords,
       deviceLocation: null,
       manualLocation: null,
-      photoLocationBlocked: false,
+      placeName: null,
     });
-  });
-
-  it('remembers that Android hid the photo location', () => {
-    store().startGalleryDraft(photo, takenAt, null, true);
-
-    expect(store().draft?.photoLocationBlocked).toBe(true);
   });
 
   it('records a found device location', () => {
@@ -101,6 +95,16 @@ describe('capture draft store', () => {
     expect(store().draft?.manualLocation).toEqual(pin);
   });
 
+  it('remembers the store the pin was put on, until the pin moves again', () => {
+    const id = store().startCameraDraft(photo, takenAt);
+
+    store().setManualLocation(id, coords, 'Ichiran');
+    expect(store().draft?.placeName).toBe('Ichiran');
+
+    store().setManualLocation(id, coords);
+    expect(store().draft?.placeName).toBeNull();
+  });
+
   it('ignores a pin for a draft that was replaced', () => {
     const oldId = store().startCameraDraft(photo, takenAt);
     store().startCameraDraft({ ...photo, uri: 'file:///cache/retake.jpg' }, takenAt);
@@ -143,7 +147,7 @@ describe('getDraftLocation', () => {
     exifLocation: null,
     deviceLocation: null,
     manualLocation: null,
-    photoLocationBlocked: false,
+    placeName: null,
     ...overrides,
   });
 
@@ -198,6 +202,19 @@ describe('getDraftLocation', () => {
     expect(getDraftLocation(draft({ deviceLocation: { status: 'found', coords } }), spot)).toEqual({
       status: 'found',
       location: { ...coords, source: 'device' },
+    });
+  });
+
+  it('starts a photo without a location where the phone is, unless the spot is known', () => {
+    const here = { lat: 25.07, lng: 121.53 };
+    const gallery = draft({ source: 'gallery' });
+    expect(getDraftLocation(gallery, null, here)).toEqual({
+      status: 'found',
+      location: { ...here, source: 'here' },
+    });
+    expect(getDraftLocation(gallery, coords, here)).toMatchObject({ location: { source: 'spot' } });
+    expect(getDraftLocation({ ...gallery, exifLocation: coords }, null, here)).toMatchObject({
+      location: { source: 'exif' },
     });
   });
 });

@@ -24,7 +24,7 @@ An existing Spot within the matching radius (about 50 m) of a new Entry's locati
 The full-screen flow from pressing the capture button to saving: camera or gallery → review → details → save.
 
 **Capture location**
-Where the meal was eaten, stored on the Entry. A manual pin wins, then EXIF GPS, then the device location. When adding another visit to a Spot, the Spot's location fills in if none of those is known.
+Where the meal was eaten, stored on the Entry. A manual pin wins, then EXIF GPS, then the device location when the photo was taken. If none of those is known, the picked Spot's location fills in, then where the phone is now.
 
 **Soft delete**
 Deleting sets `deletedAt` instead of removing the row, so the deletion can be synced to other devices in Phase 2.

@@ -40,11 +40,8 @@ export type CaptureDraft = {
   deviceLocation: DeviceLocationState | null;
   /** A pin the user placed on the map. Once set, it wins over EXIF and device locations. */
   manualLocation: Coordinates | null;
-  /**
-   * True for a gallery photo picked while Android refused access to photo
-   * locations, so its GPS (if any) was hidden. The review screen offers Settings.
-   */
-  photoLocationBlocked: boolean;
+  /** The store the user tapped on the map to place the pin, to suggest as the spot's name. */
+  placeName: string | null;
 };
 
 type CaptureDraftState = {
@@ -54,8 +51,6 @@ type CaptureDraftState = {
    * `null` from the capture button. Outlives retakes; `reset` clears it.
    */
   targetSpotId: string | null;
-  /** True once the user chose "New spot" in the add drawer, before taking the photo. */
-  newSpotChosen: boolean;
   /** Starts a draft for a photo just taken, replacing any old one. Returns its id. */
   startCameraDraft: (photo: CapturedPhoto, capturedAt: Date) => number;
   /** Starts a draft for a photo picked from the gallery, replacing any old one. Returns its id. */
@@ -63,18 +58,18 @@ type CaptureDraftState = {
     photo: CapturedPhoto,
     takenAt: Date,
     exifLocation: Coordinates | null,
-    photoLocationBlocked?: boolean,
   ) => number;
   /** Records the device location lookup's result, if `draftId` is still the current camera draft. */
   setDeviceLocation: (draftId: number, coords: Coordinates | null) => void;
-  /** Records a pin the user placed, if `draftId` is still the current draft. */
-  setManualLocation: (draftId: number, coords: Coordinates) => void;
+  /**
+   * Records a pin the user placed, and the store they tapped to place it, if `draftId` is
+   * still the current draft.
+   */
+  setManualLocation: (draftId: number, coords: Coordinates, placeName?: string | null) => void;
   /** Throws the photo away (retake). Keeps the target spot. */
   clearDraft: () => void;
-  /** Adds the meal to an existing spot (`newSpotChosen` turns off). */
+  /** Adds the meal to an existing spot. */
   setTargetSpotId: (spotId: string | null) => void;
-  /** Adds the meal to a new spot, placed where the photo was taken. */
-  chooseNewSpot: () => void;
   /** Ends the capture flow: forgets the draft and the target spot. */
   reset: () => void;
 };
@@ -84,7 +79,6 @@ let nextDraftId = 1;
 export const useCaptureDraftStore = create<CaptureDraftState>()((set) => ({
   draft: null,
   targetSpotId: null,
-  newSpotChosen: false,
   startCameraDraft: (photo, capturedAt) => {
     const id = nextDraftId++;
     set({
@@ -96,12 +90,12 @@ export const useCaptureDraftStore = create<CaptureDraftState>()((set) => ({
         exifLocation: null,
         deviceLocation: { status: 'locating' },
         manualLocation: null,
-        photoLocationBlocked: false,
+        placeName: null,
       },
     });
     return id;
   },
-  startGalleryDraft: (photo, takenAt, exifLocation, photoLocationBlocked = false) => {
+  startGalleryDraft: (photo, takenAt, exifLocation) => {
     const id = nextDraftId++;
     set({
       draft: {
@@ -112,7 +106,7 @@ export const useCaptureDraftStore = create<CaptureDraftState>()((set) => ({
         exifLocation,
         deviceLocation: null,
         manualLocation: null,
-        photoLocationBlocked,
+        placeName: null,
       },
     });
     return id;
@@ -127,20 +121,19 @@ export const useCaptureDraftStore = create<CaptureDraftState>()((set) => ({
         },
       };
     }),
-  setManualLocation: (draftId, coords) =>
+  setManualLocation: (draftId, coords, placeName = null) =>
     set(({ draft }) =>
-      draft?.id === draftId ? { draft: { ...draft, manualLocation: coords } } : {},
+      draft?.id === draftId ? { draft: { ...draft, manualLocation: coords, placeName } } : {},
     ),
   clearDraft: () => set({ draft: null }),
-  setTargetSpotId: (targetSpotId) => set({ targetSpotId, newSpotChosen: false }),
-  chooseNewSpot: () => set({ targetSpotId: null, newSpotChosen: true }),
-  reset: () => set({ draft: null, targetSpotId: null, newSpotChosen: false }),
+  setTargetSpotId: (targetSpotId) => set({ targetSpotId }),
+  reset: () => set({ draft: null, targetSpotId: null }),
 }));
 
 /**
  * The draft's location so far, picked by `resolveCaptureLocation`: manual pin,
- * EXIF, device, then the target spot's location. The spot only counts once the
- * device lookup is over, so a fix that is on its way still wins.
+ * EXIF, device, then the target spot's location, then where the phone is now. The last two
+ * only count once the device lookup is over, so a fix that is on its way still wins.
  */
 export type DraftLocation =
   | { status: 'locating' }
@@ -150,6 +143,7 @@ export type DraftLocation =
 export function getDraftLocation(
   draft: CaptureDraft,
   targetSpot: Coordinates | null = null,
+  here: Coordinates | null = null,
 ): DraftLocation {
   const device = draft.deviceLocation;
   const locating = device?.status === 'locating';
@@ -158,6 +152,7 @@ export function getDraftLocation(
     device?.status === 'found' ? device.coords : null,
     draft.manualLocation,
     locating ? null : targetSpot,
+    locating ? null : here,
   );
   if (location) return { status: 'found', location };
   if (locating) return { status: 'locating' };

@@ -19,6 +19,7 @@ import {
 } from '@/ui';
 
 import type { EntryPhoto, EntryWithDetails } from './entry.schema';
+import { dishLabel } from './entryFormat';
 import { useDeleteEntry, useEntry } from './hooks/useEntries';
 
 /**
@@ -65,7 +66,7 @@ function EntryDetails({ entry }: { entry: EntryWithDetails }) {
   const onDelete = () =>
     confirmDestructive({
       title: 'Delete this meal?',
-      message: `${entry.dishName} at ${entry.spot.name} will be removed from your journal.`,
+      message: `${dishLabel(entry.dishName)} at ${entry.spot.name} will be removed from your journal.`,
       confirmLabel: 'Delete',
       onConfirm: () => {
         // Leave first, so the page doesn't flash "Meal not found" on the way out.
@@ -112,10 +113,10 @@ function EntryDetails({ entry }: { entry: EntryWithDetails }) {
         }}
       />
       <View style={styles.body}>
-        <MealPhoto photo={entry.photo} dishName={entry.dishName} />
+        <MealPhoto photo={entry.photo} dishName={dishLabel(entry.dishName)} />
         <View style={styles.headline}>
           <Text variant="display" role="heading">
-            {entry.dishName}
+            {dishLabel(entry.dishName)}
           </Text>
           <View style={styles.ratingRow}>
             <RatingStars value={entry.rating} size={20} />

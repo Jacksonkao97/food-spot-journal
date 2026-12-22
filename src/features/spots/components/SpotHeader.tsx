@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
+import { dishLabel } from '@/features/entries/entryFormat';
 import type { EntryWithDetails } from '@/features/entries/entry.schema';
 import { StaticMap } from '@/features/map/components/StaticMap';
 import { photoUri } from '@/features/photos/photoStorage';
@@ -114,7 +115,7 @@ function PhotoPager({ spot, photos }: { spot: SpotSummary; photos: EntryWithDeta
             source={{ uri: photoUri(visit.photo!.localPath) }}
             style={{ width, height: SPOT_HERO_HEIGHT }}
             contentFit="cover"
-            accessibilityLabel={`${visit.dishName} at ${spot.name}`}
+            accessibilityLabel={`${dishLabel(visit.dishName)} at ${spot.name}`}
           />
         ))}
       </ScrollView>

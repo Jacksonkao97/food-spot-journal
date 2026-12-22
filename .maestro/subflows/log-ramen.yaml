@@ -8,7 +8,9 @@ appId: io.github.jacksonkao97.foodspotjournal
     env:
       PHOTO: ramen.jpg
 - assertVisible: 'Location from photo'
+# The name may be filled in already from the pin.
 - tapOn: 'Spot Name'
+- eraseText
 - inputText: 'Ichiran Shibuya'
 - tapOn: 'Dish'
 - inputText: 'Tonkotsu ramen'

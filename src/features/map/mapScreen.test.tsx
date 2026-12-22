@@ -11,6 +11,7 @@ import { queryKeys } from '@/data/queryKeys';
 import { RepositoryProvider } from '@/data/RepositoryProvider';
 import { createTestRepositories, type TestRepositories } from '@/data/testing';
 import type { NewEntry } from '@/features/entries/entry.schema';
+import { getDeviceLocation } from '@/features/capture/deviceLocation';
 import type { Coordinates } from '@/lib/geo';
 import { regionAround, regionForPoints } from '@/lib/mapRegion';
 
@@ -18,12 +19,14 @@ import { MapScreen } from './MapScreen';
 import { hasLocationPermission, locateMe } from './locateMe';
 
 jest.mock('./locateMe', () => ({ locateMe: jest.fn(), hasLocationPermission: jest.fn() }));
+jest.mock('@/features/capture/deviceLocation', () => ({ getDeviceLocation: jest.fn() }));
 jest.mock('@/features/photos/photoStorage', () => ({
   photoUri: (localPath: string) => `file:///documents/${localPath}`,
 }));
 
 // Jest uses __mocks__/react-native-maps.tsx automatically; it adds this mock.
 const { mockAnimateToRegion } = maps as unknown as { mockAnimateToRegion: jest.Mock };
+const mockedGetDeviceLocation = jest.mocked(getDeviceLocation);
 const mockedLocateMe = jest.mocked(locateMe);
 const mockedHasLocationPermission = jest.mocked(hasLocationPermission);
 
@@ -86,6 +89,7 @@ beforeEach(() => {
   repos = createTestRepositories();
   queryClient = createQueryClient({ gcTime: Infinity });
   mockedHasLocationPermission.mockResolvedValue(false);
+  mockedGetDeviceLocation.mockResolvedValue(null);
 });
 
 afterEach(() => repos.close());
@@ -301,6 +305,50 @@ describe('opened from a spot page', () => {
 
     expect(screen.getByRole('heading', { name: 'Ramen Spot' })).toBeOnTheScreen();
     expect(screen.getByTestId('map-view').props.initialRegion).toEqual(regionAround(taipei));
+  });
+});
+
+describe('where the map opens', () => {
+  const kyoto: Coordinates = { lat: 35.0116, lng: 135.7681 };
+
+  it('goes to the phone when its location arrives, with the blue dot', async () => {
+    logVisit('Ramen Spot', taipei);
+    mockedGetDeviceLocation.mockResolvedValue(kyoto);
+    await renderMap();
+
+    await waitFor(() => expect(mockAnimateToRegion).toHaveBeenCalledWith(regionAround(kyoto)));
+    expect(screen.getByTestId('map-view').props.showsUserLocation).toBe(true);
+  });
+
+  it('opens right there when the location is already known', async () => {
+    logVisit('Ramen Spot', taipei);
+    queryClient.setQueryData(queryKeys.deviceLocation, kyoto);
+    await renderMap();
+
+    expect(screen.getByTestId('map-view').props.initialRegion).toEqual(regionAround(kyoto));
+    expect(mockAnimateToRegion).not.toHaveBeenCalled();
+  });
+
+  it('stays put when the user moved the map before the location arrived', async () => {
+    let resolve!: (coords: Coordinates) => void;
+    mockedGetDeviceLocation.mockReturnValue(new Promise((r) => (resolve = r)));
+    logVisit('Ramen Spot', taipei);
+    await renderMap();
+
+    await fireEvent(screen.getByTestId('map-view'), 'panDrag');
+    await act(async () => resolve(kyoto));
+
+    await waitFor(() => expect(screen.getByTestId('map-view').props.showsUserLocation).toBe(true));
+    expect(mockAnimateToRegion).not.toHaveBeenCalled();
+  });
+
+  it('stays on the spot it was opened for', async () => {
+    const spotId = logVisit('Ramen Spot', taipei);
+    mockedGetDeviceLocation.mockResolvedValue(kyoto);
+    await renderRouter(routes, { initialUrl: `/?spotId=${spotId}`, wrapper: DataProviders });
+
+    await waitFor(() => expect(screen.getByTestId('map-view').props.showsUserLocation).toBe(true));
+    expect(mockAnimateToRegion).not.toHaveBeenCalledWith(regionAround(kyoto));
   });
 });
 

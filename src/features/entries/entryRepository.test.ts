@@ -96,7 +96,7 @@ describe('entryRepository.create', () => {
   });
 
   it.each([
-    ['an empty dish name', { dishName: ' ' }, /Name the dish/],
+    ['a dish name that is too long', { dishName: 'x'.repeat(101) }, /Keep the dish name shorter/],
     ['a rating of 0', { rating: 0 }, /Pick a rating/],
     ['a half-star rating', { rating: 3.5 }, /whole number/],
   ])('rejects %s', (_label, overrides, message) => {

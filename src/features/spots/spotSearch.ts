@@ -1,9 +1,9 @@
 import type { SpotSummary } from '@/features/spots/spot.schema';
 
 /** Spots whose name or address contains `query`, ignoring case and accents. */
-export function searchSpots(spots: SpotSummary[], query: string): SpotSummary[] {
+export function searchSpots<T extends SpotSummary>(spots: readonly T[], query: string): T[] {
   const needle = normalize(query);
-  if (!needle) return spots;
+  if (!needle) return [...spots];
   return spots.filter((spot) =>
     [spot.name, spot.address ?? ''].some((field) => normalize(field).includes(needle)),
   );

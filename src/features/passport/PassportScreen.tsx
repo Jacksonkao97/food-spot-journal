@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import type { EntryWithDetails } from '@/features/entries/entry.schema';
+import { dishLabel } from '@/features/entries/entryFormat';
 import { useEntries } from '@/features/entries/hooks/useEntries';
 import { PhotoTile } from '@/features/photos/components/PhotoTile';
 import { useSpots } from '@/features/spots/hooks/useSpots';
@@ -83,13 +84,13 @@ export function PassportScreen() {
                     <PhotoTile
                       key={entry.id}
                       localPath={entry.photo?.localPath ?? null}
-                      title={entry.dishName}
+                      title={dishLabel(entry.dishName)}
                       subtitle={`${entry.spot.name} · ${formatVisitTime(entry.visitedAt)}`}
                       rating={entry.rating}
                       badge={badge}
                       height={fullWidth ? 150 : 168}
                       onPress={() => openEntry(entry)}
-                      aria-label={`${entry.dishName} at ${entry.spot.name}, rated ${entry.rating} out of 5, ${badge}`}
+                      aria-label={`${dishLabel(entry.dishName)} at ${entry.spot.name}, rated ${entry.rating} out of 5, ${badge}`}
                       style={fullWidth ? styles.full : styles.half}
                     />
                   );

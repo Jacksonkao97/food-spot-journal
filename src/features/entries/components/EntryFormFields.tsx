@@ -41,6 +41,7 @@ export function EntryFormFields({
           render={({ field, fieldState }) => (
             <TextField
               label="Dish"
+              labelAside="Optional"
               hint="What did you eat?"
               placeholder="e.g. Tonkotsu ramen"
               autoCapitalize="sentences"

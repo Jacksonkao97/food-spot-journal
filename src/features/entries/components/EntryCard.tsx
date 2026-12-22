@@ -6,6 +6,7 @@ import { useThemedStyles, type Theme } from '@/theme';
 import { Card, Text } from '@/ui';
 
 import type { EntryWithDetails } from '../entry.schema';
+import { dishLabel } from '../entryFormat';
 
 export type EntryCardProps = {
   entry: EntryWithDetails;
@@ -25,12 +26,13 @@ const PHOTO_SIZE = 56;
 /** One meal in a list: photo, dish, rating and time, with the spot or the date. */
 export function EntryCard({ entry, onPress, variant = 'timeline', badge }: EntryCardProps) {
   const styles = useThemedStyles(makeStyles);
+  const dish = dishLabel(entry.dishName);
   const time = formatVisitTime(entry.visitedAt);
   const onSpot = variant === 'spot';
   const context = onSpot ? formatVisitDate(entry.visitedAt) : entry.spot.name;
   const label = onSpot
-    ? `${entry.dishName}, rated ${entry.rating} out of 5, ${context}, ${time}`
-    : `${entry.dishName} at ${context}, rated ${entry.rating} out of 5, ${time}`;
+    ? `${dish}, rated ${entry.rating} out of 5, ${context}, ${time}`
+    : `${dish} at ${context}, rated ${entry.rating} out of 5, ${time}`;
 
   return (
     <Card onPress={onPress} aria-label={label} style={styles.card}>
@@ -38,12 +40,12 @@ export function EntryCard({ entry, onPress, variant = 'timeline', badge }: Entry
         <PhotoThumbnail
           localPath={entry.photo?.localPath ?? null}
           size={PHOTO_SIZE}
-          aria-label={entry.dishName}
+          aria-label={dish}
         />
         <View style={styles.details}>
           <View style={styles.titleRow}>
             <Text variant="heading" numberOfLines={1} style={styles.dish}>
-              {entry.dishName}
+              {dish}
             </Text>
             <Text variant="labelMedium" tabular>
               ★ {entry.rating}
