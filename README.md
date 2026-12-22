@@ -20,7 +20,7 @@ A local-first React Native (Expo) app built as a mobile development portfolio pr
 - **Journal**: a month calendar of meal photos, or a list with day headings.
 - **You**: your passport card, totals, best streak and regulars.
 - **Edit and delete**: edit anything, move a meal to another spot, delete with **Undo**.
-- **Offline-first**: SQLite on the device (Drizzle ORM) is the source of truth, so everything works without a network. Only maps and looking up names ([OpenStreetMap](https://www.openstreetmap.org/copyright) data, through Photon) and addresses need one.
+- **Offline-first**: SQLite on the device (Drizzle ORM) is the source of truth, so everything works without a network. Only maps, addresses and suggested place names need one. Names come from [Overture Maps](https://docs.overturemaps.org/attribution), with [OpenStreetMap](https://www.openstreetmap.org/copyright) data through Photon as the backup.
 - **Polish**: the "Food Passport" look (Unbounded and DM Sans, cobalt and coral), light and dark themes (including the maps), accessible labels on every control, and clear states for empty lists, denied permissions and crashes.
 
 ## Architecture

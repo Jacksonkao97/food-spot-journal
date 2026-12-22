@@ -46,7 +46,7 @@ export function Chip({
       {...rest}
     >
       {icon ? <Icon name={icon} size={18} color={theme.colors[iconColor ?? content]} /> : null}
-      <Text variant="labelMedium" color={content} numberOfLines={1}>
+      <Text variant="labelMedium" color={content} numberOfLines={1} style={styles.label}>
         {label}
       </Text>
     </PressableScale>
@@ -66,6 +66,7 @@ const makeStyles = (t: Theme) =>
       borderWidth: 1,
       borderColor: t.colors.border,
     },
+    label: { flexShrink: 1 },
     selected: { backgroundColor: t.colors.primarySoft, borderColor: t.colors.primary },
     pressed: { opacity: 0.75 },
   }) as const;

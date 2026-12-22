@@ -33,6 +33,12 @@ describe('searchSpots', () => {
     expect(names('   ')).toEqual(['Café Ümlaut', 'Menya Hokuto', 'Forno Rosso']);
   });
 
+  it('ignores apostrophes, straight or curly', () => {
+    const chains = [spot({ name: 'Nando’s' }), spot({ name: "Ben's" })];
+    expect(searchSpots(chains, 'nandos')).toHaveLength(1);
+    expect(searchSpots(chains, 'Ben’s')).toHaveLength(1);
+  });
+
   it('matches the name ignoring case, accents and surrounding spaces', () => {
     expect(names(' cafe umlaut ')).toEqual(['Café Ümlaut']);
     expect(names('HOKUTO')).toEqual(['Menya Hokuto']);

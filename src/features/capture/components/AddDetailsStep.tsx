@@ -10,6 +10,7 @@ import {
 } from 'react-hook-form';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
@@ -18,7 +19,6 @@ import {
   type TextInput,
 } from 'react-native';
 
-import { SpotPicker } from '@/features/entries/components/SpotPicker';
 import {
   emptyEntryForm,
   entryFormSchema,
@@ -27,11 +27,10 @@ import {
   type EntryFormValues,
 } from '@/features/entries/entryForm.schema';
 import type { Entry } from '@/features/entries/entry.schema';
-import { useNearbySpots } from '@/features/spots/hooks/useSpots';
+import { usePlacesAround } from '@/features/spots/hooks/usePlacesAround';
 import { useSuggestedAddress } from '@/features/spots/hooks/useSuggestedAddress';
-import { useSuggestedName } from '@/features/spots/hooks/useSuggestedName';
-import { spotChoices } from '@/features/spots/spotChoices';
-import { formatDistance, type Coordinates } from '@/lib/geo';
+import { suggestSpots } from '@/features/spots/spotSuggestions';
+import { distanceM, formatDistance, type Coordinates } from '@/lib/geo';
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
 import { Button, Icon, StarPicker, Text, TextField } from '@/ui';
 
@@ -47,6 +46,7 @@ import { useSaveEntry } from '../hooks/useSaveEntry';
 import { useTargetSpot } from '../hooks/useTargetSpot';
 import { AccessOffNotice } from './AccessOffNotice';
 import { MealMap } from './MealMap';
+import { SpotSuggestions } from './SpotSuggestions';
 import { VisitedSpotsModal } from './VisitedSpotsModal';
 
 const RATING_WORDS = ['', 'Not for me', 'It was OK', 'Pretty good', 'Really good', 'Loved it'];
@@ -77,8 +77,9 @@ export type AddDetailsStepProps = {
 
 /**
  * The add drawer once there is a photo: a map with the pin, the spot, a rating and the dish.
- * A new spot's name is looked up from the pin; the user can stop that and type. Its address is
- * looked up and saved too, without a field. Save says what is missing.
+ * The spot's name field suggests the user's own spots and the food places around the pin, and
+ * typing in it searches them; any other name makes a new spot. A new spot's address is looked up
+ * and saved too, without a field. Save says what is missing.
  */
 export function AddDetailsStep({
   draft,
@@ -125,48 +126,51 @@ export function AddDetailsStep({
     setValue('location', location, { shouldValidate: submitted });
   }, [location, setValue, submitted]);
 
-  const nearby = useNearbySpots(location);
-  const choices = useMemo(
-    () => spotChoices(nearby.data ?? [], targetSpot, location),
-    [nearby.data, targetSpot, location],
-  );
-
-  // The nearest spot is picked until the user picks one (here or before the photo).
-  const spotPicked = useRef(false);
   const targetSpotId = targetSpot?.id;
   useEffect(() => {
-    if (!nearby.data || spotPicked.current) return;
-    setValue('spotId', nearby.data[0]?.id ?? null);
-  }, [nearby.data, setValue]);
-  useEffect(() => {
-    if (!targetSpotId) return;
-    spotPicked.current = true;
-    setValue('spotId', targetSpotId);
+    if (targetSpotId) setValue('spotId', targetSpotId);
   }, [targetSpotId, setValue]);
 
   const [choosingVisited, setChoosingVisited] = useState(false);
-  const [changingSpot, setChangingSpot] = useState(false);
   const spotId = useWatch({ control, name: 'spotId' });
-  const chosen = choices.find((choice) => choice.id === spotId) ?? null;
+  const chosen = spots.find((spot) => spot.id === spotId) ?? targetSpot;
+  const chosenDistanceM = chosen && location ? distanceM(location, chosen) : null;
 
-  // A new spot's name is looked up from the pin until the user stops it; moving the pin starts
-  // again. What the user typed is never replaced.
-  const [stopped, setStopped] = useState(false);
-  const newSpotAt = spotId === null && nearby.data ? location : null;
+  // Not while a spot that is already chosen loads: a map tile can be a few MB.
+  const newSpotAt = spotId === null && !spotLocked && !targetSpot ? location : null;
+  const around = usePlacesAround(newSpotAt);
+
+  // The name field is covered while the places load, until the user wants to type; moving the
+  // pin starts again. What the user typed is never replaced or covered.
+  const [typing, setTyping] = useState(false);
   // A store tapped on the map already gave the name.
-  const lookup = useSuggestedName(newSpotAt, { enabled: !stopped && !draft.placeName });
-  useSuggestedSpotName(draft.placeName ?? lookup.name, getValues, setValue);
+  useSuggestedSpotName(draft.placeName, getValues, setValue);
   const spotName = useWatch({ control, name: 'spotName' });
-  const findingName =
-    !stopped &&
+  const [pickedName, setPickedName] = useState<string | null>(null);
+  const nameSettled = spotName !== '' && (spotName === pickedName || spotName === draft.placeName);
+  const suggestions = useMemo(
+    () =>
+      newSpotAt && !nameSettled
+        ? suggestSpots({
+            location: newSpotAt,
+            query: spotName,
+            visited: spots,
+            places: around.places,
+          })
+        : [],
+    [newSpotAt, nameSettled, spotName, spots, around.places],
+  );
+  const findingPlaces =
+    !typing &&
     spotName === '' &&
-    (draftLocation.status === 'locating' || nearby.isLoading || lookup.finding);
+    suggestions.length === 0 &&
+    (draftLocation.status === 'locating' || around.finding);
 
   // The field can only take the focus once it's back on.
   const spotNameInput = useRef<ComponentRef<typeof TextInput>>(null);
   useEffect(() => {
-    if (stopped) spotNameInput.current?.focus();
-  }, [stopped]);
+    if (typing) spotNameInput.current?.focus();
+  }, [typing]);
 
   const address = useSuggestedAddress(newSpotAt);
   useEffect(() => {
@@ -174,20 +178,25 @@ export function AddDetailsStep({
   }, [address, setValue]);
 
   const movePin = (to: Coordinates, placeName: string | null) => {
-    setStopped(false);
+    setTyping(false);
     setManualLocation(draft.id, to, placeName);
   };
-  const pickSpot = (id: string) => {
-    spotPicked.current = true;
+  const pickSpot = (id: string | null) => {
     onSelectSpot(id);
     setValue('spotId', id);
-    setChangingSpot(false);
   };
 
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const sectionTop = useRef<Partial<Record<FormSection, number>>>({});
   const measure = (section: FormSection, e: LayoutChangeEvent) => {
     sectionTop.current[section] = e.nativeEvent.layout.y;
+  };
+
+  /** The keyboard shrinks the drawer: keep the suggestions under the name field in view. */
+  const showSuggestions = () => {
+    if (spotNameInput.current?.isFocused()) {
+      scroll.current?.scrollTo({ y: sectionTop.current.spot ?? 0 });
+    }
   };
 
   const save = useSaveEntry();
@@ -212,6 +221,7 @@ export function AddDetailsStep({
     <KeyboardAvoidingView behavior="padding" style={styles.fill}>
       <ScrollView
         ref={scroll}
+        onLayout={showSuggestions}
         style={styles.fill}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -277,13 +287,13 @@ export function AddDetailsStep({
           ) : null}
         </View>
 
-        {spotLocked || (chosen && !changingSpot) ? (
+        {spotLocked || spotId !== null ? (
           <View style={styles.spotRow}>
             <Icon name="storefront" size={20} color={theme.colors.primary} />
             <Text variant="heading" numberOfLines={1} style={styles.fill}>
-              {chosen?.name ?? targetSpot?.name ?? ''}
+              {chosen?.name ?? ''}
               <Text variant="body" color="textMuted">
-                {chosen?.distanceM != null ? ` · ${formatDistance(chosen.distanceM)}` : ''}
+                {chosenDistanceM !== null ? ` · ${formatDistance(chosenDistanceM)}` : ''}
               </Text>
             </Text>
             {spotLocked ? (
@@ -292,7 +302,7 @@ export function AddDetailsStep({
               <Pressable
                 role="button"
                 aria-label="Change spot"
-                onPress={() => setChangingSpot(true)}
+                onPress={() => pickSpot(null)}
                 hitSlop={8}
               >
                 <Text variant="labelMedium" color="primary">
@@ -303,6 +313,57 @@ export function AddDetailsStep({
           </View>
         ) : (
           <View style={styles.section} onLayout={(e) => measure('spot', e)}>
+            <Controller
+              control={control}
+              name="spotName"
+              render={({ field, fieldState }) => (
+                <TextField
+                  label="Spot Name"
+                  value={field.value}
+                  onChangeText={field.onChange}
+                  onBlur={field.onBlur}
+                  placeholder={around.finding ? 'Finding places…' : 'Search or type a name'}
+                  hint={
+                    around.fromOpenStreetMap && suggestions.length > 0
+                      ? 'Places from OpenStreetMap'
+                      : undefined
+                  }
+                  error={fieldState.error?.message}
+                  ref={spotNameInput}
+                  pending={
+                    findingPlaces ? (
+                      <>
+                        <ActivityIndicator size="small" color={theme.colors.primary} />
+                        <Text color="textMuted" numberOfLines={1} style={styles.fill} role="status">
+                          Finding places…
+                        </Text>
+                        {/* A compact button sits at the top of its row; the wrapper centres it. */}
+                        <View>
+                          <Button
+                            label="Type it myself"
+                            variant="ghost"
+                            size="compact"
+                            onPress={() => setTyping(true)}
+                          />
+                        </View>
+                      </>
+                    ) : null
+                  }
+                />
+              )}
+            />
+            <SpotSuggestions
+              suggestions={suggestions}
+              onPick={({ name, spotId: visitedId }) => {
+                Keyboard.dismiss();
+                if (visitedId) {
+                  pickSpot(visitedId);
+                } else {
+                  setPickedName(name);
+                  setValue('spotName', name, { shouldValidate: true });
+                }
+              }}
+            />
             {spots.length > 0 ? (
               <Button
                 label="Choose a visited spot"
@@ -310,73 +371,6 @@ export function AddDetailsStep({
                 variant="secondary"
                 fullWidth
                 onPress={() => setChoosingVisited(true)}
-              />
-            ) : null}
-            {choices.length > 0 ? (
-              <Controller
-                control={control}
-                name="spotId"
-                render={({ field }) => (
-                  <SpotPicker
-                    spots={choices}
-                    value={field.value}
-                    onChange={(value) => {
-                      spotPicked.current = true;
-                      field.onChange(value);
-                      if (value === null) onSelectSpot(null);
-                      else setChangingSpot(false);
-                    }}
-                  />
-                )}
-              />
-            ) : null}
-            {spotId === null ? (
-              <Controller
-                control={control}
-                name="spotName"
-                render={({ field, fieldState }) => (
-                  <TextField
-                    label="Spot Name"
-                    value={field.value}
-                    onChangeText={field.onChange}
-                    onBlur={field.onBlur}
-                    placeholder="e.g. Ichiran Shibuya"
-                    hint={
-                      lookup.name && spotName === lookup.name && !draft.placeName
-                        ? 'Found on OpenStreetMap'
-                        : undefined
-                    }
-                    error={fieldState.error?.message}
-                    ref={spotNameInput}
-                    pending={
-                      findingName ? (
-                        <>
-                          <ActivityIndicator size="small" color={theme.colors.primary} />
-                          <Text
-                            color="textMuted"
-                            numberOfLines={1}
-                            style={styles.fill}
-                            role="status"
-                          >
-                            Finding the name…
-                          </Text>
-                          {/* A compact button sits at the top of its row; the wrapper centres it. */}
-                          <View>
-                            <Button
-                              label="Type it myself"
-                              variant="ghost"
-                              size="compact"
-                              onPress={() => {
-                                setStopped(true);
-                                lookup.cancel();
-                              }}
-                            />
-                          </View>
-                        </>
-                      ) : null
-                    }
-                  />
-                )}
               />
             ) : null}
           </View>
@@ -454,8 +448,8 @@ type FormSection = 'map' | 'spot' | 'details';
 const NO_SPOTS: readonly SheetSpot[] = [];
 
 /**
- * Fills the spot's name with a looked-up one, and follows it when the pin moves, as long as the
- * field is empty or still holds the last suggestion.
+ * Fills the spot's name with the store tapped on the map, and follows it when the pin moves, as
+ * long as the field is empty or still holds the last one.
  */
 function useSuggestedSpotName(
   suggestion: string | null,
