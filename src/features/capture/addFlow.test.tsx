@@ -5,7 +5,7 @@ import { launchImageLibraryAsync, type ImagePickerResult } from 'expo-image-pick
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
-import { Linking, Text } from 'react-native';
+import { Animated, BackHandler, Linking, Text } from 'react-native';
 import * as maps from 'react-native-maps';
 
 import { createQueryClient } from '@/data/queryClient';
@@ -277,7 +277,7 @@ describe('the add drawer', () => {
 
     await user.press(screen.getByRole('button', { name: 'Close' }));
 
-    expect(getPathname()).toBe('/');
+    await waitFor(() => expect(getPathname()).toBe('/'));
     expect(useCaptureDraftStore.getState().draft).toBeNull();
   });
 
@@ -286,7 +286,73 @@ describe('the add drawer', () => {
 
     await user.press(screen.getByRole('button', { name: 'Drag down or tap to close' }));
 
+    await waitFor(() => expect(getPathname()).toBe('/'));
+  });
+});
+
+describe('closing the add drawer', () => {
+  /** Android's back button: the newest live listener that takes it wins. Tests run as iOS. */
+  function mockBackButton() {
+    type Listener = Parameters<typeof BackHandler.addEventListener>[1];
+    const listeners: Listener[] = [];
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, listener) => {
+      listeners.push(listener);
+      return { remove: () => void listeners.splice(listeners.indexOf(listener), 1) };
+    });
+    return () =>
+      act(async () => void [...listeners].reverse().some((listener) => listener({} as never)));
+  }
+
+  /** Holds the sheet's slide until the test finishes it. */
+  function holdSlide() {
+    type OnEnd = (result: { finished: boolean }) => void;
+    let finish: OnEnd | undefined;
+    const animation = {
+      start: jest.fn((callback?: OnEnd) => (finish = callback)),
+      stop: jest.fn(),
+      reset: jest.fn(),
+    };
+    jest.spyOn(Animated, 'parallel').mockReturnValue(animation as never);
+    return { animation, end: (finished: boolean) => act(async () => finish?.({ finished })) };
+  }
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('slides down on back before it leaves', async () => {
+    const pressBack = mockBackButton();
+    const { getPathname } = await openDrawer();
+    const slide = holdSlide();
+
+    await pressBack();
+    expect(getPathname()).toBe('/capture');
+    // Pressing back again while it slides changes nothing.
+    await pressBack();
+    expect(slide.animation.start).toHaveBeenCalledTimes(1);
+
+    await slide.end(true);
     expect(getPathname()).toBe('/');
+  });
+
+  it('does not go back twice when the drawer is gone before the slide ends', async () => {
+    const pressBack = mockBackButton();
+    const { getPathname } = await openDrawer();
+    const slide = holdSlide();
+
+    await pressBack();
+    await slide.end(false);
+
+    expect(getPathname()).toBe('/capture');
+  });
+
+  it('leaves back to the camera while the camera is open', async () => {
+    const pressBack = mockBackButton();
+    const { getPathname } = await openCamera();
+    const slide = holdSlide();
+    expect(getPathname()).toBe('/capture/camera');
+
+    await pressBack();
+
+    expect(slide.animation.start).not.toHaveBeenCalled();
   });
 });
 

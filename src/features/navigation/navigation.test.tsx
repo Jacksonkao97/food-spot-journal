@@ -127,7 +127,7 @@ describe('navigation shell', () => {
 
     await user.press(screen.getByRole('button', { name: 'Close' }));
 
-    expect(screen).toHavePathname('/journal');
+    await waitFor(() => expect(screen).toHavePathname('/journal'));
   });
 
   it('opens the camera from the drawer and goes back to it', async () => {
