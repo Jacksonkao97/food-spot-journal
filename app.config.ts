@@ -9,12 +9,12 @@ const ANDROID_PACKAGE = 'io.github.jacksonkao97.foodspotjournal';
 const IOS_BUNDLE_ID = 'io.github.jacksonkao97.foodspotjournal';
 
 /**
- * The EAS project this app builds under: expo.dev/accounts/jacksonkaos-team/projects/food-spot-journal.
+ * The EAS project this app builds under: expo.dev/accounts/jacksonkao/projects/food-spot-journal.
  * The id isn't secret. The owner has to match the project's account, because EAS
  * otherwise looks for the project under whoever is signed in. See docs/releasing.md.
  */
-const EAS_OWNER = 'jacksonkaos-team';
-const EAS_PROJECT_ID = 'ee111b8a-c093-4830-b8db-77373fccca9a';
+const EAS_OWNER = 'jacksonkao';
+const EAS_PROJECT_ID = 'acbad406-a935-4c9e-8809-7875b9198983';
 
 /** Google Maps key for Android builds; see docs/google-maps-key.md. Expo Go doesn't need it. */
 const GOOGLE_MAPS_ANDROID_API_KEY = process.env.GOOGLE_MAPS_ANDROID_API_KEY;

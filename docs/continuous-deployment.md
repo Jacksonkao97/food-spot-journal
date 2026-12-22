@@ -27,7 +27,7 @@ GitHub Actions still runs typecheck, lint and tests on every pull request (`.git
 
    Say yes when the first one offers to generate a keystore. Open the link each prints on the phone to install it. The development build opens pull requests; the release APK follows `main`.
 
-3. **Link the repository.** On expo.dev, open the project's [GitHub settings](https://expo.dev/accounts/jacksonkaos-team/projects/food-spot-journal/github), install the Expo GitHub App and pick this repository. The workflows run from the next push or pull request on.
+3. **Link the repository.** On expo.dev, open the project's [GitHub settings](https://expo.dev/accounts/jacksonkao/projects/food-spot-journal/github), install the Expo GitHub App and pick this repository. The workflows run from the next push or pull request on.
 
 Both builds are the same app to Android, so the phone holds one at a time: installing one replaces the other. If Android refuses because the installed version is newer, the old app has to be uninstalled first, which deletes the journal on that phone.
 
@@ -45,7 +45,7 @@ To undo a bad update, revert the commit on `main`, or run `npx eas-cli@latest up
 
 ## Building by hand
 
-From the [Workflows page](https://expo.dev/accounts/jacksonkaos-team/projects/food-spot-journal/workflows), or:
+From the [Workflows page](https://expo.dev/accounts/jacksonkao/projects/food-spot-journal/workflows), or:
 
 ```bash
 npx eas-cli@latest workflow:run .eas/workflows/development-build.yml
@@ -68,4 +68,4 @@ Expo's [Free plan](https://expo.dev/pricing) has 60 CI minutes and 15 Android bu
 - **Builds:** a native change usually takes two, one for the PR and one for `main`. A `v*` release tag takes one more.
 - The Maestro end-to-end tests need a paid plan on EAS, so that workflow only runs by hand ([e2e-testing.md](./e2e-testing.md)).
 
-See what is left under [Billing → Usage](https://expo.dev/accounts/jacksonkaos-team/settings/billing).
+See what is left under [Billing → Usage](https://expo.dev/accounts/jacksonkao/settings/billing).
