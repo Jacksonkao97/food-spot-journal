@@ -67,6 +67,7 @@ type MockCameraProps = {
   ref?: React.Ref<unknown>;
   facing: string;
   flash: string;
+  ratio?: string;
   onCameraReady?: () => void;
   onMountError?: (e: { message: string }) => void;
 };
@@ -82,6 +83,7 @@ jest.mock('expo-camera', () => {
       ref,
       facing,
       flash,
+      ratio,
       onCameraReady,
       onMountError,
     }: MockCameraProps) {
@@ -90,7 +92,13 @@ jest.mock('expo-camera', () => {
         if (mockCameraMountError) onMountError?.({ message: mockCameraMountError });
         else onCameraReady?.();
       }, [onCameraReady, onMountError]);
-      return <MockView testID="camera-preview" aria-label={`${facing} camera, flash ${flash}`} />;
+      return (
+        <MockView
+          testID="camera-preview"
+          aria-label={`${facing} camera, flash ${flash}`}
+          {...{ ratio }}
+        />
+      );
     },
   };
 });
@@ -490,6 +498,12 @@ describe('location permission', () => {
 });
 
 describe('viewfinder controls', () => {
+  it("shows the whole picture, in the photo's shape, instead of filling the screen", async () => {
+    await openCamera();
+    expect(await screen.findByTestId('camera-frame')).toHaveStyle({ aspectRatio: 3 / 4 });
+    expect(screen.getByTestId('camera-preview')).toHaveProp('ratio', '4:3');
+  });
+
   it('cycles the flash between off, auto and on', async () => {
     const { user } = await openCamera();
     const preview = () => screen.getByTestId('camera-preview');
