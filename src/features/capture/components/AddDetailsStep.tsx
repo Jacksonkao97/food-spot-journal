@@ -28,7 +28,8 @@ import {
 } from '@/features/entries/entryForm.schema';
 import type { Entry } from '@/features/entries/entry.schema';
 import { useNearbySpots } from '@/features/spots/hooks/useSpots';
-import { usePlaceSuggestion } from '@/features/spots/hooks/usePlaceSuggestion';
+import { useSuggestedAddress } from '@/features/spots/hooks/useSuggestedAddress';
+import { useSuggestedName } from '@/features/spots/hooks/useSuggestedName';
 import { spotChoices } from '@/features/spots/spotChoices';
 import { formatDistance, type Coordinates } from '@/lib/geo';
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
@@ -41,7 +42,7 @@ import {
   type CaptureDraft,
   type DraftLocation,
 } from '../captureDraftStore';
-import { describeDraftLocation, formatTakenAt } from '../captureFormat';
+import { formatTakenAt } from '../captureFormat';
 import { useSaveEntry } from '../hooks/useSaveEntry';
 import { useTargetSpot } from '../hooks/useTargetSpot';
 import { AccessOffNotice } from './AccessOffNotice';
@@ -75,9 +76,9 @@ export type AddDetailsStepProps = {
 };
 
 /**
- * The add drawer once there is a photo: a map with the pin, the spot, a rating, the dish and
- * notes. A new spot's name and address are looked up from the pin; the user can stop that and
- * type. Save says what is missing.
+ * The add drawer once there is a photo: a map with the pin, the spot, a rating and the dish.
+ * A new spot's name is looked up from the pin; the user can stop that and type. Its address is
+ * looked up and saved too, without a field. Save says what is missing.
  */
 export function AddDetailsStep({
   draft,
@@ -101,7 +102,6 @@ export function AddDetailsStep({
   const known = getDraftLocation(draft, targetSpot, here);
   const draftLocation: DraftLocation =
     known.status === 'unavailable' && findingHere ? { status: 'locating' } : known;
-  const where = describeDraftLocation(draft, draftLocation);
   const found = draftLocation.status === 'found' ? draftLocation.location : null;
   const lat = found?.lat;
   const lng = found?.lng;
@@ -149,27 +149,29 @@ export function AddDetailsStep({
   const spotId = useWatch({ control, name: 'spotId' });
   const chosen = choices.find((choice) => choice.id === spotId) ?? null;
 
-  // A new spot's name and address are looked up from the pin until the user stops it; moving
-  // the pin starts again. What the user typed is never replaced.
+  // A new spot's name is looked up from the pin until the user stops it; moving the pin starts
+  // again. What the user typed is never replaced.
   const [stopped, setStopped] = useState(false);
   const newSpotAt = spotId === null && nearby.data ? location : null;
-  const place = usePlaceSuggestion(newSpotAt, {
-    enabled: !stopped,
-    // A store tapped on the map already gave the name.
-    findName: !draft.placeName,
-  });
-  const locating = draftLocation.status === 'locating';
-  const findingName = !stopped && (locating || place.findingName);
-  const findingAddress = !stopped && (locating || place.findingAddress);
-  const suggestedName = draft.placeName ?? place.name;
-  useSuggestedValue('spotName', suggestedName, getValues, setValue);
-  useSuggestedValue('spotAddress', place.address, getValues, setValue);
-  const spotNameInput = useRef<ComponentRef<typeof TextInput>>(null);
+  // A store tapped on the map already gave the name.
+  const lookup = useSuggestedName(newSpotAt, { enabled: !stopped && !draft.placeName });
+  useSuggestedSpotName(draft.placeName ?? lookup.name, getValues, setValue);
   const spotName = useWatch({ control, name: 'spotName' });
-  const nameHint =
-    place.name && spotName === place.name && !draft.placeName
-      ? 'Found on OpenStreetMap. Change it if it’s not the right place.'
-      : undefined;
+  const findingName =
+    !stopped &&
+    spotName === '' &&
+    (draftLocation.status === 'locating' || nearby.isLoading || lookup.finding);
+
+  // The field can only take the focus once it's back on.
+  const spotNameInput = useRef<ComponentRef<typeof TextInput>>(null);
+  useEffect(() => {
+    if (stopped) spotNameInput.current?.focus();
+  }, [stopped]);
+
+  const address = useSuggestedAddress(newSpotAt);
+  useEffect(() => {
+    setValue('spotAddress', address ?? '');
+  }, [address, setValue]);
 
   const movePin = (to: Coordinates, placeName: string | null) => {
     setStopped(false);
@@ -199,11 +201,7 @@ export function AddDetailsStep({
       },
       (errors) => {
         // The form is longer than the drawer, so bring the first problem into view.
-        const section = errors.location
-          ? 'map'
-          : errors.spotName || errors.spotAddress
-            ? 'spot'
-            : 'details';
+        const section = errors.location ? 'map' : errors.spotName ? 'spot' : 'details';
         scroll.current?.scrollTo({ y: sectionTop.current[section] ?? 0 });
       },
     )();
@@ -269,21 +267,9 @@ export function AddDetailsStep({
               pickSpot(spot.id);
             }}
           />
-          <View style={styles.locationRow}>
-            <Icon
-              name={where.icon}
-              size={18}
-              color={location ? theme.colors.primary : theme.colors.warning}
-            />
-            <View style={styles.fill}>
-              <Text variant="labelMedium" role="status">
-                {where.text}
-              </Text>
-              <Text variant="caption" color="textMuted">
-                {where.hint}
-              </Text>
-            </View>
-          </View>
+          <Text variant="caption" color="textMuted">
+            Drag the map to move the pin.
+          </Text>
           {locationError ? (
             <Text variant="caption" color="danger" role="alert">
               {locationError}
@@ -345,57 +331,53 @@ export function AddDetailsStep({
               />
             ) : null}
             {spotId === null ? (
-              <>
-                {findingName || findingAddress ? (
-                  <View style={styles.finding}>
-                    <ActivityIndicator size="small" color={theme.colors.primary} />
-                    <Text variant="caption" color="textMuted" style={styles.fill} role="status">
-                      Finding the spot…
-                    </Text>
-                    <Button
-                      label="Type it myself"
-                      variant="ghost"
-                      size="compact"
-                      onPress={() => {
-                        setStopped(true);
-                        place.cancel();
-                        spotNameInput.current?.focus();
-                      }}
-                    />
-                  </View>
-                ) : null}
-                <Controller
-                  control={control}
-                  name="spotName"
-                  render={({ field, fieldState }) => (
-                    <TextField
-                      label="Spot Name"
-                      value={field.value}
-                      onChangeText={field.onChange}
-                      onBlur={field.onBlur}
-                      placeholder={findingName ? 'Finding the name…' : 'e.g. Ichiran Shibuya'}
-                      hint={nameHint}
-                      error={fieldState.error?.message}
-                      ref={spotNameInput}
-                    />
-                  )}
-                />
-                <Controller
-                  control={control}
-                  name="spotAddress"
-                  render={({ field, fieldState }) => (
-                    <TextField
-                      label="Address"
-                      labelAside="Optional"
-                      placeholder={findingAddress ? 'Finding the address…' : undefined}
-                      value={field.value}
-                      onChangeText={field.onChange}
-                      onBlur={field.onBlur}
-                      error={fieldState.error?.message}
-                    />
-                  )}
-                />
-              </>
+              <Controller
+                control={control}
+                name="spotName"
+                render={({ field, fieldState }) => (
+                  <TextField
+                    label="Spot Name"
+                    value={field.value}
+                    onChangeText={field.onChange}
+                    onBlur={field.onBlur}
+                    placeholder="e.g. Ichiran Shibuya"
+                    hint={
+                      lookup.name && spotName === lookup.name && !draft.placeName
+                        ? 'Found on OpenStreetMap'
+                        : undefined
+                    }
+                    error={fieldState.error?.message}
+                    ref={spotNameInput}
+                    pending={
+                      findingName ? (
+                        <>
+                          <ActivityIndicator size="small" color={theme.colors.primary} />
+                          <Text
+                            color="textMuted"
+                            numberOfLines={1}
+                            style={styles.fill}
+                            role="status"
+                          >
+                            Finding the name…
+                          </Text>
+                          {/* A compact button sits at the top of its row; the wrapper centres it. */}
+                          <View>
+                            <Button
+                              label="Type it myself"
+                              variant="ghost"
+                              size="compact"
+                              onPress={() => {
+                                setStopped(true);
+                                lookup.cancel();
+                              }}
+                            />
+                          </View>
+                        </>
+                      ) : null
+                    }
+                  />
+                )}
+              />
             ) : null}
           </View>
         )}
@@ -425,34 +407,18 @@ export function AddDetailsStep({
                 <Text variant="labelMedium" aria-hidden importantForAccessibility="no">
                   How was it?
                 </Text>
-                <Text variant="labelMedium" color={field.value ? 'secondary' : 'textMuted'}>
-                  {field.value ? RATING_WORDS[field.value] : 'Tap a star'}
-                </Text>
+                {fieldState.error ? (
+                  <Text variant="labelMedium" color="danger" role="alert">
+                    {fieldState.error.message}
+                  </Text>
+                ) : (
+                  <Text variant="labelMedium" color={field.value ? 'secondary' : 'textMuted'}>
+                    {field.value ? RATING_WORDS[field.value] : 'Tap a star'}
+                  </Text>
+                )}
               </View>
               <StarPicker aria-label="Rating" value={field.value} onChange={field.onChange} />
-              {fieldState.error ? (
-                <Text variant="caption" color="danger" role="alert">
-                  {fieldState.error.message}
-                </Text>
-              ) : null}
             </View>
-          )}
-        />
-
-        <Controller
-          control={control}
-          name="notes"
-          render={({ field, fieldState }) => (
-            <TextField
-              label="Notes"
-              labelAside="Optional"
-              value={field.value}
-              onChangeText={field.onChange}
-              onBlur={field.onBlur}
-              placeholder="What stood out?"
-              multiline
-              error={fieldState.error?.message}
-            />
           )}
         />
       </ScrollView>
@@ -488,24 +454,23 @@ type FormSection = 'map' | 'spot' | 'details';
 const NO_SPOTS: readonly SheetSpot[] = [];
 
 /**
- * Fills a form field with a looked-up value, and follows it when the pin moves, as long as the
+ * Fills the spot's name with a looked-up one, and follows it when the pin moves, as long as the
  * field is empty or still holds the last suggestion.
  */
-function useSuggestedValue(
-  field: 'spotName' | 'spotAddress',
+function useSuggestedSpotName(
   suggestion: string | null,
   getValues: UseFormGetValues<EntryFormValues>,
   setValue: UseFormSetValue<EntryFormValues>,
 ) {
   const last = useRef('');
   useEffect(() => {
-    const current = getValues(field);
+    const current = getValues('spotName');
     const next = suggestion ?? '';
     if (current !== next && (current === '' || current === last.current)) {
-      setValue(field, next, { shouldValidate: next !== '' });
+      setValue('spotName', next, { shouldValidate: next !== '' });
     }
     last.current = next;
-  }, [field, suggestion, getValues, setValue]);
+  }, [suggestion, getValues, setValue]);
 }
 
 const makeStyles = (t: Theme) =>
@@ -536,8 +501,6 @@ const makeStyles = (t: Theme) =>
       borderRadius: t.radius.pill,
       backgroundColor: t.colors.surface,
     },
-    locationRow: { flexDirection: 'row', gap: t.spacing.sm },
-    finding: { flexDirection: 'row', alignItems: 'center', gap: t.spacing.sm },
     spotRow: {
       flexDirection: 'row',
       alignItems: 'center',

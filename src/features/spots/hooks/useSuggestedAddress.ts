@@ -6,7 +6,7 @@ import type { Coordinates } from '@/lib/geo';
 import { lookupAddress } from '../addressLookup';
 
 /** The street address at `location`, looked up once per location. */
-export function addressQuery(location: Coordinates | null) {
+function addressQuery(location: Coordinates | null) {
   return queryOptions({
     queryKey: location ? queryKeys.addresses.at(location) : [...queryKeys.addresses.all, 'none'],
     queryFn: location ? () => lookupAddress(location) : skipToken,
