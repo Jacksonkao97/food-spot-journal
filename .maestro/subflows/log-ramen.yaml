@@ -7,7 +7,7 @@ appId: io.github.jacksonkao97.foodspotjournal
     file: pick-photo.yaml
     env:
       PHOTO: ramen.jpg
-- assertVisible: 'Location from photo'
+- assertVisible: 'Drag the map to move the pin.'
 # The name may be filled in already from the pin.
 - tapOn: 'Spot Name'
 - eraseText

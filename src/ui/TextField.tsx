@@ -1,5 +1,5 @@
-import { useState, type ComponentProps } from 'react';
-import { TextInput, View, type TextInputProps } from 'react-native';
+import { useState, type ComponentProps, type ReactNode } from 'react';
+import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { fontFamilyFor, useTheme, useThemedStyles, type Theme } from '@/theme';
 
@@ -16,6 +16,8 @@ export type TextFieldProps = Omit<TextInputProps, 'style' | 'aria-label'> & {
   labelAside?: string;
   /** Shows "12/2000" under the input. Needs `maxLength`. */
   showCount?: boolean;
+  /** Covers the input, which is off meanwhile, such as while its value is looked up. */
+  pending?: ReactNode;
   ref?: ComponentProps<typeof TextInput>['ref'];
 };
 
@@ -26,9 +28,12 @@ export function TextField({
   hint,
   labelAside,
   showCount = false,
+  pending,
   multiline,
   onFocus,
   onBlur,
+  editable,
+  placeholder,
   ref,
   ...rest
 }: TextFieldProps) {
@@ -50,30 +55,36 @@ export function TextField({
           </Text>
         ) : null}
       </View>
-      <TextInput
-        ref={ref}
-        aria-label={label}
-        accessibilityHint={message}
-        multiline={multiline}
-        placeholderTextColor={theme.colors.textMuted}
-        selectionColor={theme.colors.primary}
-        cursorColor={theme.colors.primary}
-        onFocus={(e) => {
-          setFocused(true);
-          onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          setFocused(false);
-          onBlur?.(e);
-        }}
-        style={[
-          styles.input,
-          multiline && styles.multiline,
-          focused && styles.focused,
-          error !== undefined && styles.invalid,
-        ]}
-        {...rest}
-      />
+      <View>
+        <TextInput
+          ref={ref}
+          editable={pending ? false : editable}
+          placeholder={pending ? undefined : placeholder}
+          aria-label={label}
+          accessibilityHint={message}
+          multiline={multiline}
+          placeholderTextColor={theme.colors.textMuted}
+          selectionColor={theme.colors.primary}
+          cursorColor={theme.colors.primary}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          style={[
+            styles.input,
+            multiline && styles.multiline,
+            focused && styles.focused,
+            pending ? styles.off : null,
+            error !== undefined && styles.invalid,
+          ]}
+          {...rest}
+        />
+        {pending ? <View style={styles.pending}>{pending}</View> : null}
+      </View>
       {message || showCount ? (
         <View style={styles.helperRow}>
           <Text variant="caption" color={error ? 'danger' : 'textMuted'} style={styles.helper}>
@@ -112,5 +123,14 @@ const makeStyles = (t: Theme) =>
     },
     multiline: { minHeight: 72, textAlignVertical: 'top' },
     focused: { borderColor: t.colors.primary },
+    off: { backgroundColor: t.colors.surfaceMuted },
+    pending: {
+      ...StyleSheet.absoluteFill,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: t.spacing.sm,
+      paddingLeft: t.spacing.md + 2,
+      paddingRight: t.spacing.xs,
+    },
     invalid: { borderColor: t.colors.danger },
   }) as const;

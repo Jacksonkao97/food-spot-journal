@@ -229,10 +229,15 @@ const manualLocation = () => useCaptureDraftStore.getState().draft?.manualLocati
 
 const save = () => screen.getByRole('button', { name: 'Save to journal' });
 
-async function fillMeal(user: ReturnType<typeof userEvent.setup>, notes?: string) {
+/** Types a new spot's name, once the lookup is done with the field. */
+async function typeName(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await waitFor(() => expect(screen.getByLabelText('Spot Name')).toBeEnabled());
+  await user.type(screen.getByLabelText('Spot Name'), name);
+}
+
+async function fillMeal(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText('Dish'), 'Tonkotsu ramen');
   await user.press(screen.getByRole('radio', { name: '4 stars' }));
-  if (notes) await user.type(screen.getByLabelText('Notes'), notes);
 }
 
 beforeEach(() => {
@@ -299,7 +304,7 @@ describe('choosing a visited spot', () => {
     repos.spots.create({ name: 'Next Door Gyoza', ...nextDoor });
     const curry = repos.spots.create({ name: 'Far Away Curry', ...farAway });
     const { user, getPathname } = await pickPhoto(null);
-    expect(await screen.findByText('No location yet')).toBeOnTheScreen();
+    expect(screen.getByText('Drag the map to move the pin.')).toBeOnTheScreen();
 
     await open(user);
     await user.type(screen.getByLabelText('Search your spots'), 'curry');
@@ -307,7 +312,7 @@ describe('choosing a visited spot', () => {
     await user.press(screen.getByRole('button', { name: /^Choose Far Away Curry/ }));
 
     expect(screen.queryByLabelText('Search your spots')).not.toBeOnTheScreen();
-    expect(await screen.findByText("The spot's location")).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Change spot' })).toBeOnTheScreen();
     expect(screen.queryByLabelText('Spot Name')).not.toBeOnTheScreen();
 
     await fillMeal(user);
@@ -478,7 +483,7 @@ describe('taking a photo', () => {
     expect(mockTakePictureAsync).toHaveBeenCalledWith({ quality: 0.9 });
     expect(getPathname()).toBe('/capture');
     expect(await screen.findByLabelText('Photo you just took')).toBeOnTheScreen();
-    expect(screen.getByText('Finding your location…')).toBeOnTheScreen();
+    expect(screen.getByText('Finding the name…')).toBeOnTheScreen();
     expect(useCaptureDraftStore.getState().draft).toMatchObject({
       source: 'camera',
       photo: { uri: photo.uri, width: 3000, height: 4000 },
@@ -488,21 +493,21 @@ describe('taking a photo', () => {
 
     await resolveLocation(taipei);
 
-    expect(screen.getByText('Where you took the photo')).toBeOnTheScreen();
     expect(useCaptureDraftStore.getState().draft?.deviceLocation).toEqual({
       status: 'found',
       coords: taipei,
     });
   });
 
-  it('says so when no location could be found', async () => {
+  it('leaves the pin and the name to the user when no location could be found', async () => {
     mockedGetDeviceLocation.mockResolvedValue(null);
     const { user } = await openCamera();
 
     await user.press(screen.getByRole('button', { name: 'Take photo' }));
 
-    expect(await screen.findByText('No location yet')).toBeOnTheScreen();
-    expect(screen.getByText('Drag the map to where you ate.')).toBeOnTheScreen();
+    expect(await screen.findByText('Drag the map to move the pin.')).toBeOnTheScreen();
+    await waitFor(() => expect(screen.getByLabelText('Spot Name')).toBeEnabled());
+    expect(mockedLookupPlaceName).not.toHaveBeenCalled();
   });
 
   it('shows an error and stays on the camera when the photo fails', async () => {
@@ -576,8 +581,6 @@ describe('adding another visit to a spot', () => {
     const target = repos.spots.create({ name: 'Ichiran Shibuya', ...shibuya });
     const { user } = await pickPhoto(null, `/capture?spotId=${target.id}`, `/spot/${target.id}`);
 
-    expect(await screen.findByText("The spot's location")).toBeOnTheScreen();
-
     await fillMeal(user);
     await user.press(save());
 
@@ -597,7 +600,6 @@ describe('choosing from the gallery', () => {
       expect.objectContaining({ mediaTypes: ['images'], exif: true, quality: 1 }),
     );
     expect(screen.getByLabelText('Photo you picked')).toBeOnTheScreen();
-    expect(screen.getByText('Location from photo')).toBeOnTheScreen();
     expect(screen.getByText(formatTakenAt(takenAt))).toBeOnTheScreen();
     expect(useCaptureDraftStore.getState().draft).toMatchObject({
       source: 'gallery',
@@ -612,8 +614,9 @@ describe('choosing from the gallery', () => {
     const before = Date.now();
     await pickPhoto(null);
 
-    expect(await screen.findByText('Where you are now')).toBeOnTheScreen();
-    expect(screen.getByText(/^No location came with this photo/)).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(mockedLookupPlaceName).toHaveBeenCalledWith(taipei, expect.anything()),
+    );
     expect(screen.queryByRole('button', { name: 'Open settings' })).not.toBeOnTheScreen();
     const draft = useCaptureDraftStore.getState().draft;
     expect(draft?.exifLocation).toBeNull();
@@ -692,7 +695,6 @@ describe('choosing from the gallery', () => {
     mockedLaunchImageLibrary.mockResolvedValue(picked(null, 'file:///cache/other.jpg'));
     await user.press(screen.getByRole('button', { name: 'Choose another' }));
     expect(useCaptureDraftStore.getState().draft?.photo.uri).toBe('file:///cache/other.jpg');
-    expect(await screen.findByText('Where you are now')).toBeOnTheScreen();
   });
 });
 
@@ -700,7 +702,7 @@ describe('the meal form', () => {
   it('says what is missing on Save and saves nothing', async () => {
     mockedGetDeviceLocation.mockResolvedValue(null);
     const { user } = await pickPhoto(null);
-    await screen.findByText('No location yet');
+    await waitFor(() => expect(screen.getByLabelText('Spot Name')).toBeEnabled());
 
     await user.press(save());
 
@@ -731,13 +733,12 @@ describe('the meal form', () => {
     );
   });
 
-  it('starts a new spot, with the address filled in, when nothing is nearby', async () => {
+  it('starts a new spot when nothing is nearby', async () => {
     await pickPhoto(shibuya);
 
     expect(screen.getByLabelText('Spot Name')).toBeOnTheScreen();
     expect(screen.queryByLabelText('Spot')).not.toBeOnTheScreen();
-    expect(await screen.findByDisplayValue('1-22-7 Jinnan, Shibuya')).toBeOnTheScreen();
-    expect(mockedLookupAddress).toHaveBeenCalledWith(shibuya);
+    await waitFor(() => expect(mockedLookupAddress).toHaveBeenCalledWith(shibuya));
   });
 
   it('picks the nearest spot within 50 m, and offers the others on Change', async () => {
@@ -766,69 +767,79 @@ describe('the meal form', () => {
 });
 
 describe('finding the spot name and address', () => {
-  /** Lookups the test resolves by hand. */
-  function deferredLookups() {
-    let resolveName!: (name: string | null) => void;
-    let resolveAddress!: (address: string | null) => void;
-    mockedLookupPlaceName.mockReturnValue(new Promise((r) => (resolveName = r)));
-    mockedLookupAddress.mockReturnValue(new Promise((r) => (resolveAddress = r)));
-    return {
-      name: (value: string | null) => act(async () => resolveName(value)),
-      address: (value: string | null) => act(async () => resolveAddress(value)),
-    };
+  /** A name lookup the test resolves by hand. */
+  function deferredName() {
+    let resolve!: (name: string | null) => void;
+    mockedLookupPlaceName.mockReturnValue(new Promise((r) => (resolve = r)));
+    return (value: string | null) => act(async () => resolve(value));
   }
+  const name = () => screen.getByLabelText('Spot Name');
 
-  it('shows that it is looking, then fills both in', async () => {
-    const resolve = deferredLookups();
+  it('covers the name field while it is looking, then fills it in', async () => {
+    const resolveName = deferredName();
     await pickPhoto(shibuya);
 
-    expect(await screen.findByText('Finding the spot…')).toBeOnTheScreen();
-    expect(screen.getByPlaceholderText('Finding the name…')).toBeOnTheScreen();
-    expect(screen.getByPlaceholderText('Finding the address…')).toBeOnTheScreen();
+    expect(await screen.findByText('Finding the name…')).toBeOnTheScreen();
+    expect(name()).toBeDisabled();
 
-    await resolve.name('Ichiran Shibuya');
-    await resolve.address('1-22-7 Jinnan, Shibuya');
+    await resolveName('Ichiran Shibuya');
 
-    expect(await screen.findByDisplayValue('Ichiran Shibuya')).toBeOnTheScreen();
-    expect(await screen.findByDisplayValue('1-22-7 Jinnan, Shibuya')).toBeOnTheScreen();
-    expect(screen.getByText(/^Found on OpenStreetMap/)).toBeOnTheScreen();
-    expect(screen.queryByText('Finding the spot…')).not.toBeOnTheScreen();
+    expect(await screen.findByDisplayValue('Ichiran Shibuya')).toBeEnabled();
+    expect(screen.getByText('Found on OpenStreetMap')).toBeOnTheScreen();
+    expect(screen.queryByText('Finding the name…')).not.toBeOnTheScreen();
   });
 
-  it('stops looking when the user wants to type', async () => {
-    const resolve = deferredLookups();
+  it('gives the field back when the user wants to type', async () => {
+    const resolveName = deferredName();
     const { user } = await pickPhoto(shibuya);
 
     await user.press(await screen.findByRole('button', { name: 'Type it myself' }));
 
-    expect(screen.queryByText('Finding the spot…')).not.toBeOnTheScreen();
-    expect(screen.queryByPlaceholderText('Finding the name…')).not.toBeOnTheScreen();
-    await resolve.name('Wrong Place');
-    await resolve.address('Wrong street');
-    expect(screen.getByLabelText('Spot Name')).toHaveDisplayValue('');
-    expect(screen.getByLabelText('Address')).toHaveDisplayValue('');
+    expect(screen.queryByText('Finding the name…')).not.toBeOnTheScreen();
+    expect(name()).toBeEnabled();
+    await resolveName('Wrong Place');
+    expect(name()).toHaveDisplayValue('');
+
+    await user.type(name(), 'My ramen place');
+    expect(name()).toHaveDisplayValue('My ramen place');
   });
 
-  it("doesn't replace what the user typed", async () => {
-    const resolve = deferredLookups();
+  it("doesn't replace or cover what the user typed when the pin moves", async () => {
     const { user } = await pickPhoto(shibuya);
+    await typeName(user, 'My ramen place');
+    const resolveName = deferredName();
 
-    await user.type(screen.getByLabelText('Spot Name'), 'My ramen place');
-    await user.type(screen.getByLabelText('Address'), 'Basement floor');
-    await resolve.name('Ichiran');
-    await resolve.address('1-22-7 Jinnan, Shibuya');
+    await dragMap(farAway);
 
-    expect(screen.getByLabelText('Spot Name')).toHaveDisplayValue('My ramen place');
-    expect(screen.getByLabelText('Address')).toHaveDisplayValue('Basement floor');
+    expect(name()).toBeEnabled();
+    expect(screen.queryByText('Finding the name…')).not.toBeOnTheScreen();
+    await resolveName('Ichiran');
+    expect(name()).toHaveDisplayValue('My ramen place');
   });
 
   it('leaves the name to the user when the lookup fails', async () => {
     mockedLookupPlaceName.mockRejectedValue(new Error('offline'));
     await pickPhoto(shibuya);
 
-    expect(await screen.findByDisplayValue('1-22-7 Jinnan, Shibuya')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Spot Name')).toHaveDisplayValue('');
-    expect(screen.queryByText('Finding the spot…')).not.toBeOnTheScreen();
+    await waitFor(() => expect(mockedLookupPlaceName).toHaveBeenCalled());
+    await waitFor(() => expect(name()).toBeEnabled());
+    expect(name()).toHaveDisplayValue('');
+  });
+
+  it('saves the address without a field for it, and has no notes', async () => {
+    const { user } = await pickPhoto(shibuya);
+    await typeName(user, 'Ichiran Shibuya');
+    expect(screen.queryByLabelText('Address')).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText('Notes')).not.toBeOnTheScreen();
+
+    await fillMeal(user);
+    await user.press(save());
+
+    await waitFor(() =>
+      expect(repos.spots.list()).toEqual([
+        expect.objectContaining({ address: '1-22-7 Jinnan, Shibuya' }),
+      ]),
+    );
   });
 
   it('looks again when the pin moves', async () => {
@@ -847,10 +858,9 @@ describe('finding the spot name and address', () => {
 describe('saving', () => {
   it('creates the spot, entry and photo, then opens the spot', async () => {
     const { user, getPathname } = await pickPhoto(shibuya);
-    await screen.findByDisplayValue('1-22-7 Jinnan, Shibuya');
 
-    await user.type(screen.getByLabelText('Spot Name'), 'Ichiran Shibuya');
-    await fillMeal(user, 'Extra firm noodles');
+    await typeName(user, 'Ichiran Shibuya');
+    await fillMeal(user);
     await user.press(save());
 
     await waitFor(() => expect(repos.spots.list()).toHaveLength(1));
@@ -865,7 +875,7 @@ describe('saving', () => {
       expect.objectContaining({
         dishName: 'Tonkotsu ramen',
         rating: 4,
-        notes: 'Extra firm noodles',
+        notes: null,
         visitedAt: takenAt,
         ...shibuya,
         photo: expect.objectContaining(stored),
@@ -895,7 +905,7 @@ describe('saving', () => {
     mockedStorePhoto.mockRejectedValue(new Error('disk full'));
     const { user, getPathname } = await pickPhoto(shibuya);
 
-    await user.type(screen.getByLabelText('Spot Name'), 'Ichiran Shibuya');
+    await typeName(user, 'Ichiran Shibuya');
     await fillMeal(user);
     await user.press(save());
 
@@ -910,12 +920,10 @@ describe('saving', () => {
 describe('moving the pin on the small map', () => {
   it('follows the map when it is dragged', async () => {
     await pickPhoto(shibuya);
-    expect(screen.getByText('Location from photo')).toBeOnTheScreen();
 
     await dragMap(farAway);
 
     expect(manualLocation()).toEqual(farAway);
-    expect(screen.getByText('Pin you placed')).toBeOnTheScreen();
   });
 
   it('ignores the map settling on its own, and zooming in place', async () => {
@@ -969,7 +977,6 @@ describe('moving the pin on the small map', () => {
 
     await tapStore('Ichiran\nShibuya', farAway);
     expect(await screen.findByDisplayValue('Ichiran Shibuya')).toBeOnTheScreen();
-    expect(screen.getByText('Ichiran Shibuya')).toBeOnTheScreen();
 
     await user.type(screen.getByLabelText('Spot Name'), ' Ebisu');
     await tapStore('Afuri', shibuya);
@@ -992,13 +999,14 @@ describe('moving the pin on the small map', () => {
   it('moves to the phone once it is found, for a photo without a location', async () => {
     const resolveLocation = deferredLocation();
     await pickPhoto(null);
-    expect(screen.getByText('Finding your location…')).toBeOnTheScreen();
+    expect(screen.getByText('Finding the name…')).toBeOnTheScreen();
 
     await resolveLocation(shibuya);
 
-    expect(await screen.findByText('Where you are now')).toBeOnTheScreen();
-    expect(mockAnimateToRegion).toHaveBeenCalledWith(
-      expect.objectContaining({ latitude: shibuya.lat, longitude: shibuya.lng }),
+    await waitFor(() =>
+      expect(mockAnimateToRegion).toHaveBeenCalledWith(
+        expect.objectContaining({ latitude: shibuya.lat, longitude: shibuya.lng }),
+      ),
     );
   });
 
@@ -1010,6 +1018,5 @@ describe('moving the pin on the small map', () => {
     await resolveLocation(shibuya);
 
     expect(manualLocation()).toEqual(farAway);
-    expect(screen.getByText('Pin you placed')).toBeOnTheScreen();
   });
 });

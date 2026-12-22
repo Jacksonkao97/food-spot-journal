@@ -12,7 +12,7 @@ tags: [core]
     file: subflows/pick-photo.yaml
     env:
       PHOTO: gyoza.jpg
-- assertVisible: "The spot's location"
+- assertVisible: 'Drag the map to move the pin.'
 - assertVisible: 'Ichiran Shibuya.*'
 - tapOn: 'Dish'
 - inputText: 'Gyoza'

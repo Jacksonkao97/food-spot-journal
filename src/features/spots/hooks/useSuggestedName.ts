@@ -5,46 +5,34 @@ import { queryKeys } from '@/data/queryKeys';
 import type { Coordinates } from '@/lib/geo';
 
 import { lookupPlaceName } from '../placeLookup';
-import { addressQuery } from './useSuggestedAddress';
 
-export type PlaceSuggestion = {
+export type NameSuggestion = {
   /** The nearest food place's name, or `null` while unknown. */
   name: string | null;
-  address: string | null;
-  findingName: boolean;
-  findingAddress: boolean;
-  /** Gives up on the lookups under way. Pass `enabled: false` to keep them off. */
+  finding: boolean;
+  /** Gives up on the lookup under way. Pass `enabled: false` to keep it off. */
   cancel: () => void;
 };
 
 /**
- * Looks up the name and address of the food place at `location`, once per location.
+ * Looks up the name of the food place at `location`, once per location.
  * Turned off, it keeps what it already found. A failed lookup just finds nothing.
  */
-export function usePlaceSuggestion(
+export function useSuggestedName(
   location: Coordinates | null,
-  { enabled, findName = true }: { enabled: boolean; findName?: boolean },
-): PlaceSuggestion {
+  { enabled }: { enabled: boolean },
+): NameSuggestion {
   const queryClient = useQueryClient();
-  const name = useQuery({
+  const { data, isFetching } = useQuery({
     queryKey: location ? queryKeys.placeNames.at(location) : [...queryKeys.placeNames.all, 'none'],
     queryFn: location ? ({ signal }) => lookupPlaceName(location, signal) : skipToken,
     staleTime: Infinity,
     retry: false,
-    enabled: enabled && findName,
+    enabled,
   });
-  const address = useQuery({ ...addressQuery(location), enabled });
-
   const cancel = useCallback(() => {
     void queryClient.cancelQueries({ queryKey: queryKeys.placeNames.all });
-    void queryClient.cancelQueries({ queryKey: queryKeys.addresses.all });
   }, [queryClient]);
 
-  return {
-    name: name.data ?? null,
-    address: address.data ?? null,
-    findingName: name.isFetching,
-    findingAddress: address.isFetching,
-    cancel,
-  };
+  return { name: data ?? null, finding: isFetching, cancel };
 }
