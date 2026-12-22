@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { KeyboardAvoidingView, Linking, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 
 import { SpotPicker } from '@/features/entries/components/SpotPicker';
 import {
@@ -20,10 +20,13 @@ import { formatDistance, type Coordinates } from '@/lib/geo';
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
 import { Button, Icon, StarPicker, Text, TextField } from '@/ui';
 
+import type { SheetSpot } from '../addSheetSpots';
 import { getDraftLocation, type CaptureDraft } from '../captureDraftStore';
 import { describeDraftLocation, formatTakenAt } from '../captureFormat';
 import { useSaveEntry } from '../hooks/useSaveEntry';
 import { useTargetSpot } from '../hooks/useTargetSpot';
+import { CameraOffNotice } from './CameraOffNotice';
+import { VisitedSpotsModal } from './VisitedSpotsModal';
 
 const RATING_WORDS = ['', 'Not for me', 'It was OK', 'Pretty good', 'Really good', 'Loved it'];
 
@@ -33,11 +36,17 @@ export type AddDetailsStepProps = {
   spotLocked: boolean;
   /** The user chose "New spot" before the photo. */
   newSpotChosen: boolean;
+  /** Every spot in the journal, for "Choose a visited spot". */
+  spots: readonly SheetSpot[];
+  /** Makes a visited spot the one this meal is added to. */
+  onSelectSpot: (spotId: string) => void;
   /** Takes or picks another photo; the current one stays until there is a new one. */
   onRetake: () => void;
   retaking?: boolean;
   /** Why picking another photo failed. */
   photoError?: string | null;
+  /** Set after the user refused the camera for a retake. */
+  cameraOff?: { canAskAgain: boolean } | null;
   onPlacePin: () => void;
   onSaved: (entry: Entry) => void;
 };
@@ -50,9 +59,12 @@ export function AddDetailsStep({
   draft,
   spotLocked,
   newSpotChosen,
+  spots,
+  onSelectSpot,
   onRetake,
   retaking = false,
   photoError = null,
+  cameraOff = null,
   onPlacePin,
   onSaved,
 }: AddDetailsStepProps) {
@@ -116,6 +128,15 @@ export function AddDetailsStep({
     lastSuggestion.current = suggestedAddress;
   }, [suggestedAddress, getValues, setValue]);
 
+  // The same for its name, when the pin was put on a store on the map.
+  const placeName = draft.placeName ?? '';
+  const lastPlaceName = useRef('');
+  useEffect(() => {
+    if (getValues('spotName') === lastPlaceName.current) setValue('spotName', placeName);
+    lastPlaceName.current = placeName;
+  }, [placeName, getValues, setValue]);
+
+  const [choosingVisited, setChoosingVisited] = useState(false);
   const [changingSpot, setChangingSpot] = useState(false);
   const spotId = useWatch({ control, name: 'spotId' });
   const dishName = useWatch({ control, name: 'dishName' });
@@ -177,6 +198,8 @@ export function AddDetailsStep({
           </Text>
         ) : null}
 
+        {cameraOff ? <CameraOffNotice canAskAgain={cameraOff.canAskAgain} /> : null}
+
         <View style={[styles.locationRow, locationError ? styles.invalid : null]}>
           <Icon
             name={where.icon}
@@ -201,14 +224,6 @@ export function AddDetailsStep({
           <Text variant="caption" color="danger" role="alert">
             {locationError}
           </Text>
-        ) : null}
-        {draft.photoLocationBlocked && where.missing ? (
-          <Button
-            label="Open settings"
-            variant="ghost"
-            size="compact"
-            onPress={() => void Linking.openSettings()}
-          />
         ) : null}
 
         {spotLocked || (chosen && !changingSpot) ? (
@@ -237,6 +252,15 @@ export function AddDetailsStep({
           </View>
         ) : (
           <View style={styles.section}>
+            {spots.length > 0 ? (
+              <Button
+                label="Choose a visited spot"
+                icon="storefront"
+                variant="secondary"
+                fullWidth
+                onPress={() => setChoosingVisited(true)}
+              />
+            ) : null}
             {choices.length > 0 ? (
               <Controller
                 control={control}
@@ -339,6 +363,19 @@ export function AddDetailsStep({
           )}
         />
       </ScrollView>
+
+      <VisitedSpotsModal
+        visible={choosingVisited}
+        spots={spots}
+        selectedId={spotId}
+        onSelect={(id) => {
+          spotPicked.current = true;
+          onSelectSpot(id);
+          setValue('spotId', id);
+          setChangingSpot(false);
+        }}
+        onClose={() => setChoosingVisited(false)}
+      />
 
       <View style={styles.footer}>
         {save.isError ? (

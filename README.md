@@ -13,7 +13,7 @@ A local-first React Native (Expo) app built as a mobile development portfolio pr
 ## Features
 
 - **Passport**: your food passport on the home screen (spots, meals, regulars, average rating) and the last few days as photo tiles.
-- **Add a meal**: the + button opens a drawer. Pick one of your spots (nearest first) or a new one, take a photo with the in-app camera or pick one from the gallery (GPS and date read from EXIF; Android needs `ACCESS_MEDIA_LOCATION` and the legacy picker for that), then add the dish, a rating and notes right in the drawer.
+- **Add a meal**: the + button opens a drawer. Pick one of your spots (nearest first, or search them all) or place a new one on a small map, by dragging the pin or tapping a store, take a photo with the in-app camera or pick one from the gallery (no permission needed; the date comes from EXIF, and so does the GPS on iOS, while Android's photo picker hides it), then add the dish, a rating and notes right in the drawer.
 - **Location**: tagged automatically (photo EXIF, else the phone), with a draggable pin to fix it.
 - **Spots**: every meal belongs to a spot. Saving suggests logged spots within 50 m, or names a new one with its address looked up for you. A spot's page has its photos, average rating, days since your last visit, every visit, and "Add another visit".
 - **Map**: every spot as a photo pin with its visit count, clustered when zoomed out, with search, filters (regulars, top rated, not back lately) and directions.

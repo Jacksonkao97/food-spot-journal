@@ -36,9 +36,9 @@ The data layer is plain TypeScript, the part that will feel most familiar.
 1. **Passport** (`src/features/passport/PassportScreen.tsx`, `passportStats.ts`): the home screen.
 2. **Adding a meal**, the biggest feature. Read in flow order:
    - `captureDraftStore.ts`: the Zustand store holding the photo, locations and the picked spot while the drawer is open.
-   - `AddSheetScreen.tsx` + `components/AddChooseStep.tsx` (`addSheetSpots.ts`): the drawer, spot picker, camera or gallery.
+   - `AddSheetScreen.tsx` + `components/AddChooseStep.tsx` (`addSheetSpots.ts`): the drawer, spot picker, camera or gallery. `NewSpotMap.tsx` places a new spot; `VisitedSpotsModal.tsx` searches the old ones.
    - `CaptureScreen.tsx` + `components/CameraViewfinder.tsx` + `hooks/useCapturePermissions.ts`: camera and permissions.
-   - `galleryPhoto.ts`: why Android needs `ACCESS_MEDIA_LOCATION` and the legacy picker.
+   - `galleryPhoto.ts`: the system photo picker, and why Android photos come without GPS.
    - `components/AddDetailsStep.tsx` (react-hook-form + `entryForm.schema.ts`, nearby spot suggestions) → `CaptureLocationScreen.tsx` for the pin.
    - `saveEntry.ts` + `src/features/photos/photoStorage.ts`: store the photo, write the rows in one transaction, clean up on failure. (ADR 0010)
    - Test: `addFlow.test.tsx` (mocked native modules, real database).

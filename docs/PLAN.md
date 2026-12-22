@@ -89,7 +89,7 @@ flowchart LR
   SAVE --> M[Back to Map / Spot detail]
 ```
 
-Location priority: EXIF GPS (gallery) → current device location (camera) → manual pin. On Android, reading GPS from gallery photos requires the `ACCESS_MEDIA_LOCATION` permission.
+Location priority: EXIF GPS (gallery) → current device location (camera) → manual pin. On Android, the system photo picker hides GPS from gallery photos, so those get their location from the chosen spot or a pin.
 
 ## 5. Data model
 

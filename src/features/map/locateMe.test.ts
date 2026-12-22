@@ -2,7 +2,7 @@ import * as Location from 'expo-location';
 
 import { getDeviceLocation } from '@/features/capture/deviceLocation';
 
-import { hasLocationPermission, locateMe } from './locateMe';
+import { askForLocation, hasLocationPermission, locateMe } from './locateMe';
 
 jest.mock('expo-location', () => ({
   getForegroundPermissionsAsync: jest.fn(),
@@ -72,6 +72,31 @@ describe('locateMe', () => {
     getPermission.mockRejectedValue(new Error('no location module'));
 
     await expect(locateMe()).resolves.toEqual({ status: 'unavailable' });
+  });
+});
+
+describe('askForLocation', () => {
+  it('asks when location is off, including after an earlier "Only this time"', async () => {
+    getPermission.mockResolvedValue(permission(false));
+    requestPermission.mockResolvedValue(permission(true));
+
+    await expect(askForLocation()).resolves.toBe(true);
+    expect(requestPermission).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not ask when location is on or blocked', async () => {
+    getPermission.mockResolvedValue(permission(true));
+    await expect(askForLocation()).resolves.toBe(true);
+
+    getPermission.mockResolvedValue(permission(false, false));
+    await expect(askForLocation()).resolves.toBe(false);
+
+    expect(requestPermission).not.toHaveBeenCalled();
+  });
+
+  it('never throws', async () => {
+    getPermission.mockRejectedValue(new Error('no location module'));
+    await expect(askForLocation()).resolves.toBe(false);
   });
 });
 

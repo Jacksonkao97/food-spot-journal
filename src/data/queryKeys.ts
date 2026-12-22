@@ -19,6 +19,8 @@ export const queryKeys = {
     detail: (id: string) => [...queryKeys.entries.all, 'detail', id] as const,
     latestPhoto: (spotId: string) => [...queryKeys.entries.all, 'latestPhoto', spotId] as const,
   },
+  /** Where the phone is now. Not journal data either. */
+  deviceLocation: ['device-location'] as const,
   /** Reverse geocoding results. Not journal data, so journal invalidation leaves them alone. */
   addresses: {
     all: ['addresses'] as const,

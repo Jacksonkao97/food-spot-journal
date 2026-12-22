@@ -35,7 +35,8 @@ import { hasLocationPermission, locateMe } from './locateMe';
 
 /**
  * The Map tab: every spot as a photo pin, clustered when zoomed out, with search and filter
- * chips on top. Opened as `/map?spotId=…` (a spot page's Map button), that spot is picked.
+ * chips on top. It opens on where the phone is, or on the spots when that isn't known.
+ * Opened as `/map?spotId=…` (a spot page's Map button), that spot is picked.
  */
 export function MapScreen() {
   const spots = useSpots();
@@ -79,7 +80,8 @@ function SpotMap({ spots }: { spots: SpotSummary[] }) {
 
   const [initialRegion] = useState<Region>(() => {
     const target = spotId ? spots.find((s) => s.id === spotId) : undefined;
-    return target ? regionAround(target) : (regionForPoints(spots) ?? WORLD_REGION);
+    const start = target ?? here;
+    return start ? regionAround(start) : (regionForPoints(spots) ?? WORLD_REGION);
   });
   const [region, setRegion] = useState(initialRegion);
   const { markers, index } = useSpotMarkers(shown, region);
@@ -99,10 +101,6 @@ function SpotMap({ spots }: { spots: SpotSummary[] }) {
   const flyTo = spotId ? spots.find((s) => s.id === spotId) : undefined;
   const flyLat = flyTo?.lat;
   const flyLng = flyTo?.lng;
-  useEffect(() => {
-    if (flyLat === undefined || flyLng === undefined) return;
-    mapRef.current?.animateToRegion(regionAround({ lat: flyLat, lng: flyLng }));
-  }, [spotId, flyLat, flyLng]);
 
   const openDirections = (spot: SpotSummary) => {
     const destination = `${spot.lat},${spot.lng}`;
@@ -117,9 +115,29 @@ function SpotMap({ spots }: { spots: SpotSummary[] }) {
   const [locating, setLocating] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
 
-  const animateTo = (target: Region) => mapRef.current?.animateToRegion(target);
+  // True once the map is somewhere on purpose, so a late location fix doesn't move it away.
+  const placed = useRef(Boolean(spotId) || here !== null);
+  const animateTo = (target: Region) => {
+    placed.current = true;
+    mapRef.current?.animateToRegion(target);
+  };
+  const selectSpot = (id: string) => {
+    placed.current = true;
+    setSelectedId(id);
+  };
 
-  // Show the blue dot if location is already allowed. Never asks on its own.
+  useEffect(() => {
+    if (flyLat === undefined || flyLng === undefined) return;
+    animateTo(regionAround({ lat: flyLat, lng: flyLng }));
+  }, [spotId, flyLat, flyLng]);
+
+  // The map opened before the phone's location was known: go there when it arrives.
+  useEffect(() => {
+    if (!here || placed.current) return;
+    animateTo(regionAround(here));
+  }, [here]);
+
+  // Show the blue dot if location is already allowed. The app asks when it opens, not here.
   useEffect(() => {
     let cancelled = false;
     void hasLocationPermission().then((granted) => {
@@ -166,11 +184,14 @@ function SpotMap({ spots }: { spots: SpotSummary[] }) {
         style={StyleSheet.absoluteFill}
         initialRegion={initialRegion}
         onRegionChangeComplete={setRegion}
+        onPanDrag={() => {
+          placed.current = true;
+        }}
         onPress={(e) => {
           // iOS also reports marker taps here.
           if (e.nativeEvent.action !== 'marker-press') setSelectedId(null);
         }}
-        showsUserLocation={showsUser}
+        showsUserLocation={showsUser || here !== null}
         showsMyLocationButton={false}
         toolbarEnabled={false}
         {...mapAppearance(theme)}
@@ -192,7 +213,7 @@ function SpotMap({ spots }: { spots: SpotSummary[] }) {
               spot={marker.spot}
               coordinate={marker.coordinate}
               selected={marker.spot.id === selectedId}
-              onPress={() => setSelectedId(marker.spot.id)}
+              onPress={() => selectSpot(marker.spot.id)}
               aria-label={`${marker.spot.name}, ${formatVisitCount(marker.spot.visitCount)}`}
             />
           ),

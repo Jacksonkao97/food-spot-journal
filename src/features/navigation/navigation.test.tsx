@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { userEvent } from '@testing-library/react-native';
+import { userEvent, waitFor } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
 
@@ -11,9 +11,11 @@ import { AddSheetScreen } from '@/features/capture/AddSheetScreen';
 import { CaptureLayout } from '@/features/capture/CaptureLayout';
 import { CaptureLocationScreen } from '@/features/capture/CaptureLocationScreen';
 import { CaptureScreen } from '@/features/capture/CaptureScreen';
+import { getDeviceLocation } from '@/features/capture/deviceLocation';
 import { EditEntryScreen } from '@/features/entries/EditEntryScreen';
 import { EntryDetailScreen } from '@/features/entries/EntryDetailScreen';
 import { JournalScreen } from '@/features/journal/JournalScreen';
+import { askForLocation } from '@/features/map/locateMe';
 import { MapScreen } from '@/features/map/MapScreen';
 import { PassportScreen } from '@/features/passport/PassportScreen';
 import { YouScreen } from '@/features/profile/YouScreen';
@@ -28,12 +30,22 @@ jest.mock('@/features/capture/deviceLocation', () => ({
 }));
 jest.mock('@/features/map/locateMe', () => ({
   locateMe: jest.fn(),
+  askForLocation: jest.fn().mockResolvedValue(false),
   hasLocationPermission: jest.fn().mockResolvedValue(false),
+}));
+
+jest.mock('expo-camera', () => ({
+  useCameraPermissions: () => {
+    const granted = { granted: true, canAskAgain: true, status: 'granted' };
+    return [granted, jest.fn().mockResolvedValue(granted), jest.fn()];
+  },
+  CameraView: () => null,
 }));
 
 let repos: TestRepositories;
 
 beforeEach(() => {
+  jest.mocked(askForLocation).mockClear();
   repos = createTestRepositories();
 });
 
@@ -95,6 +107,16 @@ describe('navigation shell', () => {
     expect(screen).toHavePathname(path);
     expect(screen.getByRole('tab', { name: tab })).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Passport' })).not.toBeSelected();
+  });
+
+  it('asks for location when it opens, then looks up where the phone is', async () => {
+    jest.mocked(askForLocation).mockResolvedValueOnce(true);
+    jest.mocked(getDeviceLocation).mockClear();
+
+    await renderApp();
+
+    expect(askForLocation).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(getDeviceLocation).toHaveBeenCalledTimes(1));
   });
 
   it('opens the add drawer from the + button and closes it with a tap outside', async () => {

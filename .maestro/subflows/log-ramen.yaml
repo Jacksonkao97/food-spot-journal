@@ -1,13 +1,12 @@
-# Logs ramen.jpg (which has GPS in its EXIF) as the first visit to a new spot
-# from the + button's drawer, ending on that spot's page.
+# Logs a gallery photo as the first visit to a new spot from the + button's drawer,
+# with the pin placed on the drawer's map, ending on that spot's page.
 appId: io.github.jacksonkao97.foodspotjournal
 ---
 - tapOn: 'Add a meal'
-- runFlow:
-    file: pick-photo.yaml
-    env:
-      PHOTO: ramen.jpg
-- assertVisible: 'Location from photo'
+- tapOn: 'New spot, pin on map.*'
+- tapOn: "Map. Tap to place the new spot's pin."
+- runFlow: pick-photo.yaml
+- assertVisible: 'Adjust pin'
 - tapOn: 'Spot Name'
 - inputText: 'Ichiran Shibuya'
 - tapOn: 'Dish'

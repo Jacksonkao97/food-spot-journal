@@ -19,15 +19,17 @@ export function describeDraftLocation(
     case 'locating':
       return { icon: 'my-location', text: 'Finding your location…', missing: false };
     case 'found':
-      return { icon: 'location-on', text: foundLabel[state.location.source], missing: false };
+      return {
+        icon: 'location-on',
+        text:
+          (state.location.source === 'manual' && draft.placeName) ||
+          foundLabel[state.location.source],
+        missing: false,
+      };
     case 'unavailable':
       return {
         icon: 'location-off',
-        text: draft.photoLocationBlocked
-          ? 'Photo locations are off for this app'
-          : draft.source === 'gallery'
-            ? 'This photo has no location'
-            : 'No location found',
+        text: draft.source === 'gallery' ? 'No location from this photo' : 'No location found',
         missing: true,
       };
   }

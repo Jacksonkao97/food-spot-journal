@@ -38,6 +38,7 @@ const mockPermissions = {
   camera: { current: granted, afterRequest: granted },
   location: { current: granted, afterRequest: granted },
 };
+const mockRequestCamera = jest.fn();
 const mockRequestLocation = jest.fn();
 const mockTakePictureAsync = jest.fn();
 let mockCameraMountError: string | null = null;
@@ -75,7 +76,7 @@ jest.mock('expo-camera', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { View: MockView } = require('react-native') as typeof import('react-native');
   return {
-    useCameraPermissions: () => mockPermissionHook('camera'),
+    useCameraPermissions: () => mockPermissionHook('camera', mockRequestCamera),
     CameraView: function MockCameraView({
       ref,
       facing,
@@ -295,30 +296,184 @@ describe('the add drawer', () => {
   });
 });
 
+describe('a new spot on the small map', () => {
+  const chooseNewSpot = async (user: ReturnType<typeof userEvent.setup>) =>
+    user.press(await screen.findByRole('radio', { name: /^New spot/ }));
+  const pick = (user: ReturnType<typeof userEvent.setup>) =>
+    user.press(screen.getByRole('button', { name: 'Choose from gallery' }));
+
+  it('opens with a pin where the phone is, and uses it for a photo without a location', async () => {
+    mockedLaunchImageLibrary.mockResolvedValue(picked(null));
+    const { user } = await openDrawer();
+    expect(screen.queryByTestId('map-view')).not.toBeOnTheScreen();
+
+    await chooseNewSpot(user);
+    expect(await screen.findByText('Pin at your location')).toBeOnTheScreen();
+    expect(screen.getByLabelText(`New spot at ${taipei.lat}, ${taipei.lng}`)).toBeOnTheScreen();
+
+    await pick(user);
+    await screen.findByLabelText('Dish');
+    expect(useCaptureDraftStore.getState().draft?.manualLocation).toEqual(taipei);
+  });
+
+  it('moves the pin by dragging it', async () => {
+    const { user } = await openDrawer();
+    await chooseNewSpot(user);
+
+    await fireEvent(await screen.findByLabelText(/^New spot at/), 'dragEnd', {
+      nativeEvent: { coordinate: { latitude: shibuya.lat, longitude: shibuya.lng } },
+    });
+
+    expect(screen.getByText('Pin you placed')).toBeOnTheScreen();
+    expect(screen.getByLabelText(`New spot at ${shibuya.lat}, ${shibuya.lng}`)).toBeOnTheScreen();
+  });
+
+  it('places the pin with a tap when the location is unknown', async () => {
+    mockedGetDeviceLocation.mockResolvedValue(null);
+    const { user } = await openDrawer();
+    await chooseNewSpot(user);
+    expect(screen.getByText('No pin yet')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('map-view'), {
+      nativeEvent: { coordinate: { latitude: shibuya.lat, longitude: shibuya.lng } },
+    });
+
+    expect(useCaptureDraftStore.getState().newSpot).toEqual({
+      pin: shibuya,
+      placed: true,
+      name: null,
+    });
+  });
+
+  it('uses the place and name of a store tapped on the map', async () => {
+    mockedLaunchImageLibrary.mockResolvedValue(picked(null));
+    const { user, getPathname } = await openDrawer();
+    await chooseNewSpot(user);
+
+    await fireEvent(screen.getByTestId('map-view'), 'poiClick', {
+      nativeEvent: {
+        name: 'Ichiran\nShibuya',
+        placeId: 'abc',
+        coordinate: { latitude: shibuya.lat, longitude: shibuya.lng },
+      },
+    });
+    expect(screen.getByText('Ichiran Shibuya')).toBeOnTheScreen();
+
+    await pick(user);
+    expect(await screen.findByLabelText('Spot Name')).toHaveDisplayValue('Ichiran Shibuya');
+    await fillMeal(user);
+    await user.press(save());
+
+    await waitFor(() => expect(getPathname()).toMatch(/^\/spot\//));
+    expect(repos.spots.list()).toEqual([
+      expect.objectContaining({ name: 'Ichiran Shibuya', ...shibuya }),
+    ]);
+  });
+
+  it('picks one of your own spots tapped on the map', async () => {
+    const spot = repos.spots.create({ name: 'Far Away Curry', ...farAway });
+    const { user } = await openDrawer();
+    await chooseNewSpot(user);
+
+    await fireEvent.press(await screen.findByLabelText('Pick Far Away Curry'));
+
+    expect(screen.getByRole('radio', { name: /^Far Away Curry/ })).toBeChecked();
+    expect(screen.queryByTestId('map-view')).not.toBeOnTheScreen();
+    expect(useCaptureDraftStore.getState().targetSpotId).toBe(spot.id);
+  });
+});
+
+describe('choosing a visited spot', () => {
+  const open = (user: ReturnType<typeof userEvent.setup>) =>
+    user.press(screen.getByRole('button', { name: 'Choose a visited spot' }));
+
+  it('is off until there are spots', async () => {
+    await openDrawer();
+    expect(screen.getByRole('button', { name: 'Choose a visited spot' })).toBeDisabled();
+  });
+
+  it('searches the list and picks a spot before the photo', async () => {
+    repos.spots.create({ name: 'Far Away Curry', ...farAway });
+    const gyoza = repos.spots.create({ name: 'Next Door Gyoza', ...nextDoor });
+    const { user } = await openDrawer();
+    await screen.findByRole('radio', { name: /^Next Door Gyoza/ });
+
+    await open(user);
+    await user.type(screen.getByLabelText('Search your spots'), 'gyoza');
+    expect(screen.queryByRole('button', { name: /^Choose Far Away/ })).not.toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: /^Choose Next Door Gyoza/ }));
+
+    expect(screen.queryByLabelText('Search your spots')).not.toBeOnTheScreen();
+    expect(screen.getByText('Picked: Next Door Gyoza')).toBeOnTheScreen();
+    expect(useCaptureDraftStore.getState().targetSpotId).toBe(gyoza.id);
+  });
+
+  it('picks a spot after the photo, which then gives the location', async () => {
+    const curry = repos.spots.create({ name: 'Far Away Curry', ...farAway });
+    const { user, getPathname } = await pickPhoto(null);
+    expect(screen.getByText('No location from this photo')).toBeOnTheScreen();
+
+    await open(user);
+    await user.press(screen.getByRole('button', { name: /^Choose Far Away Curry/ }));
+    expect(await screen.findByText("Using the spot's location")).toBeOnTheScreen();
+
+    await fillMeal(user);
+    await user.press(save());
+    await waitFor(() => expect(getPathname()).toBe(`/spot/${curry.id}`));
+    expect(repos.entries.listBySpot(curry.id)).toEqual([expect.objectContaining(farAway)]);
+  });
+});
+
 describe('camera permission', () => {
-  it('explains the camera and asks for it', async () => {
+  const denied: Permission = { granted: false, canAskAgain: true, status: 'denied' as never };
+  const takePhoto = () => screen.getByRole('button', { name: 'Take a photo' });
+
+  it('asks before opening the camera, and opens it once allowed', async () => {
     mockPermissions.camera = { current: undetermined, afterRequest: granted };
-    const { user } = await openCamera();
+    const { user, getPathname } = await openDrawer();
 
-    expect(screen.getByRole('heading', { name: 'Snap your meal' })).toBeOnTheScreen();
-    expect(screen.queryByTestId('camera-preview')).not.toBeOnTheScreen();
+    await user.press(takePhoto());
 
-    await user.press(screen.getByRole('button', { name: 'Allow camera' }));
+    expect(mockRequestCamera).toHaveBeenCalledTimes(1);
+    expect(getPathname()).toBe('/capture/camera');
+  });
 
-    expect(screen.getByTestId('camera-preview')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Take photo' })).toBeEnabled();
+  it('stays on the drawer when the camera is refused', async () => {
+    mockPermissions.camera = { current: undetermined, afterRequest: denied };
+    const { user, getPathname } = await openDrawer();
+
+    await user.press(takePhoto());
+
+    expect(getPathname()).toBe('/capture');
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Allow the camera to take a photo here/);
+    expect(screen.queryByRole('button', { name: 'Open settings' })).not.toBeOnTheScreen();
+
+    await user.press(takePhoto());
+    expect(mockRequestCamera).toHaveBeenCalledTimes(2);
   });
 
   it('sends the user to Settings once the camera is blocked', async () => {
     mockPermissions.camera = { current: blocked, afterRequest: blocked };
     const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
-    const { user } = await openCamera();
+    const { user, getPathname } = await openDrawer();
 
-    expect(screen.getByRole('heading', { name: 'Camera access is off' })).toBeOnTheScreen();
+    await user.press(takePhoto());
 
+    expect(getPathname()).toBe('/capture');
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Camera access is off/);
     await user.press(screen.getByRole('button', { name: 'Open settings' }));
-
     expect(openSettings).toHaveBeenCalled();
+  });
+
+  it('explains the camera when its screen is opened without permission', async () => {
+    mockPermissions.camera = { current: undetermined, afterRequest: granted };
+    const { user } = await openDrawer();
+    await act(async () => router.push('/capture/camera'));
+
+    expect(screen.getByRole('heading', { name: 'Snap your meal' })).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Allow camera' }));
+
+    expect(screen.getByTestId('camera-preview')).toBeOnTheScreen();
   });
 });
 
@@ -329,18 +484,6 @@ describe('location permission', () => {
 
     expect(mockRequestLocation).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: /Location is off/ })).not.toBeOnTheScreen();
-  });
-
-  it('waits for the camera before asking for location', async () => {
-    mockPermissions.camera = { current: undetermined, afterRequest: granted };
-    mockPermissions.location = { current: undetermined, afterRequest: granted };
-    const { user } = await openCamera();
-
-    expect(mockRequestLocation).not.toHaveBeenCalled();
-
-    await user.press(screen.getByRole('button', { name: 'Allow camera' }));
-
-    expect(mockRequestLocation).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the camera usable without location and offers to ask again', async () => {
@@ -563,32 +706,12 @@ describe('choosing from the gallery', () => {
     const before = Date.now();
     await pickPhoto(null);
 
-    expect(screen.getByText('This photo has no location')).toBeOnTheScreen();
+    expect(screen.getByText('No location from this photo')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Place pin' })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Open settings' })).not.toBeOnTheScreen();
     const draft = useCaptureDraftStore.getState().draft;
     expect(draft?.exifLocation).toBeNull();
     expect(draft?.capturedAt.getTime()).toBeGreaterThanOrEqual(before);
-  });
-
-  it('offers Settings when Android hid the photo location', async () => {
-    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
-    const { user } = await openDrawer();
-    await act(async () =>
-      useCaptureDraftStore
-        .getState()
-        .startGalleryDraft(
-          { uri: 'file:///cache/hidden.jpg', width: 10, height: 10 },
-          takenAt,
-          null,
-          true,
-        ),
-    );
-
-    expect(await screen.findByText('Photo locations are off for this app')).toBeOnTheScreen();
-    await user.press(screen.getByRole('button', { name: 'Open settings' }));
-
-    expect(openSettings).toHaveBeenCalled();
   });
 
   it('stays on the drawer when the picker is cancelled', async () => {
@@ -612,16 +735,6 @@ describe('choosing from the gallery', () => {
     );
   });
 
-  it('works from the camera screen without camera access, back to the drawer', async () => {
-    mockPermissions.camera = { current: blocked, afterRequest: blocked };
-    const { user, getPathname } = await openCamera();
-
-    await user.press(screen.getByRole('button', { name: 'Choose from gallery' }));
-
-    expect(getPathname()).toBe('/capture');
-    expect(await screen.findByLabelText('Photo you picked')).toBeOnTheScreen();
-  });
-
   it('chooses another photo, and keeps the old one when that is cancelled or fails', async () => {
     const { user } = await pickPhoto(shibuya);
 
@@ -639,7 +752,7 @@ describe('choosing from the gallery', () => {
     mockedLaunchImageLibrary.mockResolvedValue(picked(null, 'file:///cache/other.jpg'));
     await user.press(screen.getByRole('button', { name: 'Choose another' }));
     expect(useCaptureDraftStore.getState().draft?.photo.uri).toBe('file:///cache/other.jpg');
-    expect(screen.getByText('This photo has no location')).toBeOnTheScreen();
+    expect(screen.getByText('No location from this photo')).toBeOnTheScreen();
   });
 });
 
@@ -796,6 +909,31 @@ describe('fixing the location', () => {
     expect(screen.getByText('Pin you placed')).toBeOnTheScreen();
     expect(useCaptureDraftStore.getState().draft?.manualLocation).toEqual(shibuya);
     expect(await screen.findByDisplayValue('1-22-7 Jinnan, Shibuya')).toBeOnTheScreen();
+  });
+
+  it('suggests the name of a store tapped on the map, unless one was typed', async () => {
+    const { user } = await pickPhoto(null);
+    const tapStore = async (name: string) => {
+      await user.press(screen.getByRole('button', { name: /^(Place|Adjust) pin$/ }));
+      await fireEvent(screen.getByTestId('map-view'), 'poiClick', {
+        nativeEvent: {
+          name,
+          placeId: name,
+          coordinate: { latitude: shibuya.lat, longitude: shibuya.lng },
+        },
+      });
+      await user.press(screen.getByRole('button', { name: 'Use this location' }));
+    };
+
+    await tapStore('Ichiran');
+    expect(screen.getByLabelText('Spot Name')).toHaveDisplayValue('Ichiran');
+
+    await tapStore('Afuri');
+    expect(screen.getByLabelText('Spot Name')).toHaveDisplayValue('Afuri');
+
+    await user.type(screen.getByLabelText('Spot Name'), ' Ebisu');
+    await tapStore('Ichiran');
+    expect(screen.getByLabelText('Spot Name')).toHaveDisplayValue('Afuri Ebisu');
   });
 
   it('moves the pin by dragging it', async () => {

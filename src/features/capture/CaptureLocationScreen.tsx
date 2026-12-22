@@ -46,8 +46,8 @@ function LocationPicker({ draft }: { draft: CaptureDraft }) {
   return (
     <LocationPickerMap
       initial={initial}
-      onConfirm={(pin) => {
-        setManualLocation(draft.id, pin);
+      onConfirm={(pin, placeName) => {
+        setManualLocation(draft.id, pin, placeName);
         router.back();
       }}
     />

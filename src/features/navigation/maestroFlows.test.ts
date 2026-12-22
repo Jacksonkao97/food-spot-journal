@@ -11,8 +11,8 @@ const ROOT = join(__dirname, '../../..');
 const MAESTRO = join(ROOT, '.maestro');
 const ANDROID_PACKAGE = 'io.github.jacksonkao97.foodspotjournal';
 
-/** Text the flows type in themselves, or that comes from the test photos' names. */
-const FIXTURE_TEXT = ['Ichiran Shibuya', 'Tonkotsu ramen', 'Gyoza', '.jpg', '${PHOTO}'];
+/** Text the flows type in themselves, or that Android's photo picker shows. */
+const FIXTURE_TEXT = ['Ichiran Shibuya', 'Tonkotsu ramen', 'Gyoza', 'Photo taken on'];
 
 /** Text built from numbers, with the function that builds it (checked separately). */
 const GENERATED_TEXT: [RegExp, string][] = [

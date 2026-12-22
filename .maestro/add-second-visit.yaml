@@ -6,12 +6,10 @@ tags: [core]
 - runFlow: subflows/start-fresh.yaml
 - runFlow: subflows/log-ramen.yaml
 
-# gyoza.jpg has no GPS: the spot's own location fills in, and the spot is picked already.
+# Gallery photos have no GPS on Android: the spot's own location fills in, and the spot is
+# picked already.
 - tapOn: 'Add another visit'
-- runFlow:
-    file: subflows/pick-photo.yaml
-    env:
-      PHOTO: gyoza.jpg
+- runFlow: subflows/pick-photo.yaml
 - assertVisible: "Using the spot's location"
 - assertVisible: 'Ichiran Shibuya.*'
 - tapOn: 'Dish'
