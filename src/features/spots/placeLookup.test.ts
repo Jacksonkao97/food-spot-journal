@@ -1,10 +1,14 @@
-import { lookupPlaceName } from './placeLookup';
+import { lookupPlaces } from './placeLookup';
 
 const shibuya = { lat: 35.661777, lng: 139.704051 };
 const mockFetch = jest.fn();
 
 function answer(names: (string | undefined)[], ok = true) {
-  const features = names.map((name) => ({ type: 'Feature', properties: { name } }));
+  const features = names.map((name, i) => ({
+    type: 'Feature',
+    properties: { name, osm_type: 'N', osm_id: i },
+    geometry: { type: 'Point', coordinates: [139.7, 35.6] },
+  }));
   return { ok, status: ok ? 200 : 503, json: async () => ({ features }) };
 }
 
@@ -27,34 +31,38 @@ function hang() {
   );
 }
 
-describe('lookupPlaceName', () => {
-  it('asks for food places around the pin and takes the nearest one with a name', async () => {
+describe('lookupPlaces', () => {
+  it('asks for food places around the pin and returns the ones with a name', async () => {
     mockFetch.mockResolvedValue(answer([undefined, ' ', ' Ichiran Shibuya ', 'Afuri']));
 
-    await expect(lookupPlaceName(shibuya)).resolves.toBe('Ichiran Shibuya');
+    await expect(lookupPlaces(shibuya, 100)).resolves.toEqual([
+      { id: 'N2', name: 'Ichiran Shibuya', lat: 35.6, lng: 139.7 },
+      { id: 'N3', name: 'Afuri', lat: 35.6, lng: 139.7 },
+    ]);
 
     const url = mockFetch.mock.calls[0]?.[0] as string;
     expect(url).toMatch(/^https:\/\/photon\.komoot\.io\/reverse\?lat=35\.661777&lon=139\.704051&/);
+    expect(url).toContain('&radius=0.1&');
     expect(url).toContain('osm_tag=amenity%3Arestaurant');
   });
 
   it('finds nothing when no food place is close', async () => {
     mockFetch.mockResolvedValue(answer([]));
-    await expect(lookupPlaceName(shibuya)).resolves.toBeNull();
+    await expect(lookupPlaces(shibuya, 100)).resolves.toEqual([]);
   });
 
   it('rejects when the server fails or answers something else', async () => {
     mockFetch.mockResolvedValue(answer([], false));
-    await expect(lookupPlaceName(shibuya)).rejects.toThrow('503');
+    await expect(lookupPlaces(shibuya, 100)).rejects.toThrow('503');
 
     mockFetch.mockResolvedValue({ ok: true, json: async () => ({ message: 'no' }) });
-    await expect(lookupPlaceName(shibuya)).rejects.toThrow();
+    await expect(lookupPlaces(shibuya, 100)).rejects.toThrow();
   });
 
   it('gives up when cancelled', async () => {
     hang();
     const controller = new AbortController();
-    const lookup = lookupPlaceName(shibuya, controller.signal);
+    const lookup = lookupPlaces(shibuya, 100, controller.signal);
 
     controller.abort();
 
@@ -64,7 +72,7 @@ describe('lookupPlaceName', () => {
   it('gives up after a few seconds', async () => {
     jest.useFakeTimers();
     hang();
-    const result = expect(lookupPlaceName(shibuya)).rejects.toThrow('aborted');
+    const result = expect(lookupPlaces(shibuya, 100)).rejects.toThrow('aborted');
 
     jest.advanceTimersByTime(6_000);
 

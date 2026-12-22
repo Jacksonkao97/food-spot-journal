@@ -17,6 +17,7 @@ Each record captures one significant decision: the context, what we chose, and w
 | [0011](./0011-soft-delete-with-undo.md)                   | Soft delete, undone by the deletion's timestamp           | Accepted |
 | [0012](./0012-release-pipeline.md)                        | Release by tag: GitHub Actions builds on EAS              | Accepted |
 | [0013](./0013-continuous-deployment.md)                   | Ship JavaScript with EAS Update, build on native changes  | Accepted |
+| [0014](./0014-open-place-data.md)                         | Suggest places from Overture Maps, not Google Places      | Accepted |
 
 ## Template
 

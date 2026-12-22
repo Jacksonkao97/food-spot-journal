@@ -8,9 +8,11 @@ appId: io.github.jacksonkao97.foodspotjournal
     env:
       PHOTO: ramen.jpg
 - assertVisible: 'Drag the map to move the pin.'
-# The name may be filled in already from the pin.
+# The field is covered until the places nearby are found.
+- tapOn:
+    text: 'Type it myself'
+    optional: true
 - tapOn: 'Spot Name'
-- eraseText
 - inputText: 'Ichiran Shibuya'
 - tapOn: 'Dish'
 - inputText: 'Tonkotsu ramen'

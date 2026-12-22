@@ -1,18 +1,19 @@
 import type { SpotSummary } from '@/features/spots/spot.schema';
 
-/** Spots whose name or address contains `query`, ignoring case and accents. */
+/** Spots whose name or address contains `query`, ignoring case, accents and apostrophes. */
 export function searchSpots<T extends SpotSummary>(spots: readonly T[], query: string): T[] {
-  const needle = normalize(query);
+  const needle = searchable(query);
   if (!needle) return [...spots];
   return spots.filter((spot) =>
-    [spot.name, spot.address ?? ''].some((field) => normalize(field).includes(needle)),
+    [spot.name, spot.address ?? ''].some((field) => searchable(field).includes(needle)),
   );
 }
 
-function normalize(text: string): string {
+/** `text` as it is compared in searches: "Nando’s" and "nandos" are the same. */
+export function searchable(text: string): string {
   return text
     .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
+    .replace(/[\p{Diacritic}'’‘`]/gu, '')
     .toLowerCase()
     .trim();
 }
