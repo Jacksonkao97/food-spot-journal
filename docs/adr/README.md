@@ -16,6 +16,7 @@ Each record captures one significant decision: the context, what we chose, and w
 | [0010](./0010-photo-storage.md)                           | Store resized photo copies in the app's own storage       | Accepted |
 | [0011](./0011-soft-delete-with-undo.md)                   | Soft delete, undone by the deletion's timestamp           | Accepted |
 | [0012](./0012-release-pipeline.md)                        | Release by tag: GitHub Actions builds on EAS              | Accepted |
+| [0013](./0013-continuous-deployment.md)                   | Ship JavaScript with EAS Update, build on native changes  | Accepted |
 
 ## Template
 

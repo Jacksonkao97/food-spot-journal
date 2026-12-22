@@ -16,10 +16,11 @@ Steps find things by the same accessible names the screen tests use (button labe
 
 ## Running them
 
-**On EAS Workflows** (no emulator needed): `.eas/workflows/e2e-test-android.yml` builds the `e2e-test` profile (a debug-signed APK) and runs the flows. It needs the EAS project from [releasing.md](./releasing.md) step 1. Then either
+**On EAS Workflows** (no emulator needed): `.eas/workflows/e2e-test-android.yml` builds the `e2e-test` profile (a debug-signed APK) and runs the flows. It needs the EAS project from [releasing.md](./releasing.md) step 1 and a paid Expo plan, because Maestro jobs aren't in the Free plan. It only runs by hand, since each run also uses one of the monthly builds:
 
-- run it by hand: `npx eas-cli@latest workflow:run .eas/workflows/e2e-test-android.yml`, or
-- link the GitHub repo to the project (expo.dev → project → GitHub) and it runs on every pull request to `main`.
+```bash
+npx eas-cli@latest workflow:run .eas/workflows/e2e-test-android.yml
+```
 
 **Locally**, with an Android emulator running and the Maestro CLI installed:
 

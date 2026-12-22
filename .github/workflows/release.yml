@@ -1,6 +1,6 @@
 name: Release
 
-# Pushing a version tag (v1.0.0, v1.1.0, ...) builds the preview APK on EAS
+# Pushing a version tag (v1.0.0, v1.1.0, ...) builds the production APK on EAS
 # and publishes a GitHub Release with it attached. See docs/releasing.md.
 on:
   push:
@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   apk:
-    name: Build the preview APK and publish the release
+    name: Build the APK and publish the release
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -49,7 +49,7 @@ jobs:
 
       - name: Build on EAS
         run: |
-          eas build --platform android --profile preview --non-interactive --wait --json > build.json
+          eas build --platform android --profile production-apk --non-interactive --wait --json > build.json
           echo "APK_URL=$(jq -r '.[0].artifacts.buildUrl' build.json)" >> "$GITHUB_ENV"
 
       - name: Download the APK

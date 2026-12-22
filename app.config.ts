@@ -37,6 +37,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
+  // Over-the-air updates. The fingerprint is a hash of everything native, so an update only
+  // reaches builds with the same native code. See docs/continuous-deployment.md.
+  runtimeVersion: { policy: 'fingerprint' },
+  updates: { url: `https://u.expo.dev/${EAS_PROJECT_ID}` },
   ios: {
     bundleIdentifier: IOS_BUNDLE_ID,
     supportsTablet: true,

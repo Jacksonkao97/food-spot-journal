@@ -1,0 +1,62 @@
+# Pull requests that change native code: make a new development build to test them with.
+# Starts only when a file that can affect native code changes, and builds only when no
+# finished build has the same fingerprint. Started by hand, it always builds:
+#   npx eas-cli@latest workflow:run .eas/workflows/development-build.yml
+# See docs/continuous-deployment.md.
+name: Development build
+
+on:
+  pull_request:
+    branches: ['main']
+    paths:
+      - 'app.config.ts'
+      - 'assets/*.png'
+      - 'fingerprint.config.js'
+      - 'package.json'
+      - 'package-lock.json'
+      # Not in the repo today; here so that adding one is picked up.
+      - 'modules/**'
+      - 'patches/**'
+      - 'plugins/**'
+  workflow_dispatch:
+    inputs:
+      always_build:
+        type: boolean
+        default: true
+        description: Build even if there is already a build with this fingerprint
+
+# A second push waits for the first build, then finds it instead of building again.
+concurrency:
+  group: development-build-${{ github.event.pull_request.number || github.ref }}
+
+jobs:
+  fingerprint:
+    name: Fingerprint the native code
+    type: fingerprint
+    environment: development
+
+  find_build:
+    name: Look for a matching build
+    needs: [fingerprint]
+    type: get-build
+    params:
+      platform: android
+      profile: development
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+
+  build:
+    name: Build the APK
+    needs: [find_build]
+    if: ${{ inputs.always_build || !needs.find_build.outputs.build_id }}
+    type: build
+    params:
+      platform: android
+      profile: development
+
+  comment:
+    name: Comment with the install link
+    needs: [build]
+    if: ${{ github.event_name == 'pull_request' }}
+    type: github-comment
+    params:
+      message: 'This PR changes native code. Install this development build to test it.'

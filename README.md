@@ -83,11 +83,11 @@ src/
 | Screen     | React Native Testing Library + `renderRouter`, with real repositories         |
 | End-to-end | [Maestro](docs/e2e-testing.md) flows on an Android emulator via EAS Workflows |
 
-GitHub Actions runs typecheck, lint (with Prettier), the full Jest suite with coverage, and a schema/migration drift check on every pull request.
+GitHub Actions runs typecheck, lint (with Prettier), the full Jest suite with coverage, and a schema/migration drift check on every pull request. EAS Workflows publish each pull request and every push to `main` over the air ([how](docs/continuous-deployment.md)).
 
 ## Tech stack
 
-Expo · Expo Router · TypeScript · expo-sqlite + Drizzle · TanStack Query · Zustand · react-hook-form + Zod · react-native-maps · Jest + React Native Testing Library · EAS Build · GitHub Actions. Firebase arrives in Phase 2.
+Expo · Expo Router · TypeScript · expo-sqlite + Drizzle · TanStack Query · Zustand · react-hook-form + Zod · react-native-maps · Jest + React Native Testing Library · EAS Build, Update and Workflows · GitHub Actions. Firebase arrives in Phase 2.
 
 ## Getting started
 
@@ -129,6 +129,7 @@ CI runs typecheck, lint and tests on every pull request and on `main` ([workflow
 - [Architecture decision records](docs/adr/README.md)
 - [Glossary](docs/GLOSSARY.md)
 - [Google Maps API key](docs/google-maps-key.md): creating, restricting and supplying the Android key
+- [Continuous deployment](docs/continuous-deployment.md): how pull requests and `main` reach your phone
 - [Building and releasing](docs/releasing.md): EAS profiles, and how a `v*` tag becomes a GitHub Release with the APK
 - [End-to-end tests](docs/e2e-testing.md): the Maestro flows and how to run them
 - [Codebase tour](docs/codebase-tour.md): a reading order for learning the code
