@@ -31,7 +31,9 @@ export type CameraViewfinderProps = {
 };
 
 /**
- * Full-screen camera with close, flash and flip controls, a gallery button and a shutter.
+ * Camera with close, flash and flip controls, a gallery button and a shutter.
+ * The preview has the photo's own 3:4 shape, with black above and below: filling a tall
+ * screen would hide the sides of the picture and look zoomed in.
  * Pressing the shutter takes the photo and starts the device location lookup
  * at the same moment, so the location matches where the photo was taken.
  */
@@ -92,15 +94,21 @@ export function CameraViewfinder({
   return (
     <View style={styles.root}>
       {focused && !mountError && (
-        <CameraView
-          ref={cameraRef}
-          style={StyleSheet.absoluteFill}
-          facing={facing}
-          // The front camera has no flash; keep the user's setting for when they flip back.
-          flash={facing === 'back' ? flash : 'off'}
-          onCameraReady={() => setReady(true)}
-          onMountError={({ message }) => setMountError(message)}
-        />
+        <View style={styles.previewArea}>
+          <View testID="camera-frame" style={styles.preview}>
+            <CameraView
+              ref={cameraRef}
+              style={StyleSheet.absoluteFill}
+              // Android: fit the whole picture in the view instead of cropping it to fill.
+              ratio="4:3"
+              facing={facing}
+              // The front camera has no flash; keep the user's setting for when they flip back.
+              flash={facing === 'back' ? flash : 'off'}
+              onCameraReady={() => setReady(true)}
+              onMountError={({ message }) => setMountError(message)}
+            />
+          </View>
+        </View>
       )}
       <SafeAreaView style={styles.overlay} edges={['top', 'bottom', 'left', 'right']}>
         <View style={styles.topBar}>
@@ -192,6 +200,8 @@ export function CameraViewfinder({
 const makeStyles = (t: Theme) =>
   ({
     root: { flex: 1, backgroundColor: t.colors.camera },
+    previewArea: { ...StyleSheet.absoluteFill, justifyContent: 'center' },
+    preview: { width: '100%', maxHeight: '100%', aspectRatio: 3 / 4 },
     overlay: { flex: 1 },
     topBar: {
       flexDirection: 'row',
