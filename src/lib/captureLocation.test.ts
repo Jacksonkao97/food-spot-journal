@@ -27,6 +27,15 @@ describe('resolveCaptureLocation', () => {
     expect(resolveCaptureLocation(null, null, null, spot)).toEqual({ ...spot, source: 'spot' });
   });
 
+  it('starts where the phone is now when even the spot is unknown', () => {
+    const here = { lat: 25.07, lng: 121.53 };
+    expect(resolveCaptureLocation(null, null, null, spot, here)?.source).toBe('spot');
+    expect(resolveCaptureLocation(null, null, null, null, here)).toEqual({
+      ...here,
+      source: 'here',
+    });
+  });
+
   it('returns null when nothing is available, so the UI asks for a pin', () => {
     expect(resolveCaptureLocation(null, null, null)).toBeNull();
     expect(resolveCaptureLocation(undefined, undefined, undefined)).toBeNull();

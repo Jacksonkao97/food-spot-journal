@@ -8,7 +8,7 @@ import { useCaptureDraftStore } from './captureDraftStore';
 
 /**
  * Stack for the add flow: the add drawer (over the screen it was opened from), with the
- * camera and the pin screen pushed on top of it. Leaving the flow throws the draft and the
+ * camera pushed on top of it. Leaving the flow throws the draft and the
  * target spot away.
  */
 export function CaptureLayout() {
@@ -29,7 +29,6 @@ export function CaptureLayout() {
         options={{ headerShown: false, contentStyle: { backgroundColor: 'transparent' } }}
       />
       <Stack.Screen name="camera" options={{ headerShown: false, animation: 'fade' }} />
-      <Stack.Screen name="location" options={{ title: 'Place Pin' }} />
     </Stack>
   );
 }

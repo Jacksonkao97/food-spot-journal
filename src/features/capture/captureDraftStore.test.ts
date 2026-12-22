@@ -95,6 +95,16 @@ describe('capture draft store', () => {
     expect(store().draft?.manualLocation).toEqual(pin);
   });
 
+  it('remembers the store the pin was put on, until the pin moves again', () => {
+    const id = store().startCameraDraft(photo, takenAt);
+
+    store().setManualLocation(id, coords, 'Ichiran');
+    expect(store().draft?.placeName).toBe('Ichiran');
+
+    store().setManualLocation(id, coords);
+    expect(store().draft?.placeName).toBeNull();
+  });
+
   it('ignores a pin for a draft that was replaced', () => {
     const oldId = store().startCameraDraft(photo, takenAt);
     store().startCameraDraft({ ...photo, uri: 'file:///cache/retake.jpg' }, takenAt);
@@ -125,61 +135,6 @@ describe('target spot ("Add another visit")', () => {
 
     expect(store().draft).toBeNull();
     expect(store().targetSpotId).toBeNull();
-  });
-});
-
-describe('new spot placed before the photo', () => {
-  const pin = { lat: 25.04, lng: 121.56 };
-  beforeEach(() => store().reset());
-
-  it('puts a placed pin and the store it is on in the draft, and keeps them on a retake', () => {
-    store().placeNewSpot(pin, 'Ichiran');
-    store().startCameraDraft(photo, takenAt);
-    expect(store().draft).toMatchObject({ manualLocation: pin, placeName: 'Ichiran' });
-
-    store().startGalleryDraft(photo, takenAt, coords);
-    expect(store().draft).toMatchObject({ manualLocation: pin, placeName: 'Ichiran' });
-  });
-
-  it('uses an untouched pin only for a gallery photo without its own location', () => {
-    store().chooseNewSpot();
-    store().startNewSpotAt(pin);
-
-    store().startGalleryDraft(photo, takenAt, null);
-    expect(store().draft?.manualLocation).toEqual(pin);
-
-    store().startGalleryDraft(photo, takenAt, coords);
-    expect(store().draft?.manualLocation).toBeNull();
-
-    store().startCameraDraft(photo, takenAt);
-    expect(store().draft?.manualLocation).toBeNull();
-  });
-
-  it("doesn't move a pin the user placed back to the phone", () => {
-    store().placeNewSpot(pin, null);
-    store().startNewSpotAt(coords);
-    store().chooseNewSpot();
-
-    expect(store().newSpot).toEqual({ pin, placed: true, name: null });
-  });
-
-  it('moves along when the pin is adjusted after the photo', () => {
-    store().placeNewSpot(coords, 'Ichiran');
-    const id = store().startCameraDraft(photo, takenAt);
-
-    store().setManualLocation(id, pin);
-
-    expect(store().newSpot).toEqual({ pin, placed: true, name: null });
-    expect(store().draft?.placeName).toBeNull();
-  });
-
-  it('is forgotten when an existing spot is picked', () => {
-    store().placeNewSpot(pin, 'Ichiran');
-    store().setTargetSpotId('spot-1');
-    store().startGalleryDraft(photo, takenAt, null);
-
-    expect(store().newSpot).toBeNull();
-    expect(store().draft).toMatchObject({ manualLocation: null, placeName: null });
   });
 });
 
@@ -247,6 +202,19 @@ describe('getDraftLocation', () => {
     expect(getDraftLocation(draft({ deviceLocation: { status: 'found', coords } }), spot)).toEqual({
       status: 'found',
       location: { ...coords, source: 'device' },
+    });
+  });
+
+  it('starts a photo without a location where the phone is, unless the spot is known', () => {
+    const here = { lat: 25.07, lng: 121.53 };
+    const gallery = draft({ source: 'gallery' });
+    expect(getDraftLocation(gallery, null, here)).toEqual({
+      status: 'found',
+      location: { ...here, source: 'here' },
+    });
+    expect(getDraftLocation(gallery, coords, here)).toMatchObject({ location: { source: 'spot' } });
+    expect(getDraftLocation({ ...gallery, exifLocation: coords }, null, here)).toMatchObject({
+      location: { source: 'exif' },
     });
   });
 });

@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemedStyles, type Theme } from '@/theme';
 import { IconButton } from '@/ui';
 
+import { accessOffMessage } from './components/AccessOffNotice';
 import { CameraViewfinder } from './components/CameraViewfinder';
 import { PermissionPrompt } from './components/PermissionPrompt';
 import { useCapturePermissions } from './hooks/useCapturePermissions';
@@ -16,7 +17,7 @@ import { useGalleryImport } from './hooks/useGalleryImport';
  * The camera of the add flow. Asks for the camera permission, then shows
  * the viewfinder. Location is optional: it's requested once the camera is on,
  * and when it's off the photo is still taken and the pin is placed by hand later.
- * Picking from the gallery needs neither, so it's offered even without the camera.
+ * The gallery doesn't need the camera, so it's offered without it too.
  * Pushed from the add drawer: once there's a photo it goes back there for the details.
  */
 export function CaptureScreen() {
@@ -56,7 +57,9 @@ export function CaptureScreen() {
         onPress: () => void gallery.importPhoto(),
         loading: gallery.busy,
       },
-      error: gallery.error,
+      error:
+        gallery.error ??
+        (gallery.refused && accessOffMessage({ what: 'photos', ...gallery.refused })),
     } as const;
     return camera.canAskAgain ? (
       <PermissionPrompt

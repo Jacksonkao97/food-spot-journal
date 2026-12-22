@@ -9,7 +9,6 @@ import { createTestRepositories, type TestRepositories } from '@/data/testing';
 
 import { AddSheetScreen } from '@/features/capture/AddSheetScreen';
 import { CaptureLayout } from '@/features/capture/CaptureLayout';
-import { CaptureLocationScreen } from '@/features/capture/CaptureLocationScreen';
 import { CaptureScreen } from '@/features/capture/CaptureScreen';
 import { getDeviceLocation } from '@/features/capture/deviceLocation';
 import { EditEntryScreen } from '@/features/entries/EditEntryScreen';
@@ -71,7 +70,6 @@ const routes = {
   'capture/_layout': CaptureLayout,
   'capture/index': AddSheetScreen,
   'capture/camera': CaptureScreen,
-  'capture/location': CaptureLocationScreen,
   'spot/[id]/index': SpotDetailScreen,
   'spot/[id]/edit': EditSpotScreen,
   'entry/[id]/index': EntryDetailScreen,

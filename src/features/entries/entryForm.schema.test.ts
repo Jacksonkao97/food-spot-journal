@@ -37,7 +37,6 @@ describe('entryFormSchema', () => {
     expect(errors(emptyEntryForm)).toEqual({
       location: 'Place a pin where you ate',
       spotName: 'Give the spot a name',
-      dishName: 'Name the dish',
       rating: 'Pick a rating',
     });
   });

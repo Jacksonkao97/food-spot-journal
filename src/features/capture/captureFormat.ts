@@ -6,31 +6,39 @@ import type { CaptureDraft, DraftLocation } from './captureDraftStore';
 const foundLabel: Record<CaptureLocationSource, string> = {
   manual: 'Pin you placed',
   exif: 'Location from photo',
-  device: 'Location tagged',
-  spot: "Using the spot's location",
+  device: 'Where you took the photo',
+  spot: "The spot's location",
+  here: 'Where you are now',
 };
 
-/** What the add drawer says about the meal's location, with a matching icon. */
+/** What the add drawer says under its map: where the pin comes from, and what to do. */
 export function describeDraftLocation(
   draft: CaptureDraft,
   state: DraftLocation,
-): { icon: IconName; text: string; missing: boolean } {
+): { icon: IconName; text: string; hint: string } {
   switch (state.status) {
     case 'locating':
-      return { icon: 'my-location', text: 'Finding your location…', missing: false };
-    case 'found':
+      return {
+        icon: 'my-location',
+        text: 'Finding your location…',
+        hint: 'Or drag the map to where you ate.',
+      };
+    case 'found': {
+      const { source } = state.location;
       return {
         icon: 'location-on',
-        text:
-          (state.location.source === 'manual' && draft.placeName) ||
-          foundLabel[state.location.source],
-        missing: false,
+        text: (source === 'manual' && draft.placeName) || foundLabel[source],
+        hint:
+          source === 'here' && draft.source === 'gallery'
+            ? 'No location came with this photo. Drag the map if you ate somewhere else.'
+            : 'Drag the map to move the pin.',
       };
+    }
     case 'unavailable':
       return {
         icon: 'location-off',
-        text: draft.source === 'gallery' ? 'No location from this photo' : 'No location found',
-        missing: true,
+        text: 'No location yet',
+        hint: 'Drag the map to where you ate.',
       };
   }
 }

@@ -1,6 +1,6 @@
 import type { SpotSummary } from '@/features/spots/spot.schema';
 
-import { defaultSheetSpot, sheetSpots } from './addSheetSpots';
+import { sheetSpotMeta, sheetSpots } from './addSheetSpots';
 
 const spot = (id: string, lat: number, lastVisitedAt: Date | null): SpotSummary => ({
   id,
@@ -31,10 +31,10 @@ describe('sheetSpots', () => {
   });
 });
 
-describe('defaultSheetSpot', () => {
-  it('picks the nearest spot only when it is within 50 m', () => {
-    expect(defaultSheetSpot(sheetSpots([far, near], { lat: 25, lng: 121.5 }))?.id).toBe('near');
-    expect(defaultSheetSpot(sheetSpots([far], { lat: 25, lng: 121.5 }))).toBeNull();
-    expect(defaultSheetSpot(sheetSpots([near], null))).toBeNull();
+describe('sheetSpotMeta', () => {
+  it('shows the distance only when it is known', () => {
+    const [closest] = sheetSpots([near], { lat: 25, lng: 121.5 });
+    expect(sheetSpotMeta(closest!)).toBe('11 m · 1 visit');
+    expect(sheetSpotMeta({ ...near, distanceM: null })).toBe('1 visit');
   });
 });

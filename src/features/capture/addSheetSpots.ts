@@ -1,11 +1,11 @@
 import type { SpotSummary } from '@/features/spots/spot.schema';
 import { formatVisitCount } from '@/features/spots/spotFormat';
-import { distanceM, formatDistance, NEARBY_RADIUS_M, type Coordinates } from '@/lib/geo';
+import { distanceM, formatDistance, type Coordinates } from '@/lib/geo';
 
 export type SheetSpot = SpotSummary & { distanceM: number | null };
 
 /**
- * The spots the add drawer offers before the photo: nearest first when the phone's location
+ * The spots the add drawer offers: nearest first when the phone's location
  * is known, otherwise the most recently visited first.
  */
 export function sheetSpots(spots: readonly SpotSummary[], here: Coordinates | null): SheetSpot[] {
@@ -23,10 +23,4 @@ export function sheetSpots(spots: readonly SpotSummary[], here: Coordinates | nu
 export function sheetSpotMeta(spot: SheetSpot): string {
   const visits = formatVisitCount(spot.visitCount);
   return spot.distanceM === null ? visits : `${formatDistance(spot.distanceM)} · ${visits}`;
-}
-
-/** The spot the drawer highlights before anything is picked: the nearest one within 50 m. */
-export function defaultSheetSpot(spots: readonly SheetSpot[]): SheetSpot | null {
-  const nearest = spots[0];
-  return nearest?.distanceM != null && nearest.distanceM <= NEARBY_RADIUS_M ? nearest : null;
 }

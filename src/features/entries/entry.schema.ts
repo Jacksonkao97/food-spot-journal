@@ -26,7 +26,8 @@ export type EntryPhoto = z.infer<typeof entryPhotoSchema>;
 export const entrySchema = z.object({
   id: idSchema,
   spotId: idSchema,
-  dishName: z.string().trim().min(1, 'Name the dish').max(100),
+  /** Optional: empty when the user didn't name it. Show it with `dishLabel`. */
+  dishName: z.string().trim().max(100, 'Keep the dish name shorter'),
   rating: ratingSchema,
   notes: z.string().nullable(),
   visitedAt: z.date(),

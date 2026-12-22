@@ -9,25 +9,22 @@ import { fromLatLng, regionAround, toLatLng, WORLD_REGION } from '@/lib/mapRegio
 import { mapAppearance, useTheme, useThemedStyles, type Theme } from '@/theme';
 import { Button, Icon, Text } from '@/ui';
 
-import { placeFromPoi } from '../poi';
-
 /** How long to wait for the phone's location before leaving the map on the world view. */
 const CENTRE_ON_ME_TIMEOUT_MS = 5000;
 
 export type LocationPickerMapProps = {
   /** Where the pin starts, or `null` to start without one. */
   initial: Coordinates | null;
-  /** `placeName` is the store the user tapped to place the pin, if they did. */
-  onConfirm: (location: Coordinates, placeName: string | null) => void;
+  onConfirm: (location: Coordinates) => void;
   confirmLabel?: string;
   /** The pin's name, for screen readers. */
   pinTitle?: string;
 };
 
 /**
- * A full-size map for placing a pin: drag it, tap the map or tap a store on it to
- * move it, then confirm. With no starting pin, the map centres on the phone when it can.
- * Used by the capture flow's location screen and the edit screens.
+ * A full-size map for placing a pin: drag it or tap the map to move it, then
+ * confirm. With no starting pin, the map centres on the phone when it can.
+ * Used by the edit screens; the add drawer has its own small map, `MealMap`.
  */
 export function LocationPickerMap({
   initial,
@@ -42,11 +39,9 @@ export function LocationPickerMap({
   const [start] = useState(initial);
   const [pin, setPin] = useState<Coordinates | null>(start);
   const pinPlaced = useRef(start !== null);
-  const [placeName, setPlaceName] = useState<string | null>(null);
-  const placePin = (coords: Coordinates, name: string | null = null) => {
+  const placePin = (coords: Coordinates) => {
     pinPlaced.current = true;
     setPin(coords);
-    setPlaceName(name);
   };
 
   // Nothing known yet: centre on the phone if it can tell us where it is.
@@ -70,10 +65,6 @@ export function LocationPickerMap({
         style={styles.map}
         initialRegion={start ? regionAround(start) : WORLD_REGION}
         onPress={(e) => placePin(fromLatLng(e.nativeEvent.coordinate))}
-        onPoiClick={(e) => {
-          const place = placeFromPoi(e);
-          placePin(place.location, place.name);
-        }}
         toolbarEnabled={false}
         {...mapAppearance(theme)}
         aria-label={`Map. Tap to place the ${pinTitle.toLowerCase()} pin.`}
@@ -100,7 +91,7 @@ export function LocationPickerMap({
             Selected Location
           </Text>
           <Text variant="heading" tabular>
-            {placeName ?? (pin ? `${pin.lat.toFixed(4)}, ${pin.lng.toFixed(4)}` : 'No pin yet')}
+            {pin ? `${pin.lat.toFixed(4)}, ${pin.lng.toFixed(4)}` : 'No pin yet'}
           </Text>
         </View>
         <Button
@@ -108,7 +99,7 @@ export function LocationPickerMap({
           icon="check"
           fullWidth
           disabled={!pin}
-          onPress={() => pin && onConfirm(pin, placeName)}
+          onPress={() => pin && onConfirm(pin)}
         />
       </SafeAreaView>
     </View>

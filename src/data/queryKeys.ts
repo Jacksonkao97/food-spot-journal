@@ -27,4 +27,10 @@ export const queryKeys = {
     at: (location: Coordinates) =>
       [...queryKeys.addresses.all, location.lat, location.lng] as const,
   },
+  /** Names of food places at a location, looked up online. */
+  placeNames: {
+    all: ['placeNames'] as const,
+    at: (location: Coordinates) =>
+      [...queryKeys.placeNames.all, location.lat, location.lng] as const,
+  },
 };

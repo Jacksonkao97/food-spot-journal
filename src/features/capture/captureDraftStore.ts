@@ -44,16 +44,6 @@ export type CaptureDraft = {
   placeName: string | null;
 };
 
-/** The new spot being placed on the add drawer's map, before there is a photo. */
-export type NewSpotPick = {
-  /** `null` until the phone's location is known or the user places the pin. */
-  pin: Coordinates | null;
-  /** False while the pin only marks where the phone is. */
-  placed: boolean;
-  /** The store the user tapped on the map, if that is how they placed the pin. */
-  name: string | null;
-};
-
 type CaptureDraftState = {
   draft: CaptureDraft | null;
   /**
@@ -61,8 +51,6 @@ type CaptureDraftState = {
    * `null` from the capture button. Outlives retakes; `reset` clears it.
    */
   targetSpotId: string | null;
-  /** Set once the user chose "New spot" in the add drawer, before taking the photo. */
-  newSpot: NewSpotPick | null;
   /** Starts a draft for a photo just taken, replacing any old one. Returns its id. */
   startCameraDraft: (photo: CapturedPhoto, capturedAt: Date) => number;
   /** Starts a draft for a photo picked from the gallery, replacing any old one. Returns its id. */
@@ -75,19 +63,13 @@ type CaptureDraftState = {
   setDeviceLocation: (draftId: number, coords: Coordinates | null) => void;
   /**
    * Records a pin the user placed, and the store they tapped to place it, if `draftId` is
-   * still the current draft. A new spot moves along, so a retake keeps the pin.
+   * still the current draft.
    */
   setManualLocation: (draftId: number, coords: Coordinates, placeName?: string | null) => void;
   /** Throws the photo away (retake). Keeps the target spot. */
   clearDraft: () => void;
-  /** Adds the meal to an existing spot (forgets any new spot). */
+  /** Adds the meal to an existing spot. */
   setTargetSpotId: (spotId: string | null) => void;
-  /** Adds the meal to a new spot. Without a pin it goes where the photo was taken. */
-  chooseNewSpot: () => void;
-  /** Starts the new spot's pin where the phone is, unless it has one. */
-  startNewSpotAt: (coords: Coordinates) => void;
-  /** Puts the new spot's pin where the user dropped it, or on a store they tapped. */
-  placeNewSpot: (coords: Coordinates, name: string | null) => void;
   /** Ends the capture flow: forgets the draft and the target spot. */
   reset: () => void;
 };
@@ -97,10 +79,9 @@ let nextDraftId = 1;
 export const useCaptureDraftStore = create<CaptureDraftState>()((set) => ({
   draft: null,
   targetSpotId: null,
-  newSpot: null,
   startCameraDraft: (photo, capturedAt) => {
     const id = nextDraftId++;
-    set(({ newSpot }) => ({
+    set({
       draft: {
         id,
         source: 'camera',
@@ -108,16 +89,15 @@ export const useCaptureDraftStore = create<CaptureDraftState>()((set) => ({
         capturedAt,
         exifLocation: null,
         deviceLocation: { status: 'locating' },
-        // A pin that only marks where the phone was gives way to the fix at the shutter press.
-        manualLocation: newSpot?.placed ? newSpot.pin : null,
-        placeName: newSpot?.name ?? null,
+        manualLocation: null,
+        placeName: null,
       },
-    }));
+    });
     return id;
   },
   startGalleryDraft: (photo, takenAt, exifLocation) => {
     const id = nextDraftId++;
-    set(({ newSpot }) => ({
+    set({
       draft: {
         id,
         source: 'gallery',
@@ -125,11 +105,10 @@ export const useCaptureDraftStore = create<CaptureDraftState>()((set) => ({
         capturedAt: takenAt,
         exifLocation,
         deviceLocation: null,
-        // The photo's own GPS beats a pin the user never touched.
-        manualLocation: newSpot && (newSpot.placed || !exifLocation) ? newSpot.pin : null,
-        placeName: newSpot?.name ?? null,
+        manualLocation: null,
+        placeName: null,
       },
-    }));
+    });
     return id;
   },
   setDeviceLocation: (draftId, coords) =>
@@ -143,33 +122,18 @@ export const useCaptureDraftStore = create<CaptureDraftState>()((set) => ({
       };
     }),
   setManualLocation: (draftId, coords, placeName = null) =>
-    set(({ draft, newSpot }) =>
-      draft?.id === draftId
-        ? {
-            draft: { ...draft, manualLocation: coords, placeName },
-            newSpot: newSpot && { pin: coords, placed: true, name: placeName },
-          }
-        : {},
+    set(({ draft }) =>
+      draft?.id === draftId ? { draft: { ...draft, manualLocation: coords, placeName } } : {},
     ),
   clearDraft: () => set({ draft: null }),
-  setTargetSpotId: (targetSpotId) => set({ targetSpotId, newSpot: null }),
-  chooseNewSpot: () =>
-    set(({ newSpot }) => ({
-      targetSpotId: null,
-      newSpot: newSpot ?? { pin: null, placed: false, name: null },
-    })),
-  startNewSpotAt: (pin) =>
-    set(({ newSpot }) =>
-      newSpot && !newSpot.pin ? { newSpot: { pin, placed: false, name: null } } : {},
-    ),
-  placeNewSpot: (pin, name) => set({ targetSpotId: null, newSpot: { pin, placed: true, name } }),
-  reset: () => set({ draft: null, targetSpotId: null, newSpot: null }),
+  setTargetSpotId: (targetSpotId) => set({ targetSpotId }),
+  reset: () => set({ draft: null, targetSpotId: null }),
 }));
 
 /**
  * The draft's location so far, picked by `resolveCaptureLocation`: manual pin,
- * EXIF, device, then the target spot's location. The spot only counts once the
- * device lookup is over, so a fix that is on its way still wins.
+ * EXIF, device, then the target spot's location, then where the phone is now. The last two
+ * only count once the device lookup is over, so a fix that is on its way still wins.
  */
 export type DraftLocation =
   | { status: 'locating' }
@@ -179,6 +143,7 @@ export type DraftLocation =
 export function getDraftLocation(
   draft: CaptureDraft,
   targetSpot: Coordinates | null = null,
+  here: Coordinates | null = null,
 ): DraftLocation {
   const device = draft.deviceLocation;
   const locating = device?.status === 'locating';
@@ -187,6 +152,7 @@ export function getDraftLocation(
     device?.status === 'found' ? device.coords : null,
     draft.manualLocation,
     locating ? null : targetSpot,
+    locating ? null : here,
   );
   if (location) return { status: 'found', location };
   if (locating) return { status: 'locating' };

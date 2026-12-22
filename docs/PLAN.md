@@ -89,7 +89,7 @@ flowchart LR
   SAVE --> M[Back to Map / Spot detail]
 ```
 
-Location priority: EXIF GPS (gallery) → current device location (camera) → manual pin. On Android, the system photo picker hides GPS from gallery photos, so those get their location from the chosen spot or a pin.
+Location priority: manual pin → EXIF GPS (gallery) → device location at the shutter (camera) → the picked spot → where the phone is now.
 
 ## 5. Data model
 

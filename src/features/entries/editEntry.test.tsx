@@ -100,9 +100,10 @@ it('shows what is wrong and saves nothing', async () => {
   const { user, getPathname } = await renderEdit(entry.id);
 
   await user.clear(screen.getByLabelText('Dish'));
+  await user.type(screen.getByLabelText('Dish'), 'x'.repeat(101));
   await user.press(saveChanges());
 
-  expect(await screen.findByText('Name the dish')).toBeOnTheScreen();
+  expect(await screen.findByText('Keep the dish name shorter')).toBeOnTheScreen();
   expect(getPathname()).toBe(`/entry/${entry.id}/edit`);
   expect(repos.entries.getById(entry.id)?.dishName).toBe('Tonkotsu ramen');
 });

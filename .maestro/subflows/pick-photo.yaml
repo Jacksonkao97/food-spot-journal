@@ -1,14 +1,12 @@
-# Picks the first photo from the gallery. On Android the app opens the system photo
-# picker, which names photos by date ("Photo taken on …") rather than by file.
+# Picks ${PHOTO} (a file name from .maestro/media) from the gallery. On Android
+# the app opens the system file chooser, which lists each image with its name.
 appId: io.github.jacksonkao97.foodspotjournal
 ---
 - tapOn: 'Choose from gallery'
 - extendedWaitUntil:
-    visible: 'Photo taken on.*'
+    visible: ${PHOTO}
     timeout: 10000
-- tapOn:
-    text: 'Photo taken on.*'
-    index: 0
+- tapOn: ${PHOTO}
 - extendedWaitUntil:
     visible: 'Photo you picked'
     timeout: 10000
