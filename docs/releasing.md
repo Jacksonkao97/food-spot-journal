@@ -13,13 +13,11 @@ Each profile reads EAS environment variables from the environment of the same na
 
 ## One-time setup
 
-1. **EAS project (done).** The project is [food-spot-journal on expo.dev](https://expo.dev/accounts/jacksonkaos-team/projects/food-spot-journal), owned by the `jacksonkaos-team` account. Its id and owner are set in `app.config.ts`, so you only need to sign in once on your machine:
+1. **EAS project (done).** The project is [food-spot-journal on expo.dev](https://expo.dev/accounts/jacksonkao/projects/food-spot-journal), owned by the personal account `jacksonkao`. Its id and owner are set in `app.config.ts`, so you only need to sign in once on your machine:
 
    ```bash
    npx eas-cli@latest login
    ```
-
-   Your Expo user has to be a member of `jacksonkaos-team` (it is, as the owner).
 
 2. **Add the Google Maps key** to all three environments, following [google-maps-key.md](./google-maps-key.md) step 3. Without it the map is blank in every build (Expo Go is unaffected).
 
