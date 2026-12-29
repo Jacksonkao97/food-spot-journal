@@ -3,8 +3,16 @@ import { z } from 'zod';
 
 import type { Coordinates } from '@/lib/geo';
 
-/** A place that serves or sells food, from an open map. */
-export type FoodPlace = Coordinates & { id: string; name: string };
+/** A named place from an open map. */
+export type OpenPlace = Coordinates & {
+  id: string;
+  name: string;
+  /**
+   * Worth offering before the user types: it serves or sells food and most likely exists.
+   * Any other place only comes up when its name is typed.
+   */
+  suggested: boolean;
+};
 
 /** A map tile's column and row at `TILE_ZOOM`. */
 export type TileId = { x: number; y: number };
@@ -16,7 +24,10 @@ const TILES_ACROSS = 2 ** TILE_ZOOM;
 const DEFAULT_EXTENT = 4096;
 
 /** Overture rates how likely a place is to exist, from 0 to 1. Below this most are wrong or gone. */
-const MIN_CONFIDENCE = 0.5;
+const LIKELY = 0.5;
+
+/** Below this a place isn't even found by its name. */
+const MIN_CONFIDENCE = 0.2;
 
 /** Where `location` falls on the tile grid, in tiles (Web Mercator). */
 function toTile({ lat, lng }: Coordinates) {
@@ -49,21 +60,29 @@ export function tilesAround(location: Coordinates, radiusM: number): TileId[] {
 
 const taxonomySchema = z.object({ hierarchy: z.array(z.string()) });
 
-function isFood(taxonomy: string): boolean {
-  if (!taxonomy.includes('food_and_drink')) return false;
+/** Kinds of shop that sell something to eat, inside Overture's "shopping". */
+const FOOD_SHOPS = ['convenience_store', 'food_and_beverage_store', 'department_store', 'market'];
+const NOT_FOOD = ['health_food_store', 'vitamin_and_supplement_store', 'tobacco_shop'];
+
+function sellsFood(taxonomy: string): boolean {
+  // Most places are something else, and parsing thousands of them takes a while.
+  if (!/food_and|store|market/.test(taxonomy)) return false;
   const parsed = taxonomySchema.safeParse(JSON.parse(taxonomy));
-  return parsed.success && parsed.data.hierarchy[0] === 'food_and_drink';
+  if (!parsed.success) return false;
+  const [top, kind = '', detail = ''] = parsed.data.hierarchy;
+  if (top === 'food_and_drink') return true;
+  return top === 'shopping' && FOOD_SHOPS.includes(kind) && !NOT_FOOD.includes(detail);
 }
 
 /**
- * The food places in one of Overture's places tiles (a Mapbox Vector Tile).
+ * The named places in one of Overture's places tiles (a Mapbox Vector Tile).
  *
  * A city tile unpacks to over 10 MB, nearly all of it text the app has no use for (contact
  * details, sources), so this reads only what it needs instead of decoding every place.
  */
-export function readFoodTile(data: Uint8Array, tile: TileId): FoodPlace[] {
+export function readPlaceTile(data: Uint8Array, tile: TileId): OpenPlace[] {
   const pbf = new PbfReader(data);
-  const places: FoodPlace[] = [];
+  const places: OpenPlace[] = [];
   let field: number;
   while ((field = pbf.nextField())) {
     if (field === 3) places.push(...readLayer(pbf, pbf.readVarint() + pbf.pos, tile));
@@ -72,7 +91,7 @@ export function readFoodTile(data: Uint8Array, tile: TileId): FoodPlace[] {
 }
 
 /** Reads a layer: its places come first, then the keys and values that they point to. */
-function readLayer(pbf: PbfReader, end: number, tile: TileId): FoodPlace[] {
+function readLayer(pbf: PbfReader, end: number, tile: TileId): OpenPlace[] {
   const features: number[] = [];
   const keys: string[] = [];
   const values: number[] = [];
@@ -89,33 +108,34 @@ function readLayer(pbf: PbfReader, end: number, tile: TileId): FoodPlace[] {
     pbf.pos = values[index]!;
     return readValue(pbf);
   };
-  const foodByValue = new Map<number, boolean>();
-  const servesFood = (index: number) => {
-    let food = foodByValue.get(index);
+  const sellsFoodByValue = new Map<number, boolean>();
+  const isFood = (index: number) => {
+    let food = sellsFoodByValue.get(index);
     if (food === undefined) {
       const taxonomy = valueAt(index);
-      food = typeof taxonomy === 'string' && isFood(taxonomy);
-      foodByValue.set(index, food);
+      food = typeof taxonomy === 'string' && sellsFood(taxonomy);
+      sellsFoodByValue.set(index, food);
     }
     return food;
   };
 
-  const places: FoodPlace[] = [];
+  const places: OpenPlace[] = [];
   for (const position of features) {
     pbf.pos = position;
     const { tags, geometry } = readFeature(pbf);
     const tag: Record<string, number | undefined> = {};
     for (let i = 0; i + 1 < tags.length; i += 2) tag[keys[tags[i]!]!] = tags[i + 1];
-    if (tag.taxonomy === undefined || !servesFood(tag.taxonomy)) continue;
     if (tag.id === undefined || tag['@name'] === undefined || geometry.length < 3) continue;
-    if (tag.confidence !== undefined && Number(valueAt(tag.confidence)) < MIN_CONFIDENCE) continue;
+    const confidence = tag.confidence === undefined ? 1 : Number(valueAt(tag.confidence));
+    if (confidence < MIN_CONFIDENCE) continue;
     if (tag.operating_status !== undefined && valueAt(tag.operating_status) !== 'open') continue;
     const name = String(valueAt(tag['@name'])).replace(/\s+/g, ' ').trim();
     if (!name) continue;
     // A point is one "move to" command and its zigzag-encoded x and y.
     const x = tile.x + zigzag(geometry[1]!) / extent;
     const y = tile.y + zigzag(geometry[2]!) / extent;
-    places.push({ id: String(valueAt(tag.id)), name, ...fromTile(x, y) });
+    const suggested = confidence >= LIKELY && tag.taxonomy !== undefined && isFood(tag.taxonomy);
+    places.push({ id: String(valueAt(tag.id)), name, suggested, ...fromTile(x, y) });
   }
   pbf.pos = end;
   return places;

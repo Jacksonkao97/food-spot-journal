@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Image } from 'expo-image';
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   Controller,
   useForm,
@@ -29,7 +29,7 @@ import {
 import type { Entry } from '@/features/entries/entry.schema';
 import { usePlacesAround } from '@/features/spots/hooks/usePlacesAround';
 import { useSuggestedAddress } from '@/features/spots/hooks/useSuggestedAddress';
-import { suggestSpots } from '@/features/spots/spotSuggestions';
+import { suggestSpots, type SpotSuggestion } from '@/features/spots/spotSuggestions';
 import { distanceM, formatDistance, type Coordinates } from '@/lib/geo';
 import { useTheme, useThemedStyles, type Theme } from '@/theme';
 import { Button, Icon, StarPicker, Text, TextField } from '@/ui';
@@ -138,8 +138,6 @@ export function AddDetailsStep({
 
   // Not while a spot that is already chosen loads: a map tile can be a few MB.
   const newSpotAt = spotId === null && !spotLocked && !targetSpot ? location : null;
-  const around = usePlacesAround(newSpotAt);
-
   // The name field is covered while the places load, until the user wants to type; moving the
   // pin starts again. What the user typed is never replaced or covered.
   const [typing, setTyping] = useState(false);
@@ -148,18 +146,23 @@ export function AddDetailsStep({
   const spotName = useWatch({ control, name: 'spotName' });
   const [pickedName, setPickedName] = useState<string | null>(null);
   const nameSettled = spotName !== '' && (spotName === pickedName || spotName === draft.placeName);
-  const suggestions = useMemo(
+  const searchAt = nameSettled ? null : newSpotAt;
+  const around = usePlacesAround(searchAt, spotName);
+  // Going through thousands of names takes a moment; the field itself mustn't wait for it.
+  const query = useDeferredValue(spotName);
+  const { suggestions, noMatch } = useMemo(
     () =>
-      newSpotAt && !nameSettled
+      searchAt
         ? suggestSpots({
-            location: newSpotAt,
-            query: spotName,
+            location: searchAt,
+            query,
             visited: spots,
             places: around.places,
           })
-        : [],
-    [newSpotAt, nameSettled, spotName, spots, around.places],
+        : { suggestions: [], noMatch: false },
+    [searchAt, query, spots, around.places],
   );
+  const searching = noMatch && around.finding;
   const findingPlaces =
     !typing &&
     spotName === '' &&
@@ -176,6 +179,15 @@ export function AddDetailsStep({
   useEffect(() => {
     setValue('spotAddress', address ?? '');
   }, [address, setValue]);
+
+  // A photo knows where it was taken, and a chain's other branch is often tapped just for its
+  // name. Without that the pin is only where the phone is now, so the place knows better.
+  const pinIsGuess = draftLocation.status === 'found' && draftLocation.location.source === 'here';
+  const pickPlace = ({ name, location: placeAt }: SpotSuggestion) => {
+    setPickedName(name);
+    setValue('spotName', name, { shouldValidate: true });
+    if (pinIsGuess) setManualLocation(draft.id, placeAt);
+  };
 
   const movePin = (to: Coordinates, placeName: string | null) => {
     setTyping(false);
@@ -322,7 +334,13 @@ export function AddDetailsStep({
                   value={field.value}
                   onChangeText={field.onChange}
                   onBlur={field.onBlur}
-                  placeholder={around.finding ? 'Finding places…' : 'Search or type a name'}
+                  placeholder={
+                    around.finding
+                      ? 'Finding places…'
+                      : draftLocation.status === 'unavailable'
+                        ? 'Drag the map to find places'
+                        : 'Search or type a name'
+                  }
                   hint={
                     around.fromOpenStreetMap && suggestions.length > 0
                       ? 'Places from OpenStreetMap'
@@ -353,16 +371,20 @@ export function AddDetailsStep({
               )}
             />
             <SpotSuggestions
-              suggestions={suggestions}
-              onPick={({ name, spotId: visitedId }) => {
+              suggestions={searching ? NO_SUGGESTIONS : suggestions}
+              caption={
+                searching
+                  ? 'Searching…'
+                  : noMatch && suggestions.length > 0
+                    ? `No place found for “${query.trim()}”. Nearby:`
+                    : null
+              }
+              onPick={(suggestion) => {
                 Keyboard.dismiss();
-                if (visitedId) {
-                  pickSpot(visitedId);
-                } else {
-                  setPickedName(name);
-                  setValue('spotName', name, { shouldValidate: true });
-                }
+                if (suggestion.spotId) pickSpot(suggestion.spotId);
+                else pickPlace(suggestion);
               }}
+              onRetry={around.retry}
             />
             {spots.length > 0 ? (
               <Button
@@ -446,6 +468,7 @@ export function AddDetailsStep({
 type FormSection = 'map' | 'spot' | 'details';
 
 const NO_SPOTS: readonly SheetSpot[] = [];
+const NO_SUGGESTIONS: readonly SpotSuggestion[] = [];
 
 /**
  * Fills the spot's name with the store tapped on the map, and follows it when the pin moves, as

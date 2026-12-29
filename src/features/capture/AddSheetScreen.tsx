@@ -3,6 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { usePreparePlaces } from '@/features/spots/hooks/usePlacesAround';
 import { useSpots } from '@/features/spots/hooks/useSpots';
 import { BottomSheet, type BottomSheetHandle } from '@/ui';
 
@@ -36,6 +37,9 @@ export function AddSheetScreen() {
   // Where the phone is now: puts the nearest spots first, and starts the pin for a photo
   // without a location. Null without location permission.
   const { data: here = null, isLoading: findingHere } = useQuery(currentLocationQuery);
+
+  // Most meals are added where they are eaten, so the places load while the photo is taken.
+  usePreparePlaces(locked ? null : here);
 
   const spots = useSpots();
   const choices = useMemo(() => sheetSpots(spots.data ?? [], here), [spots.data, here]);

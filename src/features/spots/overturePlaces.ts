@@ -1,7 +1,9 @@
+import Storage from 'expo-sqlite/kv-store';
 import { Gunzip } from 'fflate';
 import { Compression, PMTiles, type Source } from 'pmtiles';
+import { z } from 'zod';
 
-import { readFoodTile, TILE_ZOOM, type FoodPlace, type TileId } from './foodTile';
+import { readPlaceTile, TILE_ZOOM, type OpenPlace, type TileId } from './placeTile';
 
 /**
  * Overture Maps (https://overturemaps.org): free, open place data that knows most shops inside
@@ -12,14 +14,58 @@ import { readFoodTile, TILE_ZOOM, type FoodPlace, type TileId } from './foodTile
 const BUCKET_URL = 'https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com';
 
 /** Per request. The tile itself is 0.5 to 3 MB in a city. */
-const TIMEOUT_MS = 20_000;
+const TIMEOUT_MS = 15_000;
 
 /** Unpacked at a time; a phone needs a few ms for this much, so the app stays responsive. */
-const CHUNK_BYTES = 32 * 1024;
+const CHUNK_BYTES = 64 * 1024;
 
-/** The food places in one map tile. Rejects when it can't be read. */
-export async function fetchFoodTile(tile: TileId): Promise<FoodPlace[]> {
+/** Where the newest release's name is kept, so that most lookups needn't ask for it. */
+const RELEASE_KEY = 'overture-release';
+
+/** New releases come monthly and old ones stay for 60 days. */
+const RELEASE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** The server answered, but with an error. */
+class HttpError extends Error {}
+
+/** The named places in one map tile. Rejects when it can't be read. */
+export async function fetchPlaceTile(tile: TileId): Promise<OpenPlace[]> {
+  const known = knownRelease();
+  if (known) {
+    try {
+      return await readTile(known, tile);
+    } catch (error) {
+      // The release may have been taken down; anything else is not its fault.
+      if (!(error instanceof HttpError)) throw error;
+    }
+  }
   const release = await latestRelease();
+  const places = await readTile(release, tile);
+  rememberRelease(release);
+  return places;
+}
+
+const knownReleaseSchema = z.object({ release: z.string(), foundAt: z.number() });
+
+function knownRelease(): string | null {
+  try {
+    const known = knownReleaseSchema.parse(JSON.parse(Storage.getItemSync(RELEASE_KEY) ?? ''));
+    const age = Date.now() - known.foundAt;
+    return age >= 0 && age < RELEASE_MAX_AGE_MS ? known.release : null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberRelease(release: string): void {
+  try {
+    Storage.setItemSync(RELEASE_KEY, JSON.stringify({ release, foundAt: Date.now() }));
+  } catch {
+    // It only costs a request next time.
+  }
+}
+
+async function readTile(release: string, tile: TileId): Promise<OpenPlace[]> {
   // A new archive each time: it would remember a failed request forever. Tiles are cached by the caller.
   const archive = new PMTiles(
     httpSource(`${BUCKET_URL}/tiles/${release}/places.pmtiles`),
@@ -27,7 +73,7 @@ export async function fetchFoodTile(tile: TileId): Promise<FoodPlace[]> {
     decompress,
   );
   const response = await archive.getZxy(TILE_ZOOM, tile.x, tile.y);
-  return response ? readFoodTile(new Uint8Array(response.data), tile) : [];
+  return response ? readPlaceTile(new Uint8Array(response.data), tile) : [];
 }
 
 async function latestRelease(): Promise<string> {
@@ -67,7 +113,7 @@ async function request<T>(
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
     const response = await fetch(url, { headers, signal: controller.signal });
-    if (!response.ok) throw new Error(`Overture lookup failed: ${response.status}`);
+    if (!response.ok) throw new HttpError(`Overture lookup failed: ${response.status}`);
     return await read(response);
   } catch (error) {
     // Also stops a body nobody is going to read.

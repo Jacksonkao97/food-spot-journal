@@ -27,12 +27,14 @@ export const queryKeys = {
     at: (location: Coordinates) =>
       [...queryKeys.addresses.all, location.lat, location.lng] as const,
   },
-  /** Food places from open maps, looked up online: by map tile, or around a location. */
+  /** Places from open maps, looked up online: by map tile, around a location, or by name. */
   places: {
     all: ['places'] as const,
     inTile: (tile: { x: number; y: number }) =>
       [...queryKeys.places.all, 'tile', tile.x, tile.y] as const,
     around: (location: Coordinates) =>
       [...queryKeys.places.all, 'around', location.lat, location.lng] as const,
+    named: (query: string, location: Coordinates) =>
+      [...queryKeys.places.all, 'named', query, location.lat, location.lng] as const,
   },
 };

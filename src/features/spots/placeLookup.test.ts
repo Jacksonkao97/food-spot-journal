@@ -1,4 +1,4 @@
-import { lookupPlaces } from './placeLookup';
+import { lookupPlaces, searchPlaces } from './placeLookup';
 
 const shibuya = { lat: 35.661777, lng: 139.704051 };
 const mockFetch = jest.fn();
@@ -36,8 +36,8 @@ describe('lookupPlaces', () => {
     mockFetch.mockResolvedValue(answer([undefined, ' ', ' Ichiran Shibuya ', 'Afuri']));
 
     await expect(lookupPlaces(shibuya, 100)).resolves.toEqual([
-      { id: 'N2', name: 'Ichiran Shibuya', lat: 35.6, lng: 139.7 },
-      { id: 'N3', name: 'Afuri', lat: 35.6, lng: 139.7 },
+      { id: 'N2', name: 'Ichiran Shibuya', suggested: true, lat: 35.6, lng: 139.7 },
+      { id: 'N3', name: 'Afuri', suggested: true, lat: 35.6, lng: 139.7 },
     ]);
 
     const url = mockFetch.mock.calls[0]?.[0] as string;
@@ -77,5 +77,29 @@ describe('lookupPlaces', () => {
     jest.advanceTimersByTime(6_000);
 
     await result;
+  });
+});
+
+describe('searchPlaces', () => {
+  it('asks for places with a name like this one, close to the pin', async () => {
+    mockFetch.mockResolvedValue(answer(['Ichiran & Co']));
+
+    await expect(searchPlaces('ichiran & co', shibuya, 20_000)).resolves.toHaveLength(1);
+
+    const url = new URL(mockFetch.mock.calls[0]?.[0] as string);
+    expect(url.origin + url.pathname).toBe('https://photon.komoot.io/api');
+    expect(url.searchParams.get('q')).toBe('ichiran & co');
+    expect(url.searchParams.get('lat')).toBe('35.661777');
+    const [west, south, east, north] = url.searchParams.get('bbox')!.split(',').map(Number);
+    expect(west).toBeLessThan(shibuya.lng);
+    expect(south).toBeLessThan(shibuya.lat);
+    expect(east).toBeGreaterThan(shibuya.lng);
+    expect(north).toBeGreaterThan(shibuya.lat);
+  });
+
+  it('leaves the box out across the date line', async () => {
+    mockFetch.mockResolvedValue(answer([]));
+    await searchPlaces('cafe', { lat: -17, lng: 179.99 }, 20_000);
+    expect(mockFetch.mock.calls[0]?.[0]).not.toContain('bbox');
   });
 });
