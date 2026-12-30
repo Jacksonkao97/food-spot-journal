@@ -1,6 +1,6 @@
 # 0014. Suggest places from Overture Maps, not Google Places
 
-- Status: Accepted
+- Status: Accepted, extended by [0015](0015-forgiving-place-search.md)
 - Date: 2026-12-22
 
 ## Context

@@ -1,7 +1,7 @@
 import { distanceM } from '@/lib/geo';
 
-import { readFoodTile, tilesAround } from './foodTile';
-import { encodeTile, tilePlace } from './testing/foodTiles';
+import { readPlaceTile, tilesAround } from './placeTile';
+import { encodeTile, tilePlace } from './testing/placeTiles';
 
 const midValley = { lat: 3.117655, lng: 101.677375 };
 const midValleyTile = { x: 12819, y: 8050 };
@@ -12,7 +12,7 @@ describe('tilesAround', () => {
   });
 
   it('adds the neighbours near an edge or a corner', () => {
-    const [corner] = readFoodTile(
+    const [corner] = readPlaceTile(
       encodeTile([{ ...tilePlace('Corner'), x: 10, y: 10 }]),
       midValleyTile,
     );
@@ -30,35 +30,48 @@ describe('tilesAround', () => {
   });
 });
 
-describe('readFoodTile', () => {
+describe('readPlaceTile', () => {
   const names = (...places: Parameters<typeof encodeTile>[0]) =>
-    readFoodTile(encodeTile(places), midValleyTile).map(({ name }) => name);
+    readPlaceTile(encodeTile(places), midValleyTile).map(({ name }) => name);
 
-  it('reads the name and position of food places', () => {
-    const [place] = readFoodTile(encodeTile([tilePlace('南记 Nam Kee')]), midValleyTile);
+  it('reads the name and position of places', () => {
+    const [place] = readPlaceTile(encodeTile([tilePlace('南记 Nam Kee')]), midValleyTile);
     expect(place).toMatchObject({ id: 'id-南记 Nam Kee', name: '南记 Nam Kee' });
     // The middle of the tile the mall is in.
     expect(distanceM(place!, midValley)).toBeLessThan(1_800);
     expect(tilesAround(place!, 0)).toEqual([midValleyTile]);
   });
 
-  it('leaves out places that are not about food', () => {
-    const shop = '{"hierarchy":["shopping","clothing_store"]}';
-    const tricky = '{"hierarchy":["services_and_business","food_and_drink_supplier"]}';
-    expect(
-      names(
-        tilePlace('Uniqlo', { taxonomy: shop }),
-        tilePlace('Supplier', { taxonomy: tricky }),
+  it('suggests only places that sell food and most likely exist', () => {
+    const kind = (...hierarchy: string[]) => ({ taxonomy: JSON.stringify({ hierarchy }) });
+    const places = readPlaceTile(
+      encodeTile([
         tilePlace('Nando’s'),
-      ),
-    ).toEqual(['Nando’s']);
+        tilePlace('7-Eleven', kind('shopping', 'convenience_store')),
+        tilePlace('GNC', kind('shopping', 'food_and_beverage_store', 'health_food_store')),
+        tilePlace('Uniqlo', kind('shopping', 'clothing_store')),
+        tilePlace('Supplier', kind('services_and_business', 'food_and_drink_supplier')),
+        tilePlace('Unknown kind', kind()),
+        tilePlace('Doubtful', { confidence: 0.3 }),
+      ]),
+      midValleyTile,
+    );
+    expect(places.map(({ name, suggested }) => [name, suggested])).toEqual([
+      ['Nando’s', true],
+      ['7-Eleven', true],
+      ['GNC', false],
+      ['Uniqlo', false],
+      ['Supplier', false],
+      ['Unknown kind', false],
+      ['Doubtful', false],
+    ]);
   });
 
-  it('leaves out places that are closed, doubtful or have no name', () => {
+  it('leaves out places that are closed, most likely wrong or have no name', () => {
     expect(
       names(
         tilePlace('Closed', { operating_status: 'permanently_closed' }),
-        tilePlace('Doubtful', { confidence: 0.2 }),
+        tilePlace('Wrong', { confidence: 0.1 }),
         tilePlace('Blank', { '@name': ' ' }),
         tilePlace('Open', { operating_status: 'open' }),
       ),
@@ -66,6 +79,6 @@ describe('readFoodTile', () => {
   });
 
   it('finds nothing in an empty tile', () => {
-    expect(readFoodTile(new Uint8Array(), midValleyTile)).toEqual([]);
+    expect(readPlaceTile(new Uint8Array(), midValleyTile)).toEqual([]);
   });
 });

@@ -13,9 +13,9 @@ import { RepositoryProvider } from '@/data/RepositoryProvider';
 import { createTestRepositories, type TestRepositories } from '@/data/testing';
 import { deletePhoto, storePhoto } from '@/features/photos/photoStorage';
 import { lookupAddress } from '@/features/spots/addressLookup';
-import type { FoodPlace } from '@/features/spots/foodTile';
-import { fetchFoodTile } from '@/features/spots/overturePlaces';
-import { lookupPlaces } from '@/features/spots/placeLookup';
+import type { OpenPlace } from '@/features/spots/placeTile';
+import { loadPlaceTile } from '@/features/spots/placeTileCache';
+import { lookupPlaces, searchPlaces } from '@/features/spots/placeLookup';
 import type { Coordinates } from '@/lib/geo';
 
 import { AddSheetScreen } from './AddSheetScreen';
@@ -124,16 +124,20 @@ jest.mock('@/features/photos/photoStorage', () => ({
   photoUri: (localPath: string) => `file:///documents/${localPath}`,
 }));
 jest.mock('@/features/spots/addressLookup', () => ({ lookupAddress: jest.fn() }));
-jest.mock('@/features/spots/overturePlaces', () => ({ fetchFoodTile: jest.fn() }));
-jest.mock('@/features/spots/placeLookup', () => ({ lookupPlaces: jest.fn() }));
+jest.mock('@/features/spots/placeTileCache', () => ({ loadPlaceTile: jest.fn() }));
+jest.mock('@/features/spots/placeLookup', () => ({
+  lookupPlaces: jest.fn(),
+  searchPlaces: jest.fn(),
+}));
 
 // Jest uses __mocks__/react-native-maps.tsx automatically; it adds this mock.
 const { mockAnimateToRegion } = maps as unknown as { mockAnimateToRegion: jest.Mock };
 const mockedStorePhoto = jest.mocked(storePhoto);
 const mockedDeletePhoto = jest.mocked(deletePhoto);
 const mockedLookupAddress = jest.mocked(lookupAddress);
-const mockedFetchFoodTile = jest.mocked(fetchFoodTile);
+const mockedLoadPlaceTile = jest.mocked(loadPlaceTile);
 const mockedLookupPlaces = jest.mocked(lookupPlaces);
+const mockedSearchPlaces = jest.mocked(searchPlaces);
 
 const mockedGetDeviceLocation = jest.mocked(getDeviceLocation);
 const mockedRequestGalleryAccess = jest.mocked(requestGalleryAccess);
@@ -242,7 +246,12 @@ const manualLocation = () => useCaptureDraftStore.getState().draft?.manualLocati
 const save = () => screen.getByRole('button', { name: 'Save to journal' });
 
 /** A food place from the map. */
-const place = (name: string, at: Coordinates): FoodPlace => ({ id: name, name, ...at });
+const place = (name: string, at: Coordinates): OpenPlace => ({
+  id: name,
+  name,
+  suggested: true,
+  ...at,
+});
 
 /** Types a new spot's name, once the lookup is done with the field. */
 async function typeName(user: ReturnType<typeof userEvent.setup>, name: string) {
@@ -268,8 +277,9 @@ beforeEach(() => {
   mockedStorePhoto.mockResolvedValue(stored);
   mockedDeletePhoto.mockReturnValue(true);
   mockedLookupAddress.mockResolvedValue('1-22-7 Jinnan, Shibuya');
-  mockedFetchFoodTile.mockResolvedValue([]);
+  mockedLoadPlaceTile.mockResolvedValue([]);
   mockedLookupPlaces.mockResolvedValue([]);
+  mockedSearchPlaces.mockResolvedValue([]);
   useCaptureDraftStore.getState().reset();
 });
 
@@ -594,7 +604,7 @@ describe('taking a photo', () => {
 
     expect(await screen.findByText('Drag the map to move the pin.')).toBeOnTheScreen();
     await waitFor(() => expect(screen.getByLabelText('Spot Name')).toBeEnabled());
-    expect(mockedFetchFoodTile).not.toHaveBeenCalled();
+    expect(mockedLoadPlaceTile).not.toHaveBeenCalled();
   });
 
   it('shows an error and stays on the camera when the photo fails', async () => {
@@ -803,7 +813,7 @@ describe('the meal form', () => {
   });
 
   it('saves without a dish name', async () => {
-    mockedFetchFoodTile.mockResolvedValue([place('Ichiran', shibuya)]);
+    mockedLoadPlaceTile.mockResolvedValue([place('Ichiran', shibuya)]);
     const { user } = await pickPhoto(shibuya);
     await user.press(await screen.findByRole('button', { name: /^Ichiran/ }));
 
@@ -829,7 +839,7 @@ describe('the meal form', () => {
   it("offers the user's own spots nearby first, and can go back from one", async () => {
     repos.spots.create({ name: 'Far Away Curry', ...farAway });
     repos.spots.create({ name: 'Next Door Gyoza', ...nextDoor });
-    mockedFetchFoodTile.mockResolvedValue([place('Ichiran', shibuya)]);
+    mockedLoadPlaceTile.mockResolvedValue([place('Ichiran', shibuya)]);
     const { user } = await pickPhoto(shibuya);
 
     await screen.findByRole('button', { name: /^Ichiran/ });
@@ -852,9 +862,9 @@ describe('the meal form', () => {
 describe('finding the spot name and address', () => {
   /** A places lookup the test resolves by hand. */
   function deferredPlaces() {
-    let resolve!: (places: FoodPlace[]) => void;
-    mockedFetchFoodTile.mockReturnValue(new Promise((r) => (resolve = r)));
-    return (...places: FoodPlace[]) => act(async () => resolve(places));
+    let resolve!: (places: OpenPlace[]) => void;
+    mockedLoadPlaceTile.mockReturnValue(new Promise((r) => (resolve = r)));
+    return (...places: OpenPlace[]) => act(async () => resolve(places));
   }
   const name = () => screen.getByLabelText('Spot Name');
   const suggestion = (label: RegExp) => screen.queryByRole('button', { name: label });
@@ -873,20 +883,21 @@ describe('finding the spot name and address', () => {
     await waitFor(() => expect(name()).toBeEnabled());
     expect(screen.queryByText('Finding places…')).not.toBeOnTheScreen();
     expect(name()).toHaveDisplayValue('');
-    expect(suggestion(/^Afuri/)).not.toBeOnTheScreen();
+    expect(screen.getByText('Ichiran Shibuya')).toBeOnTheScreen();
+    expect(screen.getByText('Afuri · 300 m')).toBeOnTheScreen();
 
     await user.press(suggestion(/^Ichiran Shibuya, 20 m away$/)!);
     expect(name()).toHaveDisplayValue('Ichiran Shibuya');
     expect(suggestion(/^Ichiran/)).not.toBeOnTheScreen();
   });
 
-  it('searches further out while typing', async () => {
-    mockedFetchFoodTile.mockResolvedValue([
+  it('searches while typing, forgiving mistakes', async () => {
+    mockedLoadPlaceTile.mockResolvedValue([
       place('Ichiran', nextDoor),
       place('Afuri', downTheRoad),
     ]);
     const { user } = await pickPhoto(shibuya);
-    await typeName(user, 'afu');
+    await typeName(user, 'afrui');
 
     expect(suggestion(/^Ichiran/)).not.toBeOnTheScreen();
     expect(screen.getByText('Afuri · 300 m')).toBeOnTheScreen();
@@ -924,23 +935,115 @@ describe('finding the spot name and address', () => {
   });
 
   it('asks OpenStreetMap, and credits it, when the map tile fails', async () => {
-    mockedFetchFoodTile.mockRejectedValue(new Error('gone'));
+    mockedLoadPlaceTile.mockRejectedValue(new Error('gone'));
     mockedLookupPlaces.mockResolvedValue([place('Ichiran', shibuya)]);
     await pickPhoto(shibuya);
 
     expect(await screen.findByRole('button', { name: /^Ichiran/ })).toBeOnTheScreen();
     expect(screen.getByText('Places from OpenStreetMap')).toBeOnTheScreen();
-    expect(mockedLookupPlaces).toHaveBeenCalledWith(shibuya, 100, expect.anything());
+    expect(mockedLookupPlaces).toHaveBeenCalledWith(shibuya, 1_000, expect.anything());
   });
 
-  it('leaves the name to the user when both lookups fail', async () => {
-    mockedFetchFoodTile.mockRejectedValue(new Error('offline'));
-    mockedLookupPlaces.mockRejectedValue(new Error('offline'));
-    await pickPhoto(shibuya);
+  it('says so when nothing could be loaded, and tries again', async () => {
+    jest.useFakeTimers();
+    try {
+      mockedLoadPlaceTile.mockRejectedValue(new Error('offline'));
+      mockedLookupPlaces.mockRejectedValue(new Error('offline'));
+      const { user } = await pickPhoto(shibuya);
 
-    await waitFor(() => expect(mockedLookupPlaces).toHaveBeenCalled());
-    await waitFor(() => expect(name()).toBeEnabled());
-    expect(name()).toHaveDisplayValue('');
+      // The tile is tried a second time first.
+      await act(async () => jest.advanceTimersByTime(1_500));
+      const retry = await screen.findByRole('button', { name: /Try again$/ });
+      expect(name()).toBeEnabled();
+
+      mockedLoadPlaceTile.mockResolvedValue([place('Ichiran', shibuya)]);
+      await user.press(retry);
+      expect(await screen.findByRole('button', { name: /^Ichiran/ })).toBeOnTheScreen();
+      expect(suggestion(/Try again$/)).not.toBeOnTheScreen();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('asks OpenStreetMap too when the map tile is slow', async () => {
+    jest.useFakeTimers();
+    try {
+      const resolvePlaces = deferredPlaces();
+      mockedLookupPlaces.mockResolvedValue([place('Ichiran', shibuya)]);
+      await pickPhoto(shibuya);
+      expect(mockedLookupPlaces).not.toHaveBeenCalled();
+
+      await act(async () => jest.advanceTimersByTime(4_000));
+      expect(await screen.findByRole('button', { name: /^Ichiran/ })).toBeOnTheScreen();
+
+      await resolvePlaces(place('Afuri', shibuya));
+      expect(await screen.findByRole('button', { name: /^Afuri/ })).toBeOnTheScreen();
+      expect(suggestion(/^Ichiran/)).not.toBeOnTheScreen();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('offers what is nearby when no place has the typed name', async () => {
+    mockedLoadPlaceTile.mockResolvedValue([place('Ichiran', nextDoor)]);
+    const { user } = await pickPhoto(shibuya);
+    await typeName(user, 'Mystery Bar');
+
+    expect(await screen.findByText('No place found for “Mystery Bar”. Nearby:')).toBeOnTheScreen();
+    expect(suggestion(/^Ichiran/)).toBeOnTheScreen();
+    expect(mockedSearchPlaces).toHaveBeenCalledTimes(1);
+    expect(mockedSearchPlaces).toHaveBeenCalledWith(
+      'Mystery Bar',
+      shibuya,
+      20_000,
+      expect.anything(),
+    );
+  });
+
+  it('finds a place by name in OpenStreetMap when the tile lacks it', async () => {
+    mockedLoadPlaceTile.mockResolvedValue([place('Ichiran', nextDoor)]);
+    mockedSearchPlaces.mockResolvedValue([place('Hidden Udon', farAway)]);
+    const { user } = await pickPhoto(shibuya);
+    await typeName(user, 'hidden');
+
+    await user.press(await screen.findByRole('button', { name: /^Hidden Udon/ }));
+
+    expect(name()).toHaveDisplayValue('Hidden Udon');
+    // The photo knows where it was taken.
+    expect(manualLocation()).toBeNull();
+  });
+
+  it('moves the pin to the picked place when the photo has no location', async () => {
+    mockedLoadPlaceTile.mockResolvedValue([
+      place('Din Tai Fung', taipei),
+      place('Ichiran', shibuya),
+    ]);
+    mockedGetDeviceLocation.mockResolvedValue({ ...taipei, lat: taipei.lat + 0.003 });
+    const { user } = await pickPhoto(null);
+
+    await user.press(await screen.findByRole('button', { name: /^Din Tai Fung/ }));
+
+    expect(manualLocation()).toEqual(taipei);
+    expect(name()).toHaveDisplayValue('Din Tai Fung');
+  });
+
+  it('keeps the list short until more is asked for', async () => {
+    mockedLoadPlaceTile.mockResolvedValue(
+      Array.from({ length: 9 }, (_, i) => place(`Place ${i}`, shibuya)),
+    );
+    const { user } = await pickPhoto(shibuya);
+    await screen.findByRole('button', { name: /^Place 0/ });
+    expect(screen.getAllByRole('button', { name: /^Place \d/ })).toHaveLength(6);
+
+    await user.press(screen.getByRole('button', { name: 'More places' }));
+
+    expect(screen.getAllByRole('button', { name: /^Place \d/ })).toHaveLength(9);
+    expect(suggestion(/^More places/)).not.toBeOnTheScreen();
+  });
+
+  it('starts loading around the phone before there is a photo', async () => {
+    await openDrawer();
+    await waitFor(() => expect(mockedLoadPlaceTile).toHaveBeenCalledTimes(1));
   });
 
   it('saves the address without a field for it, and has no notes', async () => {
@@ -960,7 +1063,7 @@ describe('finding the spot name and address', () => {
   });
 
   it('looks again when the pin moves', async () => {
-    mockedFetchFoodTile.mockResolvedValue([
+    mockedLoadPlaceTile.mockResolvedValue([
       place('Ichiran', shibuya),
       place('Far Away Curry', farAway),
     ]);
@@ -978,7 +1081,7 @@ describe('finding the spot name and address', () => {
     await pickPhoto(shibuya, `/capture?spotId=${spot.id}`, `/spot/${spot.id}`);
     await screen.findByText(/^Ichiran Shibuya/);
 
-    expect(mockedFetchFoodTile).not.toHaveBeenCalled();
+    expect(mockedLoadPlaceTile).not.toHaveBeenCalled();
   });
 });
 
@@ -1098,7 +1201,7 @@ describe('moving the pin on the small map', () => {
   });
 
   it('uses the name of a store tapped on the map, unless one was typed', async () => {
-    mockedFetchFoodTile.mockResolvedValue([place('Something Else', farAway)]);
+    mockedLoadPlaceTile.mockResolvedValue([place('Something Else', farAway)]);
     const { user } = await pickPhoto(shibuya);
 
     await tapStore('Ichiran\nShibuya', farAway);

@@ -11,8 +11,9 @@ export function searchSpots<T extends SpotSummary>(spots: readonly T[], query: s
 
 /** `text` as it is compared in searches: "Nando’s" and "nandos" are the same. */
 export function searchable(text: string): string {
-  return text
-    .normalize('NFD')
+  // Splitting off accents is slow on Android, and place search does this for thousands of names.
+  const plain = /^[ -~]*$/.test(text) ? text : text.normalize('NFD');
+  return plain
     .replace(/[\p{Diacritic}'’‘`]/gu, '')
     .toLowerCase()
     .trim();

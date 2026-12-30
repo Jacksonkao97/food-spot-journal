@@ -3,7 +3,7 @@ import { gzipSync } from 'node:zlib';
 import { PbfWriter } from 'pbf';
 import { zxyToTileId } from 'pmtiles';
 
-import { TILE_ZOOM, type TileId } from '../foodTile';
+import { TILE_ZOOM, type TileId } from '../placeTile';
 
 export type TilePlace = {
   /** Position in the tile, 0 to 4096 from its north-west corner. */
